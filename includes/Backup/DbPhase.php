@@ -1,0 +1,611 @@
+<?php
+/**
+ * Database dump in the PLAN §4 layout, table by table, resumable across
+ * ticks (TableCursor), chunked by ChunkPolicy, uploaded in batches
+ * (BatchUploader).
+ *
+ *  - Scope: the tables of this install's $wpdb->base_prefix; others only
+ *    when enabled (REVIEW-PHASE0 §2 H3).
+ *  - Session: pinned sql_mode and time_zone (Connection, M1).
+ *  - Consistency: every tick runs inside START TRANSACTION WITH CONSISTENT
+ *    SNAPSHOT; a table read in several ticks counts its snapshots, and its
+ *    dumped_at is the first one's start minus 1 s (H2).
+ *  - Clock: snapshot times come from the database server
+ *    (UNIX_TIMESTAMP() read right before the snapshot starts), never from
+ *    PHP, so the comparison with UPDATE_TIME uses one clock.
+ *  - Unchanged tables are skipped when UPDATE_TIME is older than the
+ *    committed dumped_at and neither the columns and key nor the CREATE
+ *    TABLE (indexes, defaults, options) changed, only for InnoDB tables on
+ *    MySQL >= 8.0 or MariaDB, and only after a self-check showed that
+ *    UNIX_TIMESTAMP(UPDATE_TIME) does not depend on the session time zone;
+ *    otherwise every table is dumped. A full dump runs at least every
+ *    db_full_interval.
+ *  - A column change between ticks restarts the table (M4); chunk indexes
+ *    already placed in this run and not produced again are overwritten with
+ *    header-only files, so no stale INSERTs survive.
+ *
+ * @package KamraBackup
+ */
+
+namespace KamraBackup\Backup;
+
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are never output raw; admin screens escape them.
+
+use KamraBackup\Db\BatchUploader;
+use KamraBackup\Db\ChunkPolicy;
+use KamraBackup\Db\Connection;
+use KamraBackup\Db\ObjectDumper;
+use KamraBackup\Db\SqlError;
+use KamraBackup\Db\TableCursor;
+use KamraBackup\Db\TableDumper;
+use KamraBackup\Db\TableInfo;
+use KamraBackup\Db\TableLister;
+use KamraBackup\Job\Context;
+use KamraBackup\Job\Deadline;
+use KamraBackup\Job\Failure;
+use KamraBackup\Job\Job;
+use KamraBackup\Job\Phase;
+use KamraBackup\Job\Transient;
+use KamraBackup\Protocol\BatchSender;
+use KamraBackup\Protocol\Uploader;
+use KamraBackup\Restore\SqlObjects;
+use KamraBackup\Store\Kv;
+use KamraBackup\Wire;
+use KamraBackup\Wire\Paths;
+
+/**
+ * The database phase.
+ */
+final class DbPhase implements Phase {
+
+	/** @var Context */
+	private $ctx;
+	/** @var Connection */
+	private $db;
+	/** @var TableDumper */
+	private $dumper;
+	/** @var BatchUploader */
+	private $batch;
+	/** @var Job */
+	private $job;
+	/** @var RunFacts */
+	private $facts;
+	/** @var int */
+	private $tick = 0;
+	/** @var int */
+	private $snap_at = 0;
+
+	public function __construct( Context $ctx ) {
+		$this->ctx    = $ctx;
+		$c            = $ctx->config;
+		$this->dumper = new TableDumper( $ctx->tmp( 'dump' ), $c->int( 'db_chunk_bytes' ), $c->int( 'db_stmt_bytes' ), $c->int( 'db_batch_bytes' ), $c->int( 'db_flush_bytes' ) );
+	}
+
+	public function step( Job $job, Deadline $deadline ): bool {
+		$this->job   = $job;
+		$this->facts = new RunFacts( $job );
+		try {
+			$this->db = Connection::open( $this->ctx->env->db_params() );
+		} catch ( SqlError $e ) {
+			throw new Transient( $e->getMessage() );
+		}
+		$this->dumper->set_charset( $this->db->charset() );
+		$this->tick = (int) $job->cursor( 'tick', 0 ) + 1;
+		$job->set_cursor( 'tick', $this->tick );
+		// The server's clock, taken before the snapshot starts: the snapshot
+		// sees everything committed before this second.
+		$this->snap_at = (int) $this->db->scalar( 'SELECT UNIX_TIMESTAMP()' );
+		if ( ! $this->db->try_query( 'START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY' ) ) {
+			$this->db->query( 'START TRANSACTION WITH CONSISTENT SNAPSHOT' );
+		}
+		$job->count( 'db_snapshots' );
+		try {
+			return $this->run( $deadline );
+		} finally {
+			$this->db->try_query( 'COMMIT' );
+			$this->db->close();
+		}
+	}
+
+	private function run( Deadline $deadline ): bool {
+		$job = $this->job;
+		if ( null === $job->cursor( 'tables' ) ) {
+			$this->batch = new BatchUploader( array(), $job->cursor( 'session' ) );
+			$this->init();
+		} else {
+			$this->batch = new BatchUploader( (array) $job->cursor( 'pending', array() ), $job->cursor( 'session' ) );
+		}
+		$tables = (array) $job->cursor( 'tables' );
+		while ( true ) {
+			$ti = (int) $job->cursor( 'ti', 0 );
+			$tc = $job->cursor( 't' );
+			$t  = is_array( $tc ) ? TableCursor::from_array( $tc ) : null;
+			if ( ! $this->batch->is_empty() && ( null === $t || $deadline->expired() || $this->batch->pending_bytes() >= $this->ctx->config->int( 'db_flush_bytes' ) ) ) {
+				if ( ! $this->flush( $deadline ) ) {
+					return false;
+				}
+				continue;
+			}
+			if ( $deadline->expired() ) {
+				return false;
+			}
+			if ( $ti >= count( $tables ) ) {
+				return true;
+			}
+			$name = (string) $tables[ $ti ];
+			try {
+				$info = TableInfo::load( $this->db, $name );
+				if ( null === $info ) {
+					$this->vanished( $name, $t );
+					continue;
+				}
+				if ( null === $t ) {
+					$this->start_table( $info );
+					continue;
+				}
+				if ( $info->signature() !== $t->sig ) {
+					$job->warn( 'db_schema_changed', $name, 'the table restarts' );
+					$this->restart( $t, $info );
+					continue;
+				}
+				if ( TableCursor::POLICY_OFFSET === $t->policy && TableCursor::ORDER_EXACT !== $t->order ) {
+					// An offset counted in another order (a dump begun by
+					// 1.0.0 and resumed after the update) points at other
+					// rows in this one: the table starts over (GitLab #538).
+					$this->restart( $t, $info );
+					continue;
+				}
+				if ( TableCursor::POLICY_OFFSET === $t->policy && ! $t->shifted && $t->tick !== $this->tick && $this->changed_since( $info->name, $t->first_snap ) ) {
+					// Offsets of an earlier snapshot may now point elsewhere.
+					$t->shifted = true;
+					$job->warn( 'db_table_offset_inconsistent', $name, 'changed between the snapshots of a dump without a key; rows may be missing or doubled' );
+				}
+				$t->snapshot( $this->tick, $this->snap_at );
+				$policy = ChunkPolicy::for_cursor( $t, $this->ctx->ranges(), $this->ctx->config->int( 'db_chunk_bytes' ) );
+				$rows0  = $t->rows;
+				$out    = $this->dumper->dump( $this->db, $info, $t, $policy, $this->batch, $deadline, $this->checkpointer( $t ) );
+				$job->work( (int) ceil( ( $t->rows - $rows0 ) / 1000 ) );
+				$job->count( 'db_rows', $t->rows - $rows0 );
+				if ( TableDumper::DONE === $out ) {
+					$this->finish_table( $t, $info );
+					continue;
+				}
+				$this->save( $t );
+				if ( TableDumper::PAUSED === $out ) {
+					return false;
+				}
+			} catch ( SqlError $e ) {
+				if ( SqlError::NO_SUCH_TABLE === $e->getCode() ) {
+					$this->vanished( $name, $t );
+					continue;
+				}
+				if ( SqlError::TABLE_DEF_CHANGED === $e->getCode() && null !== $t ) {
+					// The table was altered under the snapshot: start it over
+					// in the next tick's snapshot.
+					$job->warn( 'db_schema_changed', $name, 'altered during the dump' );
+					$info = TableInfo::load( $this->db, $name );
+					if ( null !== $info ) {
+						$this->restart( $t, $info );
+					}
+					return false;
+				}
+				throw $e;
+			}
+		}
+	}
+
+	/**
+	 * The warning's text: how many views and triggers are left out, the
+	 * first ten of each named with the reason, and why.
+	 *
+	 * @param string[]                                  $views
+	 * @param array<int,array{name:string,table:string}> $triggers
+	 * @param array<string,string>                      $reasons view name or "trigger name on table" => reason
+	 * @param bool                                      $service_old the service does not take them (tick version < 3)
+	 */
+	public static function not_dumped_detail( array $views, array $triggers, array $reasons = array(), bool $service_old = true ): string {
+		$why   = static function ( string $key ) use ( $reasons ): string {
+			return isset( $reasons[ $key ] ) ? $key . ': ' . $reasons[ $key ] : $key;
+		};
+		$parts = array();
+		if ( $views ) {
+			$parts[] = count( $views ) . ( 1 === count( $views ) ? ' view' : ' views' ) . ' (' . implode( '; ', array_map( $why, array_slice( $views, 0, 10 ) ) ) . ( count( $views ) > 10 ? '; ...' : '' ) . ')';
+		}
+		if ( $triggers ) {
+			$named = array();
+			foreach ( array_slice( $triggers, 0, 10 ) as $t ) {
+				$named[] = $why( $t['name'] . ' on ' . $t['table'] );
+			}
+			$parts[] = count( $triggers ) . ( 1 === count( $triggers ) ? ' trigger' : ' triggers' ) . ' (' . implode( '; ', $named ) . ( count( $triggers ) > 10 ? '; ...' : '' ) . ')';
+		}
+		if ( $service_old ) {
+			return implode( ' and ', $parts ) . ': not backed up, as the server does not take views and triggers yet; a restore does not recreate them';
+		}
+		return implode( ' and ', $parts ) . ': not backed up, as they are outside what a restore may run (docs: "Views and triggers"); a restore does not recreate them';
+	}
+
+	/**
+	 * The warning's text for the triggers backed up whose sql_mode holds
+	 * modes a restore does not carry (#1071): a restore creates them under
+	 * sql_mode '', and a trigger runs under the mode it was created under.
+	 * The first ten named with those modes.
+	 *
+	 * @param array<int,array{name:string,table:string,modes:string[]}> $triggers
+	 */
+	public static function modes_detail( array $triggers ): string {
+		$named = array();
+		foreach ( array_slice( $triggers, 0, 10 ) as $t ) {
+			$named[] = $t['name'] . ' on ' . $t['table'] . ': ' . implode( ', ', $t['modes'] );
+		}
+		return count( $triggers ) . ( 1 === count( $triggers ) ? ' trigger' : ' triggers' ) . ' (' . implode( '; ', $named ) . ( count( $triggers ) > 10 ? '; ...' : '' ) . "): backed up, but a restore recreates them without these SQL modes of their creation, and they then run as under sql_mode '' (without STRICT_TRANS_TABLES, for one, a value too long for its column is cut instead of refused)";
+	}
+
+	/**
+	 * The warning's text for the tables whose triggers the database user
+	 * cannot read (#1079): the first ten named.
+	 *
+	 * @param string[] $tables
+	 * @param int      $all    the dump's tables
+	 */
+	public static function blind_detail( array $tables, int $all ): string {
+		$n     = count( $tables );
+		$which = $n === $all ? 'any of the ' . $n . ( 1 === $n ? ' table' : ' tables' ) : $n . ' of the ' . $all . ' tables';
+		return 'the database user has no TRIGGER privilege on ' . $which . ' (' . implode( ', ', array_slice( $tables, 0, 10 ) ) . ( $n > 10 ? ', ...' : '' ) . '): the server does not give it their triggers (MySQL does not even list them), so they are not backed up and a restore does not recreate them; grant the user TRIGGER on the database to back them up';
+	}
+
+	/**
+	 * The warning's text when the views and triggers cannot be listed.
+	 */
+	public static function unlisted_detail( SqlError $e ): string {
+		return 'the views and triggers could not be listed (' . $e->getMessage() . '): none is backed up, and a restore does not recreate them';
+	}
+
+	/**
+	 * The views and triggers of the dump's scope: those within the grammar
+	 * into Paths::DB_OBJECTS_PATH when the service takes the file (tick
+	 * version Wire::DB_OBJECTS_TICK_VERSION; an older one refuses it and
+	 * would fail the backup), the others named in the run's facts and the
+	 * warning. Never a reason to fail the backup: a listing that fails
+	 * leaves them all out, unnamed, and says so (db_views_triggers_unlisted,
+	 * #1068).
+	 *
+	 * @param string[] $tables
+	 */
+	private function objects( array $tables ): void {
+		$job = $this->job;
+		try {
+			$out = ObjectDumper::dump( $this->db, $this->ctx->env->table_prefix(), $this->ctx->config->bool( 'db_other_tables' ), $tables );
+		} catch ( SqlError $e ) {
+			$this->facts->set_not_dumped( array(), array() );
+			$job->warn( 'db_views_triggers_unlisted', '', self::unlisted_detail( $e ) );
+			return;
+		}
+		$service_old = $this->ctx->kv()->int( Kv::SERVICE_TICK_VERSION ) < Wire::DB_OBJECTS_TICK_VERSION;
+		$views       = array();
+		$triggers    = array();
+		$reasons     = array();
+		if ( $service_old ) {
+			$views    = $out['views'];
+			$triggers = $out['triggers'];
+		} elseif ( $out['stmts'] ) {
+			$this->batch->add( $this->dumper->write_objects( $out['stmts'] ), Paths::DB_OBJECTS_PATH );
+			$job->count( 'db_views', count( $out['views'] ) );
+			$job->count( 'db_triggers', count( $out['triggers'] ) );
+			if ( $out['modes'] ) {
+				$modes = $out['modes'];
+				usort(
+					$modes,
+					static function ( array $a, array $b ): int {
+						return strcmp( $a['name'], $b['name'] );
+					}
+				);
+				$job->warn( 'db_triggers_sql_mode', '', self::modes_detail( $modes ) );
+			}
+		}
+		if ( $out['blind'] ) {
+			$job->warn( 'db_triggers_not_visible', '', self::blind_detail( $out['blind'], count( $tables ) ) );
+		}
+		foreach ( $out['refused'] as $r ) {
+			if ( SqlObjects::VIEW === $r['kind'] ) {
+				$views[]               = $r['name'];
+				$reasons[ $r['name'] ] = $r['reason'];
+			} else {
+				$triggers[]                                   = array(
+					'name'  => $r['name'],
+					'table' => $r['table'],
+				);
+				$reasons[ $r['name'] . ' on ' . $r['table'] ] = $r['reason'];
+			}
+		}
+		sort( $views, SORT_STRING );
+		usort(
+			$triggers,
+			static function ( array $a, array $b ): int {
+				return strcmp( $a['name'], $b['name'] );
+			}
+		);
+		$this->facts->set_not_dumped( $views, $triggers );
+		if ( $views || $triggers ) {
+			$job->warn( 'db_views_triggers_not_dumped', '', self::not_dumped_detail( $views, $triggers, $service_old ? array() : $reasons, $service_old ) );
+		}
+	}
+
+	private function init(): void {
+		$job  = $this->job;
+		$list = TableLister::tables( $this->db, $this->ctx->env->table_prefix(), $this->ctx->config->bool( 'db_other_tables' ) );
+		if ( $list['skipped'] ) {
+			$job->warn( 'db_tables_left_out', '', count( $list['skipped'] ) . ' tables without the prefix ' . $this->ctx->env->table_prefix() . ': ' . implode( ', ', array_slice( $list['skipped'], 0, 10 ) ) );
+		}
+		$this->objects( $list['tables'] );
+		$verified = $this->update_time_verified();
+		$full     = ! $verified || ! $this->skip_allowed();
+		$this->facts->set_db( $full, $verified, $this->db->server_info() );
+		$this->ctx->tables()->clear_run();
+		$this->ctx->ranges()->retain( $list['tables'] );
+		$job->set_cursor( 'tables', $list['tables'] );
+		$job->set_cursor( 'ti', 0 );
+		$this->persist_batch();
+	}
+
+	/**
+	 * Whether UPDATE_TIME can be trusted here: MySQL >= 8.0 or MariaDB, and
+	 * an InnoDB table's UNIX_TIMESTAMP(UPDATE_TIME) is the same under two
+	 * session time zones (the value is converted, not a wall-clock string)
+	 * and not in the future. Without such a table nothing can be verified
+	 * and nothing is skipped.
+	 */
+	private function update_time_verified(): bool {
+		$version = (string) $this->db->scalar( 'SELECT VERSION()' );
+		if ( false === stripos( $version, 'mariadb' ) && version_compare( $version, '8.0', '<' ) ) {
+			return false;
+		}
+		$table = $this->db->scalar(
+			"SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND ENGINE = 'InnoDB' AND UPDATE_TIME IS NOT NULL ORDER BY UPDATE_TIME DESC LIMIT 1"
+		);
+		if ( null === $table ) {
+			return false;
+		}
+		$q = 'SELECT UNIX_TIMESTAMP(UPDATE_TIME), UNIX_TIMESTAMP() FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ' . $this->db->quote( (string) $table );
+		$a = $this->db->query( $q )->fetch_row();
+		$this->db->query( "SET SESSION time_zone = '+05:30'" );
+		$b = $this->db->query( $q )->fetch_row();
+		$this->db->query( "SET SESSION time_zone = '" . Connection::TIME_ZONE . "'" );
+		return null !== $a[0] && (string) $a[0] === (string) $b[0] && (int) $a[0] <= (int) $a[1] + 1;
+	}
+
+	private function skip_allowed(): bool {
+		if ( ! $this->ctx->config->bool( 'db_skip_unchanged' ) ) {
+			return false;
+		}
+		$last = $this->ctx->kv()->int( Kv::DB_LAST_FULL );
+		return $last > 0 && $this->ctx->now() - $last < $this->ctx->config->int( 'db_full_interval' );
+	}
+
+	/**
+	 * The UPDATE_TIME rule: unchanged iff the server reports a last change
+	 * strictly before the committed dumped_at and the columns and the whole
+	 * CREATE TABLE are the same (a DDL that changes no row, such as ADD
+	 * INDEX, need not move UPDATE_TIME; GitLab #597). NULL (unknown, e.g.
+	 * after a server restart) means "dump".
+	 */
+	private function unchanged( TableInfo $info ): ?array {
+		if ( $this->facts->db_full() ?? true ) {
+			return null;
+		}
+		$prev = $this->ctx->tables()->committed( $info->name );
+		if ( null === $prev || 0 !== strpos( $prev['sig'], $info->signature() . ':' ) ) {
+			return null;
+		}
+		$row = $this->db->query(
+			'SELECT UNIX_TIMESTAMP(UPDATE_TIME), ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ' . $this->db->quote( $info->name )
+		)->fetch_row();
+		if ( ! $row || null === $row[0] || 0 !== strcasecmp( (string) $row[1], 'InnoDB' ) || (int) $row[0] >= $prev['dumped_at'] ) {
+			return null;
+		}
+		$schema = TableDumper::schema_signature( TableDumper::create_table( $this->db, $info->name ) );
+		return self::table_sig( $info->signature(), $schema ) === $prev['sig'] ? $prev : null;
+	}
+
+	/**
+	 * The signature recorded with a dumped table (db_run/db_tables sig): its
+	 * columns and key, and its schema file. A record of plugin 1.0.0 holds
+	 * only the first part and so never matches: such a table is dumped once.
+	 */
+	private static function table_sig( string $columns, string $schema ): string {
+		return $columns . ':' . $schema;
+	}
+
+	/**
+	 * Queue $info's schema file and remember what it holds in $t.
+	 *
+	 * @throws SqlError On an SQL error.
+	 */
+	private function add_schema( TableCursor $t, TableInfo $info ): void {
+		$create        = TableDumper::create_table( $this->db, $info->name );
+		$t->schema_sig = TableDumper::schema_signature( $create );
+		$this->batch->add( $this->dumper->write_schema( $info->name, $create ), Paths::db_schema_path( $info->name ) );
+	}
+
+	/**
+	 * The table at the cursor's index, not begun yet: recorded unchanged,
+	 * skipped, or begun.
+	 */
+	private function start_table( TableInfo $info ): void {
+		$job  = $this->job;
+		$prev = $this->unchanged( $info );
+		if ( null !== $prev ) {
+			$this->ctx->tables()->record( $info->name, $prev['rows'], $prev['chunks'], Wire::TABLE_UNCHANGED, $prev['key'], $prev['dumped_at'], 0, $prev['sig'] );
+			$job->count( 'db_tables_unchanged' );
+			$this->next_table();
+			return;
+		}
+		if ( Wire::TABLE_KEY_NONE === $info->key_type && $info->has_lob() && $this->data_length( $info->name ) > $this->ctx->config->int( 'db_single_max' ) ) {
+			// No key, too big for one file, and not exactly orderable.
+			$job->warn( 'db_table_skipped', $info->name, 'no primary or unique key, TEXT/BLOB columns, larger than ' . (int) ( $this->ctx->config->int( 'db_single_max' ) / 1048576 ) . ' MiB' );
+			$job->count( 'db_tables_skipped' );
+			$this->next_table();
+			return;
+		}
+		$t       = new TableCursor();
+		$t->name = $info->name;
+		$this->begin_table( $t, $info );
+	}
+
+	/**
+	 * Begin the dump of $t (new, or started over) with $info's columns,
+	 * key and schema: the chunk policy, this tick's snapshot, the schema
+	 * file queued; then the cursor is checkpointed.
+	 *
+	 * @throws SqlError On an SQL error.
+	 */
+	private function begin_table( TableCursor $t, TableInfo $info ): void {
+		$t->key     = $info->key_type;
+		$t->sig     = $info->signature();
+		$t->key_sig = $info->key_signature();
+		$this->choose_policy( $t, $info ); // drops ranges cut by another key
+		$t->snapshot( $this->tick, $this->snap_at );
+		$this->add_schema( $t, $info );
+		$this->save( $t );
+	}
+
+	/**
+	 * Move on to the next table: the table cursor cleared, the index
+	 * advanced, the batch persisted with them in one checkpoint (every way
+	 * a table ends goes through here).
+	 */
+	private function next_table(): void {
+		$this->job->set_cursor( 't', null );
+		$this->job->set_cursor( 'ti', (int) $this->job->cursor( 'ti', 0 ) + 1 );
+		$this->persist_batch();
+		$this->ctx->checkpoint( $this->job );
+	}
+
+	private function choose_policy( TableCursor $t, TableInfo $info ): void {
+		if ( Wire::TABLE_KEY_NONE === $info->key_type ) {
+			$size         = $this->data_length( $info->name );
+			$t->policy    = $size <= $this->ctx->config->int( 'db_single_max' ) ? TableCursor::POLICY_SINGLE : TableCursor::POLICY_OFFSET;
+			$t->order     = TableCursor::ORDER_EXACT;
+			$t->est_bytes = $size;
+			$this->job->warn( 'db_table_without_key', $info->name, $t->policy );
+			return;
+		}
+		$t->policy = TableCursor::POLICY_RANGE;
+		$kv        = $this->ctx->kv();
+		$ranges    = $this->ctx->ranges();
+		if ( null !== $kv->get( 'db_rebaseline:' . $info->name ) ) {
+			$ranges->drop( $info->name );
+			$kv->delete( 'db_rebaseline:' . $info->name );
+			$this->job->count( 'db_tables_rebaselined' );
+		}
+		// Recorded bounds belong to the key they were cut by: after a key
+		// change (also between runs) the table is cut anew (GitLab #524).
+		// Ranges of 1.0.0 carry no key; the committed signature (columns
+		// and key; "<sig>" from 1.0.0, "<sig>:<schema>" since) tells
+		// whether the key is still the one they were cut by.
+		$prev   = $this->ctx->tables()->committed( $info->name );
+		$sig    = $info->signature();
+		$same   = null !== $prev && ( $sig === $prev['sig'] || 0 === strpos( $prev['sig'], $sig . ':' ) );
+		$had    = (bool) $ranges->of( $info->name );
+		$t->cut = ! $ranges->for_key( $info->name, $info->key_signature(), count( $info->key_columns ), $same );
+		if ( $had && $t->cut ) {
+			$this->job->count( 'db_tables_rebaselined' );
+		}
+	}
+
+	/**
+	 * Whether $table may have changed since the snapshot taken at $since
+	 * (GitLab #538): yes unless UPDATE_TIME can be trusted (the run's
+	 * self-check), the table is InnoDB and its last change is older.
+	 */
+	private function changed_since( string $table, int $since ): bool {
+		if ( $since <= 0 || ! $this->facts->db_skip_verified() ) {
+			return true;
+		}
+		$row = $this->db->query(
+			'SELECT UNIX_TIMESTAMP(UPDATE_TIME), ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ' . $this->db->quote( $table )
+		)->fetch_row();
+		return ! $row || null === $row[0] || 0 !== strcasecmp( (string) $row[1], 'InnoDB' ) || (int) $row[0] >= $since;
+	}
+
+	private function data_length( string $table ): int {
+		return (int) $this->db->scalar( 'SELECT DATA_LENGTH FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ' . $this->db->quote( $table ) );
+	}
+
+	/**
+	 * Start $t over with the current schema.
+	 */
+	private function restart( TableCursor $t, TableInfo $info ): void {
+		@unlink( $this->dumper->local( Paths::db_chunk_path( $t->name, $t->idx ) ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions
+		$enc = Paths::encode_table_name( $t->name );
+		$this->batch->drop( 'data/' . $enc . '/' );
+		$t->restart( $info->signature() );
+		$this->job->count( 'db_tables_restarted' );
+		$this->begin_table( $t, $info );
+	}
+
+	private function finish_table( TableCursor $t, TableInfo $info ): void {
+		$job = $this->job;
+		foreach ( $t->stale as $idx ) {
+			$this->batch->add( $this->dumper->write_placeholder( $t->name, (int) $idx ), Paths::db_chunk_path( $t->name, (int) $idx ) );
+		}
+		if ( TableCursor::POLICY_RANGE === $t->policy && $t->files >= 8 && $t->small * 2 > $t->files ) {
+			// Most ranges shrank below a quarter of the target (mass deletes):
+			// re-cut on the next dump, which re-uploads the table.
+			$this->ctx->kv()->set( 'db_rebaseline:' . $t->name, '1' );
+			$job->warn( 'db_rebaseline_scheduled', $t->name, $t->small . '/' . $t->files . ' small chunks' );
+		}
+		if ( $t->snapshots > 1 ) {
+			$job->count( 'db_tables_multi_snapshot' );
+		}
+		$this->ctx->tables()->record( $t->name, $t->rows, $t->files, Wire::TABLE_DUMPED, $t->key, $t->dumped_at(), $t->snapshots, self::table_sig( $info->signature(), $t->schema_sig ) );
+		$job->count( 'db_tables' );
+		$this->next_table();
+	}
+
+	/**
+	 * @param TableCursor|null $t
+	 */
+	private function vanished( string $name, $t ): void {
+		// Dropped while the job ran: not in this dump.
+		$this->job->warn( 'db_table_vanished', $name );
+		if ( null !== $t ) {
+			$this->batch->drop( 'data/' . Paths::encode_table_name( $name ) . '/' );
+			$this->batch->drop( Paths::db_schema_path( $name ) );
+		}
+		$this->next_table();
+	}
+
+	private function flush( Deadline $deadline ): bool {
+		$up = new Uploader( $this->ctx->client(), $this->job, $this->ctx->config->int( 'chunk_size' ) );
+		return $this->batch->flush(
+			new BatchSender( $up, $deadline, $this->ctx->config->int( 'chunk_size' ), true ),
+			$this->job,
+			$this->facts->collected_at() ?? $this->ctx->now(),
+			$this->ctx->config->int( 'chunk_size' ),
+			function () {
+				$this->persist_batch();
+				$this->ctx->checkpoint( $this->job );
+			}
+		);
+	}
+
+	/**
+	 * @return callable():void
+	 */
+	private function checkpointer( TableCursor $t ): callable {
+		return function () use ( $t ) {
+			$this->save( $t );
+		};
+	}
+
+	private function save( TableCursor $t ): void {
+		$this->job->set_cursor( 't', $t->to_array() );
+		$this->persist_batch();
+		$this->ctx->checkpoint( $this->job );
+	}
+
+	private function persist_batch(): void {
+		$this->job->set_cursor( 'pending', $this->batch->pending() );
+		$this->job->set_cursor( 'session', $this->batch->session_state() );
+	}
+}

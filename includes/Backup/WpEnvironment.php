@@ -1,0 +1,202 @@
+<?php
+/**
+ * The Environment of a running WordPress.
+ *
+ * @package KamraBackup
+ */
+
+namespace KamraBackup\Backup;
+
+/**
+ * WordPress environment.
+ */
+final class WpEnvironment implements Environment {
+
+	/** @var string */
+	private $state_dir;
+
+	public function __construct( string $state_dir ) {
+		$this->state_dir = $state_dir;
+	}
+
+	public function abspath(): string {
+		return rtrim( ABSPATH, '/' );
+	}
+
+	public function content_dir(): string {
+		return rtrim( WP_CONTENT_DIR, '/' );
+	}
+
+	/**
+	 * wp-load.php loads ../wp-config.php when ABSPATH has none and the parent
+	 * is not another WordPress (no wp-settings.php there).
+	 */
+	public function wp_config_above(): ?string {
+		$parent = dirname( $this->abspath() );
+		if ( file_exists( ABSPATH . 'wp-config.php' ) || ! @file_exists( $parent . '/wp-config.php' ) || @file_exists( $parent . '/wp-settings.php' ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- open_basedir
+			return null;
+		}
+		return $parent . '/wp-config.php';
+	}
+
+	public function state_dir(): string {
+		return $this->state_dir;
+	}
+
+	public function other_dirs(): array {
+		$uploads = wp_upload_dir( null, false );
+		return array(
+			'plugins'    => rtrim( WP_PLUGIN_DIR, '/' ),
+			'mu-plugins' => rtrim( WPMU_PLUGIN_DIR, '/' ),
+			'uploads'    => isset( $uploads['basedir'] ) ? rtrim( (string) $uploads['basedir'], '/' ) : '',
+		);
+	}
+
+	public function wp_version(): string {
+		global $wp_version;
+		return (string) $wp_version;
+	}
+
+	public function plugin_basename(): string {
+		return plugin_basename( KAMRA_BACKUP_FILE );
+	}
+
+	public function plugin_dir(): string {
+		return dirname( __DIR__, 2 );
+	}
+
+	public function db_params(): array {
+		return array(
+			'host'     => (string) DB_HOST,
+			'user'     => (string) DB_USER,
+			'password' => (string) DB_PASSWORD,
+			'name'     => (string) DB_NAME,
+			'flags'    => defined( 'MYSQL_CLIENT_FLAGS' ) ? (int) MYSQL_CLIENT_FLAGS : 0,
+			'charset'  => defined( 'DB_CHARSET' ) ? (string) DB_CHARSET : 'utf8',
+		);
+	}
+
+	public function table_prefix(): string {
+		global $wpdb;
+		return (string) $wpdb->base_prefix;
+	}
+
+	public function site_meta(): array {
+		global $wp_version, $wpdb;
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$plugins = array();
+		$active  = (array) get_option( 'active_plugins', array() );
+		if ( is_multisite() ) {
+			$active = array_merge( $active, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+		}
+		foreach ( get_plugins() as $file => $data ) {
+			$plugins[] = array(
+				'slug'    => false === strpos( $file, '/' ) ? basename( $file, '.php' ) : dirname( $file ),
+				'version' => (string) $data['Version'],
+				'active'  => in_array( $file, $active, true ),
+			);
+		}
+		$theme = wp_get_theme();
+		return array(
+			'site_url'     => site_url(),
+			'home'         => home_url(),
+			'wp_version'   => (string) $wp_version,
+			'wp_locale'    => get_locale(),
+			'db_version'   => (string) get_option( 'db_version' ),
+			'php_version'  => PHP_VERSION,
+			'charset'      => (string) $wpdb->charset,
+			'collation'    => (string) $wpdb->collate,
+			'table_prefix' => (string) $wpdb->base_prefix,
+			'multisite'    => is_multisite(),
+			'active_theme' => array(
+				'slug'    => $theme->get_stylesheet(),
+				'version' => (string) $theme->get( 'Version' ),
+			),
+			'plugins'      => $plugins,
+		);
+	}
+
+	public function flush_object_cache(): void {
+		if ( function_exists( 'wp_cache_flush' ) ) {
+			wp_cache_flush();
+		}
+	}
+
+	public function is_multisite(): bool {
+		return is_multisite();
+	}
+
+	public function upgrade_database(): array {
+		global $wp_db_version;
+		wp_cache_flush(); // the request may hold options read before the restore switched the tables
+		$from = (string) get_option( 'db_version' );
+		if ( (int) $from !== (int) $wp_db_version ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+			wp_upgrade();
+			wp_cache_flush();
+		}
+		return array(
+			'from' => $from,
+			'to'   => (string) get_option( 'db_version' ),
+		);
+	}
+
+	public function loopback(): array {
+		$out   = array(
+			'front' => 0,
+			'admin' => 0,
+			'error' => '',
+		);
+		$probe = array( 'kamra_backup_probe' => bin2hex( random_bytes( 6 ) ) ); // past page caches
+		$args  = array(
+			'timeout'     => 20,
+			'redirection' => 0,
+			'sslverify'   => (bool) apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's own loopback setting (Site Health), not a hook of this plugin
+			'headers'     => array( 'Cache-Control' => 'no-cache' ),
+		);
+		foreach ( array(
+			'front' => add_query_arg( $probe, home_url( '/' ) ),
+			'admin' => add_query_arg( $probe, admin_url( 'admin-ajax.php' ) ),
+		) as $k => $url ) {
+			$r = wp_remote_get( $url, $args );
+			if ( is_wp_error( $r ) ) {
+				$out['error'] = $r->get_error_message();
+				continue;
+			}
+			$out[ $k ] = (int) wp_remote_retrieve_response_code( $r );
+		}
+		return $out;
+	}
+
+	public function get_option( string $name, $fallback = false ) {
+		return get_option( $name, $fallback );
+	}
+
+	public function set_option( string $name, $value ): void {
+		update_option( $name, $value );
+	}
+
+	public function extension_exists( string $type, string $id ): bool {
+		if ( 'plugin' === $type ) {
+			return 0 === validate_file( $id ) && '.php' === substr( $id, -4 ) && is_file( WP_PLUGIN_DIR . '/' . $id );
+		}
+		return 0 === validate_file( $id ) && wp_get_theme( $id )->exists();
+	}
+
+	public function fallback_theme(): string {
+		$default = defined( 'WP_DEFAULT_THEME' ) ? (string) WP_DEFAULT_THEME : '';
+		if ( '' !== $default && wp_get_theme( $default )->exists() ) {
+			return $default;
+		}
+		$twenty = array();
+		foreach ( array_keys( wp_get_themes() ) as $slug ) {
+			if ( 0 === strpos( (string) $slug, 'twenty' ) ) {
+				$twenty[] = (string) $slug;
+			}
+		}
+		rsort( $twenty ); // twentytwentyfive before twentytwentyfour: newest first by name is close enough
+		return $twenty ? $twenty[0] : '';
+	}
+}
