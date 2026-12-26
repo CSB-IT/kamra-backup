@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Kamra Backup 1.3.1\n"
+"Project-Id-Version: Kamra Backup 1.3.2\n"
 "PO-Revision-Date: 2026-12-02 12:00+0100\n"
 "Last-Translator: CSB IT Bt.\n"
 "Language-Team: Slovenian\n"
@@ -1207,237 +1207,241 @@ msgid "the snapshot’s database uses another table prefix than this site; nothi
 msgstr "baza podatkov v posnetku uporablja drugačno predpono tabel kot to spletno mesto; nič ni bilo spremenjeno. Namesto tega ga obnovi na novo namestitev WordPressa (»Obnovitev obstoječega spletnega mesta«)"
 
 #: includes/Admin/Status.php:83
+msgid "the snapshot and this site are not of the same kind: one is a multisite network, the other a single site; nothing was changed. Restore the snapshot on another server with a package or the restorer (wpkamra-restore.php), or select single tables or folders"
+msgstr "posnetek in to spletno mesto nista iste vrste: eno je omrežje več spletnih mest (multisite), drugo posamezno spletno mesto; nič ni bilo spremenjeno. Posnetek obnovi na drugem strežniku s paketom ali programom za obnovitev (wpkamra-restore.php) ali izberi posamezne tabele ali mape"
+
+#: includes/Admin/Status.php:84
 msgid "the snapshot holds another WordPress version and replacing the core was not confirmed; nothing was changed"
 msgstr "posnetek vsebuje drugo različico WordPressa, zamenjava jedra pa ni bila potrjena; nič ni bilo spremenjeno"
 
-#: includes/Admin/Status.php:84
+#: includes/Admin/Status.php:85
 msgid "the snapshot’s WordPress version does not run on this server’s PHP; nothing was changed. Restore without the core files"
 msgstr "različica WordPressa v posnetku ne deluje na PHP tega strežnika; nič ni bilo spremenjeno. Obnovi brez datotek jedra"
 
-#: includes/Admin/Status.php:85
+#: includes/Admin/Status.php:86
 msgid "the snapshot’s database holds a primary key twice; nothing was changed"
 msgstr "baza podatkov v posnetku vsebuje isti primarni ključ dvakrat; nič ni bilo spremenjeno"
 
-#: includes/Admin/Status.php:86
+#: includes/Admin/Status.php:87
 msgid "the tables were restored, but some foreign keys or CHECK constraints could not be re-added; see the technical detail"
 msgstr "tabele so bile obnovljene, vendar nekaterih tujih ključev ali omejitev CHECK ni bilo mogoče znova dodati; glej tehnične podrobnosti"
 
-#: includes/Admin/Status.php:87
+#: includes/Admin/Status.php:88
 msgid "this snapshot cannot be restored onto a fresh WordPress (see the technical detail); nothing was changed"
 msgstr "tega posnetka ni mogoče obnoviti na novo namestitev WordPressa (glej tehnične podrobnosti); nič ni bilo spremenjeno"
 
-#: includes/Admin/Status.php:88
+#: includes/Admin/Status.php:89
 msgid "no restore mode was chosen in time; nothing was changed. Start the restore again"
 msgstr "način obnovitve ni bil izbran pravočasno; nič ni bilo spremenjeno. Znova zaženi obnovitev"
 
-#: includes/Admin/Status.php:89
+#: includes/Admin/Status.php:90
 msgid "an automatic update started before this backup finished, so it was stopped"
 msgstr "pred koncem tega varnostnega kopiranja se je začela samodejna posodobitev, zato je bilo kopiranje ustavljeno"
 
-#: includes/Admin/Status.php:91
+#: includes/Admin/Status.php:92
 msgid "internal error, see the technical detail"
 msgstr "notranja napaka, glej tehnične podrobnosti"
 
-#: includes/Admin/Status.php:101
+#: includes/Admin/Status.php:102
 msgid "The restore stopped after files of the site had been written back, before the database was switched: the site may now run the snapshot’s files with its current database. Start the restore of this snapshot again."
 msgstr "Obnovitev se je ustavila, ko so bile datoteke (vse ali nekatere) že zapisane na spletno mesto, a še preden je bila baza podatkov zamenjana: spletno mesto zdaj morda teče z datotekami iz posnetka in svojo trenutno bazo podatkov. Znova zaženi obnovitev tega posnetka."
 
-#: includes/Admin/Status.php:103
+#: includes/Admin/Status.php:104
 msgid "The restore stopped after some of the site’s files had been written back. Start the restore of this snapshot again."
 msgstr "Obnovitev se je ustavila, ko je bil del datotek že zapisan na spletno mesto. Znova zaženi obnovitev tega posnetka."
 
 #. translators: %s: comma-separated names of plugins and themes
-#: includes/Admin/Status.php:112
+#: includes/Admin/Status.php:113
 #, php-format
 msgid "The database was restored, but these plugins and themes of the snapshot were not switched on again: %s. Check that they work with this WordPress and activate them under Plugins and Appearance."
 msgstr "Baza podatkov je bila obnovljena, vendar ti vtičniki in teme iz posnetka niso bili znova omogočeni: %s. Preveri, ali delujejo s to različico WordPressa, in jih omogoči v razdelkih »Vtičniki« in »Videz«."
 
-#: includes/Admin/Status.php:122
+#: includes/Admin/Status.php:123
 msgid "Unreadable file (previous version kept)"
 msgstr "Neberljiva datoteka (ohranjena je prejšnja različica)"
 
-#: includes/Admin/Status.php:123
+#: includes/Admin/Status.php:124
 msgid "Unreadable directory (nothing below it was removed from the backup)"
 msgstr "Neberljiva mapa (nič iz nje ni bilo odstranjeno iz varnostne kopije)"
 
-#: includes/Admin/Status.php:124
+#: includes/Admin/Status.php:125
 msgid "Deleted during the backup"
 msgstr "Izbrisano med varnostnim kopiranjem"
 
-#: includes/Admin/Status.php:125
+#: includes/Admin/Status.php:126
 msgid "Kept changing while it was read"
 msgstr "Med branjem se je nenehno spreminjalo"
 
-#: includes/Admin/Status.php:126
+#: includes/Admin/Status.php:127
 msgid "Kept changing during the upload (previous version kept)"
 msgstr "Med nalaganjem se je nenehno spreminjalo (ohranjena je prejšnja različica)"
 
-#: includes/Admin/Status.php:127
+#: includes/Admin/Status.php:128
 msgid "Changed during the backup (sent again)"
 msgstr "Spremenjeno med varnostnim kopiranjem (znova poslano)"
 
-#: includes/Admin/Status.php:128
+#: includes/Admin/Status.php:129
 msgid "Refused by the service"
 msgstr "Storitev je zavrnila nalaganje"
 
-#: includes/Admin/Status.php:129
+#: includes/Admin/Status.php:130
 msgid "Special file (socket, pipe or device), skipped"
 msgstr "Posebna datoteka (vtičnica, cev ali naprava), preskočena"
 
-#: includes/Admin/Status.php:130
+#: includes/Admin/Status.php:131
 msgid "Path too long, skipped"
 msgstr "Predolga pot, preskočena"
 
-#: includes/Admin/Status.php:131
+#: includes/Admin/Status.php:132
 msgid "Unreadable symbolic link, skipped"
 msgstr "Neberljiva simbolna povezava, preskočena"
 
-#: includes/Admin/Status.php:132
+#: includes/Admin/Status.php:133
 msgid "Symbolic link stored, not followed"
 msgstr "Shranjena je simbolna povezava, ne njen cilj"
 
-#: includes/Admin/Status.php:133
+#: includes/Admin/Status.php:134
 msgid "Directory outside the backed-up area"
 msgstr "Mapa zunaj varnostno kopiranega območja"
 
-#: includes/Admin/Status.php:134
+#: includes/Admin/Status.php:135
 msgid "Implausible modification date, adjusted"
 msgstr "Nerealen datum spremembe, popravljen"
 
-#: includes/Admin/Status.php:135
+#: includes/Admin/Status.php:136
 msgid "Content changed without a date change (found by the periodic check)"
 msgstr "Vsebina se je spremenila brez spremembe datuma (zaznano pri rednem preverjanju)"
 
-#: includes/Admin/Status.php:136
+#: includes/Admin/Status.php:137
 msgid "Tables of other installations left out"
 msgstr "Tabele drugih namestitev izpuščene"
 
-#: includes/Admin/Status.php:137
+#: includes/Admin/Status.php:138
 msgid "Views or triggers not backed up: outside what a restore may run, or the service does not take them yet"
 msgstr "Pogledi ali prožilci niso varnostno kopirani: so zunaj tega, kar sme obnovitev izvesti, ali pa jih storitev še ne sprejema"
 
-#: includes/Admin/Status.php:138
+#: includes/Admin/Status.php:139
 msgid "Views and triggers not backed up: the database did not list them"
 msgstr "Pogledi in prožilci niso varnostno kopirani: baza podatkov jih ni izpisala"
 
-#: includes/Admin/Status.php:139
+#: includes/Admin/Status.php:140
 msgid "Triggers possibly left out: the database user lacks the TRIGGER privilege"
 msgstr "Prožilci so morda izpuščeni: uporabnik baze podatkov nima pravice TRIGGER"
 
-#: includes/Admin/Status.php:140
+#: includes/Admin/Status.php:141
 msgid "Triggers backed up that a restore recreates without some of their SQL modes (such as strict mode)"
 msgstr "Varnostno kopirani prožilci, ki jih obnovitev znova ustvari brez nekaterih njihovih načinov SQL (na primer strogega načina)"
 
-#: includes/Admin/Status.php:141
+#: includes/Admin/Status.php:142
 msgid "Table without a primary key"
 msgstr "Tabela brez primarnega ključa"
 
-#: includes/Admin/Status.php:142
+#: includes/Admin/Status.php:143
 msgid "Table skipped: no key, large, with TEXT/BLOB columns"
 msgstr "Tabela preskočena: brez ključa, velika, s stolpci TEXT/BLOB"
 
-#: includes/Admin/Status.php:143
+#: includes/Admin/Status.php:144
 msgid "Table structure changed during the backup (dumped again)"
 msgstr "Struktura tabele se je med varnostnim kopiranjem spremenila (znova izvožena)"
 
-#: includes/Admin/Status.php:144
+#: includes/Admin/Status.php:145
 msgid "Table dropped during the backup"
 msgstr "Tabela je bila med varnostnim kopiranjem izbrisana"
 
-#: includes/Admin/Status.php:145
+#: includes/Admin/Status.php:146
 msgid "Table chunks will be re-cut next time"
 msgstr "Tabela bo naslednjič znova razdeljena na dele"
 
-#: includes/Admin/Status.php:146
+#: includes/Admin/Status.php:147
 msgid "Table without a primary key changed while it was read in parts: rows may be missing or doubled"
 msgstr "Tabela brez primarnega ključa se je med branjem po delih spremenila: nekatere vrstice morda manjkajo ali so podvojene"
 
-#: includes/Admin/Status.php:147
+#: includes/Admin/Status.php:148
 msgid "wp-config.php kept: it holds this server’s database settings"
 msgstr "Datoteka wp-config.php ohranjena: vsebuje nastavitve baze podatkov tega strežnika"
 
-#: includes/Admin/Status.php:148
+#: includes/Admin/Status.php:149
 msgid "Unreadable directory (nothing below it was deleted)"
 msgstr "Neberljiva mapa (nič v njej ni bilo izbrisano)"
 
-#: includes/Admin/Status.php:149
+#: includes/Admin/Status.php:150
 msgid "Could not be deleted"
 msgstr "Ni bilo mogoče izbrisati"
 
-#: includes/Admin/Status.php:150
+#: includes/Admin/Status.php:151
 msgid "Downloaded file not checked as a whole (too large for one request); each of its parts was checked"
 msgstr "Prenesena datoteka ni bila preverjena v celoti (prevelika za eno zahtevo); preverjen je bil vsak njen del"
 
-#: includes/Admin/Status.php:151
+#: includes/Admin/Status.php:152
 msgid "Rows with a duplicate key skipped"
 msgstr "Vrstice s podvojenim ključem preskočene"
 
-#: includes/Admin/Status.php:152
+#: includes/Admin/Status.php:153
 msgid "Table imported again after an interruption"
 msgstr "Tabela po prekinitvi znova uvožena"
 
-#: includes/Admin/Status.php:153
+#: includes/Admin/Status.php:154
 msgid "Selected path not in the snapshot: left as it is"
 msgstr "Izbrane poti ni v posnetku: ostala je nespremenjena"
 
-#: includes/Admin/Status.php:154
+#: includes/Admin/Status.php:155
 msgid "Old address not replaced in a table"
 msgstr "Stari naslov v tabeli ni bil zamenjan"
 
-#: includes/Admin/Status.php:155
+#: includes/Admin/Status.php:156
 msgid "Old address kept in a value: with the new address it would not fit its column"
 msgstr "Stari naslov v vrednosti ohranjen: z novim naslovom bi vrednost presegla dolžino svojega stolpca"
 
-#: includes/Admin/Status.php:156
+#: includes/Admin/Status.php:157
 msgid "Plugin or theme left switched off after the restore"
 msgstr "Vtičnik ali tema je po obnovitvi ostala onemogočena"
 
-#: includes/Admin/Status.php:157
+#: includes/Admin/Status.php:158
 msgid "The site could not request itself; plugins and theme switched on unchecked"
 msgstr "Spletno mesto ni moglo poslati zahteve samemu sebi; vtičniki in tema so omogočeni brez preverjanja"
 
-#: includes/Admin/Status.php:158
+#: includes/Admin/Status.php:159
 msgid "The site answers with an error even without the snapshot’s plugins and theme"
 msgstr "Spletno mesto javlja napako tudi brez vtičnikov in teme iz posnetka"
 
-#: includes/Admin/Status.php:159
+#: includes/Admin/Status.php:160
 msgid "Table without the site’s prefix kept: one of that name exists in this database"
 msgstr "Tabela brez predpone spletnega mesta ohranjena: tabela s tem imenom že obstaja v tej bazi podatkov"
 
-#: includes/Admin/Status.php:160
+#: includes/Admin/Status.php:161
 msgid "Table of the snapshot not restored: another table of the snapshot gets the same name here"
 msgstr "Tabela iz posnetka ni bila obnovljena: druga tabela iz posnetka tukaj dobi enako ime"
 
-#: includes/Admin/Status.php:161
+#: includes/Admin/Status.php:162
 msgid "View or trigger of the snapshot not recreated"
 msgstr "Pogled ali prožilec iz posnetka ni bil ponovno ustvarjen"
 
-#: includes/Admin/Status.php:162
+#: includes/Admin/Status.php:163
 msgid "Triggers of the snapshot may not be recreated: the database server writes a binary log and its user lacks the SUPER privilege"
 msgstr "Prožilcev iz posnetka morda ne bo mogoče ponovno ustvariti: strežnik baze podatkov vodi binarni dnevnik, njegov uporabnik pa nima pravice SUPER"
 
-#: includes/Admin/Status.php:163
+#: includes/Admin/Status.php:164
 msgid "PHP file of the snapshot in wp-admin or wp-includes that the installed WordPress core does not have: not restored"
 msgstr "Datoteka PHP iz posnetka v mapi wp-admin ali wp-includes, ki je nameščeno jedro WordPressa nima: ni obnovljena"
 
-#: includes/Admin/Status.php:164
+#: includes/Admin/Status.php:165
 msgid "PHP settings file of the snapshot in wp-admin or wp-includes not restored: it makes PHP load or run other files, or it is not a small regular file"
 msgstr "Datoteka z nastavitvami PHP iz posnetka v mapi wp-admin ali wp-includes ni obnovljena: PHP-ju naroča, naj naloži ali zažene druge datoteke, ali pa ni majhna običajna datoteka"
 
-#: includes/Admin/Status.php:165
+#: includes/Admin/Status.php:166
 msgid "PHP settings file of the snapshot in the site’s root directory not restored (the site’s own one stays): it loads a file that does not exist on this server (auto_prepend_file) or it is larger than 16 MiB; set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr "Datoteka z nastavitvami PHP iz posnetka v korenski mapi spletnega mesta ni obnovljena (lastna datoteka spletnega mesta ostane): nalaga datoteko, ki na tem strežniku ne obstaja (auto_prepend_file), ali pa je večja od 16 MiB; kar to potrebuje (npr. požarni zid Wordfence), znova nastavi v wp-admin"
 
-#: includes/Admin/Status.php:166
+#: includes/Admin/Status.php:167
 msgid "Line of the snapshot’s .htaccess turned off: it loads a file that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr "Vrstica datoteke .htaccess iz posnetka je izklopljena: nalaga datoteko, ki na tem strežniku ne obstaja (auto_prepend_file); kar to potrebuje (npr. požarni zid Wordfence), znova nastavi v wp-admin"
 
-#: includes/Admin/Status.php:167
+#: includes/Admin/Status.php:168
 msgid "Line of the site’s own PHP settings file in the root directory (.user.ini, php.ini or .htaccess) turned off: it loads a file that this restore removes or that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr "Vrstica lastne datoteke z nastavitvami PHP spletnega mesta v korenski mapi (.user.ini, php.ini ali .htaccess) je izklopljena: nalaga datoteko, ki jo ta obnovitev odstrani ali ki na tem strežniku ne obstaja (auto_prepend_file); kar to potrebuje (npr. požarni zid Wordfence), znova nastavi v wp-admin"
 
 #. translators: %d: seconds the update waited
-#: includes/Admin/Status.php:185
+#: includes/Admin/Status.php:186
 #, php-format
 msgid "Backed up; the update waited %d second."
 msgid_plural "Backed up; the update waited %d seconds."
@@ -1446,40 +1450,40 @@ msgstr[1] "Varnostna kopija je narejena; posodobitev je čakala %d sekundi."
 msgstr[2] "Varnostna kopija je narejena; posodobitev je čakala %d sekunde."
 msgstr[3] "Varnostna kopija je narejena; posodobitev je čakala %d sekund."
 
-#: includes/Admin/Status.php:187
+#: includes/Admin/Status.php:188
 msgid "Not needed: a backup before an update had just finished."
 msgstr "Ni bila potrebna: varnostna kopija pred posodobitvijo je bila pravkar dokončana."
 
-#: includes/Admin/Status.php:189
+#: includes/Admin/Status.php:190
 msgid "The backup failed; the update went ahead."
 msgstr "Varnostno kopiranje ni uspelo; posodobitev se je izvedla."
 
-#: includes/Admin/Status.php:191
+#: includes/Admin/Status.php:192
 msgid "The backup did not finish in time; the update went ahead, and the backup was stopped so that it does not save a half-updated site."
 msgstr "Varnostno kopiranje ni bilo pravočasno dokončano; posodobitev se je izvedla, varnostno kopiranje pa je bilo ustavljeno, da ne bi shranilo napol posodobljenega spletnega mesta."
 
-#: includes/Admin/Status.php:193
+#: includes/Admin/Status.php:194
 msgid "A backup was already running; the update went ahead without waiting for it."
 msgstr "Varnostno kopiranje je že potekalo; posodobitev se je izvedla brez čakanja nanj."
 
-#: includes/Admin/Status.php:195
+#: includes/Admin/Status.php:196
 msgid "The previous wait for a backup was interrupted; the update went ahead without waiting again."
 msgstr "Prejšnje čakanje na varnostno kopijo je bilo prekinjeno; posodobitev se je izvedla brez ponovnega čakanja."
 
-#: includes/Admin/Status.php:197
+#: includes/Admin/Status.php:198
 msgid "Waiting for the backup."
 msgstr "Čakanje na varnostno kopijo."
 
-#: includes/Admin/Status.php:199
+#: includes/Admin/Status.php:200
 msgid "PHP’s time limit left no time to wait; no backup was asked for and the update went ahead."
 msgstr "Časovna omejitev PHP ni dopuščala čakanja; varnostna kopija ni bila zahtevana, posodobitev pa se je izvedla."
 
-#: includes/Admin/Status.php:201
+#: includes/Admin/Status.php:202
 msgid "The wpKamra service could not be reached or refused the backup; the update went ahead."
 msgstr "Storitev wpKamra ni bila dosegljiva ali je zavrnila varnostno kopiranje; posodobitev se je izvedla."
 
 #. translators: %s: time span, e.g. "5 minutes"
-#: includes/Admin/Status.php:210
+#: includes/Admin/Status.php:211
 #, php-format
 msgid "%s ago"
 msgstr "pred %s"

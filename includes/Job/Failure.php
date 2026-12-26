@@ -33,6 +33,7 @@ final class Failure extends RuntimeException {
 	const RESTORE_FILES     = 'restore_files_failed';
 	const RESTORE_SWAP      = 'restore_swap_failed';
 	const RESTORE_PREFIX    = 'restore_prefix_mismatch';
+	const RESTORE_NETWORK   = 'restore_network_mismatch';
 	const RESTORE_CORE      = 'restore_core_change';
 	const RESTORE_CORE_PHP  = 'restore_core_incompatible';
 	const RESTORE_DUP_KEY   = 'restore_duplicate_key';

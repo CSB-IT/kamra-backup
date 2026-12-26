@@ -79,7 +79,8 @@ final class Response {
 
 	/**
 	 * Throw the job-level meaning of an error: busy and internal errors are
-	 * transient, everything else fails the job with a matching code.
+	 * transient (busy with the wait the service asks for), everything else
+	 * fails the job with a matching code.
 	 *
 	 * @throws Failure|Transient Unless the response is a success.
 	 */
@@ -91,6 +92,8 @@ final class Response {
 		$msg  = $what . ': ' . $code . ( '' !== $this->message() ? ' (' . $this->message() . ')' : '' );
 		switch ( $code ) {
 			case Wire::E_BUSY:
+				$wait = $this->detail( 'retry_after' );
+				throw new Transient( $msg, is_int( $wait ) ? $wait : 0 );
 			case Wire::E_INTERNAL:
 				throw new Transient( $msg );
 			case Wire::E_QUOTA_EXCEEDED:

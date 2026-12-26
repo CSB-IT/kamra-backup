@@ -295,15 +295,17 @@ final class Job {
 	/**
 	 * How long the service should wait before the next tick of a running
 	 * job (0: as usual): a restore onto a fresh WordPress waiting for the
-	 * administrator's choice (Restore\Fresh), or a phase that waits for
+	 * administrator's choice (Restore\Fresh), a phase that waits for
 	 * something outside the job (run retry_after: the files phase's guard
-	 * waiting for PHP's cached .user.ini, GitLab #1137).
+	 * waiting for PHP's cached .user.ini, GitLab #1137), or a service that
+	 * answered busy (the runner's wait, GitLab #1175).
 	 */
 	private function retry_after(): int {
 		if ( 1 === (int) $this->run( 'waiting', 0 ) ) {
 			return \KamraBackup\Restore\Fresh::DECISION_POLL;
 		}
-		return max( 0, min( Wire::MAX_TICK_RETRY_AFTER, (int) $this->run( 'retry_after', 0 ) ) );
+		$busy = $this->runner( 'busy' );
+		return max( 0, min( Wire::MAX_TICK_RETRY_AFTER, max( (int) $this->run( 'retry_after', 0 ), is_array( $busy ) ? (int) $busy['wait'] : 0 ) ) );
 	}
 
 	/**

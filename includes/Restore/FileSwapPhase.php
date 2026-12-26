@@ -35,9 +35,12 @@
  *     As it ignores the deadline, it begins only with most of a tick left
  *     (Deadline::fresh); reached later in a tick, it waits for the next.
  *     Against requests that load WordPress meanwhile (visitors, a tick the
- *     service sent again after a timeout) WordPress's own maintenance file
- *     stands in the root while it runs, the bootstrap files switch last and
- *     the deletions come after every write; against a stale opcode cache
+ *     service sent again after a timeout) a stand-in takes the place of
+ *     wp-settings.php while it runs (StandIn, #1180), which answers them,
+ *     and finishes the step when its process was killed; WordPress's own
+ *     maintenance file stands in the root too, the bootstrap files switch
+ *     last and the deletions come after every write (core()); against a
+ *     stale opcode cache
  *     (a request right after the step running a cached file of the old
  *     core with files of the new one, GitLab #108) every PHP file that is
  *     written, swapped in or deleted, in any step, has its cached copy
@@ -80,6 +83,7 @@ use KamraBackup\Job\Deadline;
 use KamraBackup\Job\Failure;
 use KamraBackup\Job\Job;
 use KamraBackup\Job\Phase;
+use KamraBackup\Job\Runner;
 use KamraBackup\State\StateDir;
 use KamraBackup\Store\RestoreState as RS;
 use KamraBackup\Wire;
@@ -96,10 +100,20 @@ final class FileSwapPhase implements Phase {
 	private $rs;
 	/** @var LocalFs */
 	private $fs;
+	/** @var bool only the core step (SwitchRequest) */
+	private $core_only;
 
-	public function __construct( Context $ctx ) {
-		$this->ctx = $ctx;
-		$this->rs  = $ctx->restore();
+	public function __construct( Context $ctx, bool $core_only = false ) {
+		$this->ctx       = $ctx;
+		$this->rs        = $ctx->restore();
+		$this->core_only = $core_only;
+	}
+
+	/**
+	 * Whether the job is an unfinished restore at the core step.
+	 */
+	public static function at_core_step( Job $job ): bool {
+		return Job::KIND_RESTORE === $job->kind() && ! $job->is_finished() && 'files' === $job->phase() && 'core' === $job->cursor( 'step' );
 	}
 
 	public function step( Job $job, Deadline $deadline ): bool {
@@ -114,6 +128,12 @@ final class FileSwapPhase implements Phase {
 				return null !== $it && RS::DIR === $it['action']; // its recorded mode: step 6
 			}
 		);
+		if ( $this->core_only ) {
+			if ( self::at_core_step( $job ) ) {
+				$this->core_step( $job );
+			}
+			return false; // the next tick goes on, inside WordPress again
+		}
 		$first = true;
 		while ( ! $deadline->expired() ) {
 			$step  = $job->cursor( 'step', 'guard' );
@@ -148,15 +168,7 @@ final class FileSwapPhase implements Phase {
 						// its own, never in the little that is left of one (GitLab #616)
 						return false;
 					}
-					$this->core( $job );
-					$job->set_cursor( 'step', 'root' );
-					// the root settings in the same pass, no deadline between
-					// (#1137): the core step may have deleted a root file the
-					// site's settings loaded, though the guard turned such a
-					// line off before
-					$this->ctx->checkpoint( $job );
-					$this->root_settings( $job );
-					$job->set_cursor( 'step', 'dirs' );
+					$this->core_step( $job );
 					break;
 				case 'root':
 					$this->root_settings( $job );
@@ -173,6 +185,18 @@ final class FileSwapPhase implements Phase {
 			$this->ctx->checkpoint( $job );
 		}
 		return false;
+	}
+
+	private function core_step( Job $job ): void {
+		$this->core( $job );
+		$this->stand()->forget();
+		$job->set_cursor( 'step', 'root' );
+		// the root settings in the same pass, no deadline between (#1137):
+		// the core step may have deleted a root file the site's settings
+		// loaded, though the guard turned such a line off before
+		$this->ctx->checkpoint( $job );
+		$this->root_settings( $job );
+		$job->set_cursor( 'step', 'dirs' );
 	}
 
 	// -- 1. whole directories ------------------------------------------------------
@@ -239,10 +263,26 @@ final class FileSwapPhase implements Phase {
 	 * @param array{id:int,path:string,state:string} $u
 	 */
 	private function swap_unit( Job $job, array $u ): void {
+		$this->move_unit( $job, $u );
+		$this->settle_unit( $job, $u );
+		StateDir::remove( $this->trash( $u ) );
+	}
+
+	/** Where a unit's old directory is moved. */
+	private function trash( array $u ): string {
+		return $this->ctx->tmp( 'trash' ) . '/' . $u['id'];
+	}
+
+	/**
+	 * The two renames of swap_unit.
+	 *
+	 * @param array{id:int,path:string,state:string} $u
+	 */
+	private function move_unit( Job $job, array $u ): void {
 		$rel   = $u['path'];
 		$abs   = $this->fs->abs( $rel );
 		$build = $this->ctx->tmp( 'units' ) . '/' . $u['id'];
-		$trash = $this->ctx->tmp( 'trash' ) . '/' . $u['id'];
+		$trash = $this->trash( $u );
 		$this->changing( $job );
 		if ( 'swapping' !== $u['state'] ) {
 			$this->rs->set_unit_state( $u['id'], 'swapping' );
@@ -265,8 +305,16 @@ final class FileSwapPhase implements Phase {
 				throw new RuntimeException( 'restore: cannot move ' . Paths::display_path( $rel ) . ' into place' );
 			}
 		}
-		Opcache::invalidate_tree( $abs ); // the new files (also after a kill between the renames)
-		StateDir::remove( $trash );
+	}
+
+	/**
+	 * A moved unit is done: its new files' cached copies are dropped (also
+	 * after a kill between the renames).
+	 *
+	 * @param array{id:int,path:string,state:string} $u
+	 */
+	private function settle_unit( Job $job, array $u ): void {
+		Opcache::invalidate_tree( $this->fs->abs( $u['path'] ) );
 		$this->rs->finish_unit( $u['id'] );
 		$job->count( 'restore_dirs_swapped' );
 	}
@@ -293,9 +341,30 @@ final class FileSwapPhase implements Phase {
 	 * which the maintenance file would turn away). The maintenance window
 	 * also covers revalidate_freq for cached files this restore did not
 	 * touch.
+	 *
+	 * While wp-includes is of one version and wp-settings.php of the other,
+	 * WordPress may not start at all, .maintenance or not: 7.2's
+	 * wp-settings.php loads wp-includes/compat-utf8.php, which 6.6 does not
+	 * have, before it looks at .maintenance. Requests then get a fatal
+	 * error (an unsigned 500, which the service waits out too), and a kill
+	 * at that moment would leave a site that no tick can reach any more
+	 * (GitLab #1171). So before the first change the stand-in takes the
+	 * place of wp-settings.php (StandIn, #1180): requests get a 503 from it,
+	 * and the first one after a kill finishes the step without WordPress
+	 * (SwitchRequest). The real wp-settings.php comes last then, after the
+	 * deletions.
+	 *
+	 * Where the stand-in cannot be placed the step runs without it, in the
+	 * order above, and nothing slow lies between wp-includes and
+	 * wp-settings.php: with the core directories swapped whole only renames
+	 * do, the new files' cached copies are dropped after the root files, and
+	 * the old directories removed at the very end, when the site runs again.
+	 * File by file (a temp directory on another file system) the writes
+	 * themselves lie in between.
 	 */
 	private function core( Job $job ): void {
-		if ( ! $this->core_changes() ) {
+		$stand = $this->stand();
+		if ( ! $this->core_changes() && ! $stand->placed() ) {
 			return; // the core does not change
 		}
 		$units = $this->core_units();
@@ -303,14 +372,16 @@ final class FileSwapPhase implements Phase {
 		$this->changing( $job );
 		$this->maintenance( true );
 		try {
-			foreach ( $units as $u ) {
-				$this->swap_unit( $job, $u );
+			$standing = $stand->placed() || ( ! $keep && $this->stand_in( $stand, $units ) );
+			$last     = $standing ? StandIn::FILE : '';
+			foreach ( $units as $u ) { // wp-admin before wp-includes
+				$this->move_unit( $job, $u );
 				$this->notify( 'unit', $u['path'] );
 			}
 			$n = 0;
 			foreach ( array( 0, 1, 2 ) as $group ) {
 				while ( true ) {
-					$batch = $this->rs->pending_core( false, $group, 500 );
+					$batch = $this->rs->pending_core( false, $group, 500, $last );
 					if ( ! $batch ) {
 						break;
 					}
@@ -324,9 +395,14 @@ final class FileSwapPhase implements Phase {
 						++$n;
 						if ( 0 === $n % 200 ) {
 							$this->maintenance( true );
+							$this->ctx->checkpoint( $job ); // a process killed again and again gets on (#1180)
 						}
 					}
 				}
+			}
+			foreach ( $units as $u ) {
+				$this->settle_unit( $job, $u );
+				$this->notify( 'settled', $u['path'] );
 			}
 			while ( true ) {
 				$batch = $this->rs->pending_core( true, null, 500 );
@@ -340,6 +416,18 @@ final class FileSwapPhase implements Phase {
 					$this->notify( 'delete', $it['path'] );
 				}
 			}
+			if ( $standing ) {
+				$this->ctx->checkpoint( $job );
+				$this->maintenance( false ); // before the real file: a kill after it leaves nothing that locks the site
+				$this->settings_last( $job, $stand );
+			}
+		} catch ( \Throwable $e ) {
+			// the stand-in stays for the retry (a tick or any request runs
+			// into it), but not when Runner fails the job for this error
+			if ( $stand->placed() && ( $e instanceof Failure || (int) $job->runner( 'errors', 0 ) + 1 >= Runner::MAX_CONSECUTIVE_ERRORS ) ) {
+				$this->give_up_stand_in( $stand );
+			}
+			throw $e;
 		} finally {
 			// also when a change throws (GitLab #551): the retry is a tick
 			// request, which WordPress would answer with its unsigned 503 while
@@ -348,8 +436,84 @@ final class FileSwapPhase implements Phase {
 			// reporting its own error
 			$this->maintenance( false ); // every write and deletion invalidated its cached copy already
 		}
+		foreach ( $units as $u ) {
+			StateDir::remove( $this->trash( $u ) );
+			$this->notify( 'trash', $u['path'] );
+		}
 		$job->set_cursor( 'core_warned', null );
 		$job->count( 'restore_core_steps' );
+	}
+
+	private function stand(): StandIn {
+		return new StandIn( $this->fs->abs( '' ), $this->ctx->env->state_dir() );
+	}
+
+	/**
+	 * Put the stand-in in place (#1180) before the core step's first change,
+	 * when the step writes any core file besides wp-settings.php and the
+	 * snapshot has that one. Not when an earlier run of the step without a
+	 * stand-in placed the snapshot's wp-settings.php already (its downloaded
+	 * copy is gone).
+	 *
+	 * @param array<int,array{id:int,path:string,state:string}> $units
+	 */
+	private function stand_in( StandIn $stand, array $units ): bool {
+		$it = $this->rs->item( Wire::AREA_FILES, StandIn::FILE );
+		if ( null === $it || in_array( $it['action'], array( RS::DELETE, RS::KEEP, RS::DIR ), true ) || $this->fs->untouchable( StandIn::FILE ) ) {
+			return false;
+		}
+		if ( RS::FETCH === $it['action'] && ! $it['done'] && ! file_exists( DownloadPhase::tmp_file( $this->ctx, $it['id'] ) ) ) {
+			return false;
+		}
+		if ( ! $units && ! $this->rs->core_content_pending( StandIn::FILE ) ) {
+			return false;
+		}
+		if ( ! $stand->place( $this->ctx->env, $this->ctx->config->excludes() ) ) {
+			return false;
+		}
+		$this->notify( 'stand_in', StandIn::FILE );
+		return true;
+	}
+
+	/**
+	 * The end of a switch behind the stand-in: the real wp-settings.php, the
+	 * snapshot's when it differs from the site's, else the site's own again.
+	 */
+	private function settings_last( Job $job, StandIn $stand ): void {
+		$it   = $this->rs->item( Wire::AREA_FILES, StandIn::FILE );
+		$todo = null !== $it && ! $it['done'];
+		if ( ! $todo || ! in_array( $it['action'], array( RS::FETCH, RS::LINK ), true ) ) {
+			$stand->put_back();
+		}
+		if ( $todo ) {
+			$this->apply( $job, $it ); // nothing for an unchanged file
+			$this->rs->set_done( $it['id'] );
+			$job->work();
+		}
+		$this->notify( 'write', StandIn::FILE );
+	}
+
+	/**
+	 * The restore fails in the core step: no stand-in may stay. The site
+	 * gets the wp-settings.php that goes with its wp-includes: the
+	 * snapshot's when version.php is the snapshot's already, else its own.
+	 * When even that fails, the next request tries again (SwitchRequest).
+	 */
+	private function give_up_stand_in( StandIn $stand ): void {
+		try {
+			$it  = $this->rs->item( Wire::AREA_FILES, StandIn::FILE );
+			$ver = $this->rs->item( Wire::AREA_FILES, 'wp-includes/version.php' );
+			$src = null === $it ? '' : DownloadPhase::tmp_file( $this->ctx, $it['id'] );
+			if ( null !== $it && null !== $ver && RS::FETCH === $it['action'] && file_exists( $src ) && $this->fs->same_content( 'wp-includes/version.php', $ver['size'], $ver['sha256'] ) ) {
+				$this->fs->place( $src, StandIn::FILE, $it['mode'], $it['mtime'] );
+				Opcache::invalidate( $stand->file() );
+			} else {
+				$stand->put_back();
+			}
+			$stand->forget();
+		} catch ( \Throwable $e ) {
+			unset( $e );
+		}
 	}
 
 	/**
@@ -432,6 +596,12 @@ final class FileSwapPhase implements Phase {
 				$out[] = $u;
 			}
 		}
+		usort(
+			$out,
+			static function ( array $a, array $b ): int {
+				return strcmp( $a['path'], $b['path'] );
+			}
+		);
 		return $out;
 	}
 

@@ -3,7 +3,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Kamra Backup 1.3.1\n"
+"Project-Id-Version: Kamra Backup 1.3.2\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -1195,277 +1195,281 @@ msgid "the snapshot’s database uses another table prefix than this site; nothi
 msgstr ""
 
 #: includes/Admin/Status.php:83
-msgid "the snapshot holds another WordPress version and replacing the core was not confirmed; nothing was changed"
+msgid "the snapshot and this site are not of the same kind: one is a multisite network, the other a single site; nothing was changed. Restore the snapshot on another server with a package or the restorer (wpkamra-restore.php), or select single tables or folders"
 msgstr ""
 
 #: includes/Admin/Status.php:84
-msgid "the snapshot’s WordPress version does not run on this server’s PHP; nothing was changed. Restore without the core files"
+msgid "the snapshot holds another WordPress version and replacing the core was not confirmed; nothing was changed"
 msgstr ""
 
 #: includes/Admin/Status.php:85
-msgid "the snapshot’s database holds a primary key twice; nothing was changed"
+msgid "the snapshot’s WordPress version does not run on this server’s PHP; nothing was changed. Restore without the core files"
 msgstr ""
 
 #: includes/Admin/Status.php:86
-msgid "the tables were restored, but some foreign keys or CHECK constraints could not be re-added; see the technical detail"
+msgid "the snapshot’s database holds a primary key twice; nothing was changed"
 msgstr ""
 
 #: includes/Admin/Status.php:87
-msgid "this snapshot cannot be restored onto a fresh WordPress (see the technical detail); nothing was changed"
+msgid "the tables were restored, but some foreign keys or CHECK constraints could not be re-added; see the technical detail"
 msgstr ""
 
 #: includes/Admin/Status.php:88
-msgid "no restore mode was chosen in time; nothing was changed. Start the restore again"
+msgid "this snapshot cannot be restored onto a fresh WordPress (see the technical detail); nothing was changed"
 msgstr ""
 
 #: includes/Admin/Status.php:89
+msgid "no restore mode was chosen in time; nothing was changed. Start the restore again"
+msgstr ""
+
+#: includes/Admin/Status.php:90
 msgid "an automatic update started before this backup finished, so it was stopped"
 msgstr ""
 
-#: includes/Admin/Status.php:91
+#: includes/Admin/Status.php:92
 msgid "internal error, see the technical detail"
 msgstr ""
 
-#: includes/Admin/Status.php:101
+#: includes/Admin/Status.php:102
 msgid "The restore stopped after files of the site had been written back, before the database was switched: the site may now run the snapshot’s files with its current database. Start the restore of this snapshot again."
 msgstr ""
 
-#: includes/Admin/Status.php:103
+#: includes/Admin/Status.php:104
 msgid "The restore stopped after some of the site’s files had been written back. Start the restore of this snapshot again."
 msgstr ""
 
 #. translators: %s: comma-separated names of plugins and themes
-#: includes/Admin/Status.php:112
+#: includes/Admin/Status.php:113
 #, php-format
 msgid "The database was restored, but these plugins and themes of the snapshot were not switched on again: %s. Check that they work with this WordPress and activate them under Plugins and Appearance."
 msgstr ""
 
-#: includes/Admin/Status.php:122
+#: includes/Admin/Status.php:123
 msgid "Unreadable file (previous version kept)"
 msgstr ""
 
-#: includes/Admin/Status.php:123
+#: includes/Admin/Status.php:124
 msgid "Unreadable directory (nothing below it was removed from the backup)"
 msgstr ""
 
-#: includes/Admin/Status.php:124
+#: includes/Admin/Status.php:125
 msgid "Deleted during the backup"
 msgstr ""
 
-#: includes/Admin/Status.php:125
+#: includes/Admin/Status.php:126
 msgid "Kept changing while it was read"
 msgstr ""
 
-#: includes/Admin/Status.php:126
+#: includes/Admin/Status.php:127
 msgid "Kept changing during the upload (previous version kept)"
 msgstr ""
 
-#: includes/Admin/Status.php:127
+#: includes/Admin/Status.php:128
 msgid "Changed during the backup (sent again)"
 msgstr ""
 
-#: includes/Admin/Status.php:128
+#: includes/Admin/Status.php:129
 msgid "Refused by the service"
 msgstr ""
 
-#: includes/Admin/Status.php:129
+#: includes/Admin/Status.php:130
 msgid "Special file (socket, pipe or device), skipped"
 msgstr ""
 
-#: includes/Admin/Status.php:130
+#: includes/Admin/Status.php:131
 msgid "Path too long, skipped"
 msgstr ""
 
-#: includes/Admin/Status.php:131
+#: includes/Admin/Status.php:132
 msgid "Unreadable symbolic link, skipped"
 msgstr ""
 
-#: includes/Admin/Status.php:132
+#: includes/Admin/Status.php:133
 msgid "Symbolic link stored, not followed"
 msgstr ""
 
-#: includes/Admin/Status.php:133
+#: includes/Admin/Status.php:134
 msgid "Directory outside the backed-up area"
 msgstr ""
 
-#: includes/Admin/Status.php:134
+#: includes/Admin/Status.php:135
 msgid "Implausible modification date, adjusted"
 msgstr ""
 
-#: includes/Admin/Status.php:135
+#: includes/Admin/Status.php:136
 msgid "Content changed without a date change (found by the periodic check)"
 msgstr ""
 
-#: includes/Admin/Status.php:136
+#: includes/Admin/Status.php:137
 msgid "Tables of other installations left out"
 msgstr ""
 
-#: includes/Admin/Status.php:137
+#: includes/Admin/Status.php:138
 msgid "Views or triggers not backed up: outside what a restore may run, or the service does not take them yet"
 msgstr ""
 
-#: includes/Admin/Status.php:138
+#: includes/Admin/Status.php:139
 msgid "Views and triggers not backed up: the database did not list them"
 msgstr ""
 
-#: includes/Admin/Status.php:139
+#: includes/Admin/Status.php:140
 msgid "Triggers possibly left out: the database user lacks the TRIGGER privilege"
 msgstr ""
 
-#: includes/Admin/Status.php:140
+#: includes/Admin/Status.php:141
 msgid "Triggers backed up that a restore recreates without some of their SQL modes (such as strict mode)"
 msgstr ""
 
-#: includes/Admin/Status.php:141
+#: includes/Admin/Status.php:142
 msgid "Table without a primary key"
 msgstr ""
 
-#: includes/Admin/Status.php:142
+#: includes/Admin/Status.php:143
 msgid "Table skipped: no key, large, with TEXT/BLOB columns"
 msgstr ""
 
-#: includes/Admin/Status.php:143
+#: includes/Admin/Status.php:144
 msgid "Table structure changed during the backup (dumped again)"
 msgstr ""
 
-#: includes/Admin/Status.php:144
+#: includes/Admin/Status.php:145
 msgid "Table dropped during the backup"
 msgstr ""
 
-#: includes/Admin/Status.php:145
+#: includes/Admin/Status.php:146
 msgid "Table chunks will be re-cut next time"
 msgstr ""
 
-#: includes/Admin/Status.php:146
+#: includes/Admin/Status.php:147
 msgid "Table without a primary key changed while it was read in parts: rows may be missing or doubled"
 msgstr ""
 
-#: includes/Admin/Status.php:147
+#: includes/Admin/Status.php:148
 msgid "wp-config.php kept: it holds this server’s database settings"
 msgstr ""
 
-#: includes/Admin/Status.php:148
+#: includes/Admin/Status.php:149
 msgid "Unreadable directory (nothing below it was deleted)"
 msgstr ""
 
-#: includes/Admin/Status.php:149
+#: includes/Admin/Status.php:150
 msgid "Could not be deleted"
 msgstr ""
 
-#: includes/Admin/Status.php:150
+#: includes/Admin/Status.php:151
 msgid "Downloaded file not checked as a whole (too large for one request); each of its parts was checked"
 msgstr ""
 
-#: includes/Admin/Status.php:151
+#: includes/Admin/Status.php:152
 msgid "Rows with a duplicate key skipped"
 msgstr ""
 
-#: includes/Admin/Status.php:152
+#: includes/Admin/Status.php:153
 msgid "Table imported again after an interruption"
 msgstr ""
 
-#: includes/Admin/Status.php:153
+#: includes/Admin/Status.php:154
 msgid "Selected path not in the snapshot: left as it is"
 msgstr ""
 
-#: includes/Admin/Status.php:154
+#: includes/Admin/Status.php:155
 msgid "Old address not replaced in a table"
 msgstr ""
 
-#: includes/Admin/Status.php:155
+#: includes/Admin/Status.php:156
 msgid "Old address kept in a value: with the new address it would not fit its column"
 msgstr ""
 
-#: includes/Admin/Status.php:156
+#: includes/Admin/Status.php:157
 msgid "Plugin or theme left switched off after the restore"
 msgstr ""
 
-#: includes/Admin/Status.php:157
+#: includes/Admin/Status.php:158
 msgid "The site could not request itself; plugins and theme switched on unchecked"
 msgstr ""
 
-#: includes/Admin/Status.php:158
+#: includes/Admin/Status.php:159
 msgid "The site answers with an error even without the snapshot’s plugins and theme"
 msgstr ""
 
-#: includes/Admin/Status.php:159
+#: includes/Admin/Status.php:160
 msgid "Table without the site’s prefix kept: one of that name exists in this database"
 msgstr ""
 
-#: includes/Admin/Status.php:160
+#: includes/Admin/Status.php:161
 msgid "Table of the snapshot not restored: another table of the snapshot gets the same name here"
 msgstr ""
 
-#: includes/Admin/Status.php:161
+#: includes/Admin/Status.php:162
 msgid "View or trigger of the snapshot not recreated"
 msgstr ""
 
-#: includes/Admin/Status.php:162
+#: includes/Admin/Status.php:163
 msgid "Triggers of the snapshot may not be recreated: the database server writes a binary log and its user lacks the SUPER privilege"
 msgstr ""
 
-#: includes/Admin/Status.php:163
+#: includes/Admin/Status.php:164
 msgid "PHP file of the snapshot in wp-admin or wp-includes that the installed WordPress core does not have: not restored"
 msgstr ""
 
-#: includes/Admin/Status.php:164
+#: includes/Admin/Status.php:165
 msgid "PHP settings file of the snapshot in wp-admin or wp-includes not restored: it makes PHP load or run other files, or it is not a small regular file"
 msgstr ""
 
-#: includes/Admin/Status.php:165
+#: includes/Admin/Status.php:166
 msgid "PHP settings file of the snapshot in the site’s root directory not restored (the site’s own one stays): it loads a file that does not exist on this server (auto_prepend_file) or it is larger than 16 MiB; set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr ""
 
-#: includes/Admin/Status.php:166
+#: includes/Admin/Status.php:167
 msgid "Line of the snapshot’s .htaccess turned off: it loads a file that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr ""
 
-#: includes/Admin/Status.php:167
+#: includes/Admin/Status.php:168
 msgid "Line of the site’s own PHP settings file in the root directory (.user.ini, php.ini or .htaccess) turned off: it loads a file that this restore removes or that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr ""
 
 #. translators: %d: seconds the update waited
-#: includes/Admin/Status.php:185
+#: includes/Admin/Status.php:186
 #, php-format
 msgid "Backed up; the update waited %d second."
 msgid_plural "Backed up; the update waited %d seconds."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin/Status.php:187
+#: includes/Admin/Status.php:188
 msgid "Not needed: a backup before an update had just finished."
 msgstr ""
 
-#: includes/Admin/Status.php:189
+#: includes/Admin/Status.php:190
 msgid "The backup failed; the update went ahead."
 msgstr ""
 
-#: includes/Admin/Status.php:191
+#: includes/Admin/Status.php:192
 msgid "The backup did not finish in time; the update went ahead, and the backup was stopped so that it does not save a half-updated site."
 msgstr ""
 
-#: includes/Admin/Status.php:193
+#: includes/Admin/Status.php:194
 msgid "A backup was already running; the update went ahead without waiting for it."
 msgstr ""
 
-#: includes/Admin/Status.php:195
+#: includes/Admin/Status.php:196
 msgid "The previous wait for a backup was interrupted; the update went ahead without waiting again."
 msgstr ""
 
-#: includes/Admin/Status.php:197
+#: includes/Admin/Status.php:198
 msgid "Waiting for the backup."
 msgstr ""
 
-#: includes/Admin/Status.php:199
+#: includes/Admin/Status.php:200
 msgid "PHP’s time limit left no time to wait; no backup was asked for and the update went ahead."
 msgstr ""
 
-#: includes/Admin/Status.php:201
+#: includes/Admin/Status.php:202
 msgid "The wpKamra service could not be reached or refused the backup; the update went ahead."
 msgstr ""
 
 #. translators: %s: time span, e.g. "5 minutes"
-#: includes/Admin/Status.php:210
+#: includes/Admin/Status.php:211
 #, php-format
 msgid "%s ago"
 msgstr ""

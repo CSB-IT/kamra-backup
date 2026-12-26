@@ -142,8 +142,7 @@ final class RestoreState {
 	 */
 	public function pending_files( bool $deletes, int $limit, bool $core ): array {
 		$p       = 'CAST(path AS TEXT)'; // path is a BLOB: compared as text
-		$is_core = "({$p} = 'wp-admin' OR {$p} = 'wp-includes' OR substr({$p}, 1, 9) = 'wp-admin/' OR substr({$p}, 1, 12) = 'wp-includes/'"
-			. " OR (instr({$p}, '/') = 0 AND substr({$p}, -4) = '.php' AND {$p} != 'wp-config.php'))";
+		$is_core = self::core_sql( $p );
 		$sql     = "SELECT * FROM restore_items WHERE area = 'files' AND done = 0 AND unit IS NULL AND " . ( $core ? '' : 'NOT ' ) . $is_core . ' AND action '
 			. ( $deletes ? "= 'delete' ORDER BY path DESC" : "NOT IN ('delete', 'same', 'keep') ORDER BY path" ) . ' LIMIT ?';
 		$st      = $this->pdo->prepare( $sql );
@@ -201,6 +200,28 @@ final class RestoreState {
 	}
 
 	/**
+	 * The SQL condition for a WordPress core entry (Wire\Paths::is_core_path)
+	 * on the path expression $p.
+	 */
+	private static function core_sql( string $p ): string {
+		return "({$p} = 'wp-admin' OR {$p} = 'wp-includes' OR substr({$p}, 1, 9) = 'wp-admin/' OR substr({$p}, 1, 12) = 'wp-includes/'"
+			. " OR (instr({$p}, '/') = 0 AND substr({$p}, -4) = '.php' AND {$p} != 'wp-config.php'))";
+	}
+
+	/**
+	 * Whether a core entry outside any unit, other than $but, still gets
+	 * other content (a file or a link; not only a mode or a time).
+	 */
+	public function core_content_pending( string $but ): bool {
+		$p  = 'CAST(path AS TEXT)';
+		$st = $this->pdo->prepare(
+			"SELECT 1 FROM restore_items WHERE area = 'files' AND done = 0 AND unit IS NULL AND action IN ('fetch', 'link') AND {$p} != ? AND " . self::core_sql( $p ) . ' LIMIT 1'
+		);
+		$st->execute( array( $but ) );
+		return false !== $st->fetchColumn();
+	}
+
+	/**
 	 * Directories of the files area after $after_id, in id order (their metadata; the order does not matter: setting a directory's mtime changes no other).
 	 *
 	 * @return array<int,array<string,mixed>>
@@ -211,14 +232,14 @@ final class RestoreState {
 	 * its top level), then 1 (wp-includes' top-level files, which
 	 * wp-settings.php loads first), then 2 (the root files: wp-settings.php,
 	 * wp-load.php, index.php), so the bootstrap switches last; deletions
-	 * (group null) children first, after every write.
+	 * (group null) children first, after every write. The entry $but is left
+	 * out (wp-settings.php while the stand-in is there, #1180).
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
-	public function pending_core( bool $deletes, ?int $group, int $limit ): array {
+	public function pending_core( bool $deletes, ?int $group, int $limit, string $but = '' ): array {
 		$p       = 'CAST(path AS TEXT)';
-		$is_core = "({$p} = 'wp-admin' OR {$p} = 'wp-includes' OR substr({$p}, 1, 9) = 'wp-admin/' OR substr({$p}, 1, 12) = 'wp-includes/'"
-			. " OR (instr({$p}, '/') = 0 AND substr({$p}, -4) = '.php' AND {$p} != 'wp-config.php'))";
+		$is_core = self::core_sql( $p );
 		$top     = "(substr({$p}, 1, 12) = 'wp-includes/' AND instr(substr({$p}, 13), '/') = 0)";
 		$root    = "(instr({$p}, '/') = 0)";
 		$groups  = array(
@@ -227,10 +248,10 @@ final class RestoreState {
 			2 => $root,
 		);
 		$sql     = "SELECT * FROM restore_items WHERE area = 'files' AND done = 0 AND unit IS NULL AND {$is_core}"
-			. ( null === $group ? '' : ' AND ' . $groups[ $group ] )
+			. ( null === $group ? '' : ' AND ' . $groups[ $group ] ) . " AND {$p} != ?"
 			. ' AND action ' . ( $deletes ? "= 'delete' ORDER BY path DESC" : "NOT IN ('delete', 'same', 'keep') ORDER BY path" ) . ' LIMIT ?';
 		$st      = $this->pdo->prepare( $sql );
-		$st->execute( array( $limit ) );
+		$st->execute( array( $but, $limit ) );
 		return array_map( array( self::class, 'row' ), $st->fetchAll( \PDO::FETCH_ASSOC ) );
 	}
 

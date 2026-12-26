@@ -14,7 +14,9 @@
  *
  * Errors: a Failure fails the job with its code; anything else rolls back
  * to the last checkpoint and is retried by the next tick, up to
- * MAX_CONSECUTIVE_ERRORS in a row.
+ * MAX_CONSECUTIVE_ERRORS in a row. A service that answers busy with a time
+ * to wait is no error: the tick answers with that retry_after, for up to
+ * MAX_BUSY without progress (GitLab #1175).
  *
  * @package KamraBackup
  */
@@ -35,6 +37,14 @@ use KamraBackup\Wire\Tick;
 final class Runner {
 
 	const MAX_CONSECUTIVE_ERRORS = 5;
+	/**
+	 * Seconds a job waits for a busy service without progress before the
+	 * answer counts as an error like any other. Longer than what it waits
+	 * for takes (room in the service's five minutes of signed requests, the
+	 * worker's read of the staged copy), and well below the 30 minutes
+	 * without progress after which the service ends the job.
+	 */
+	const MAX_BUSY = 900;
 	/**
 	 * An unfinished job that no tick ran for this long (seconds; 12 hours,
 	 * the service's maximum time for a whole backup or restore) is one the
@@ -142,6 +152,7 @@ final class Runner {
 				}
 			}
 			$job->set_runner( 'errors', null );
+			$job->set_runner( 'busy', null );
 		} catch ( Failure $e ) {
 			$job = $this->reload( $job );
 			$job->fail( $e->error_code(), $e->getMessage(), $this->ctx->now() );
@@ -149,12 +160,14 @@ final class Runner {
 			// Work since the last checkpoint is rolled back; the cursor still
 			// points at it, so the next tick redoes it.
 			$job = $this->reload( $job );
-			$n   = (int) $job->runner( 'errors', 0 ) + 1;
-			$job->set_runner( 'errors', $n );
 			$job->set_runner( 'last_error', get_class( $e ) . ': ' . $e->getMessage() );
-			$job->count( 'tick_errors' );
-			if ( $n >= self::MAX_CONSECUTIVE_ERRORS ) {
-				$job->fail( Failure::TOO_MANY_ERRORS, $e->getMessage(), $this->ctx->now() );
+			if ( ! $this->waits( $job, $e ) ) {
+				$n = (int) $job->runner( 'errors', 0 ) + 1;
+				$job->set_runner( 'errors', $n );
+				$job->count( 'tick_errors' );
+				if ( $n >= self::MAX_CONSECUTIVE_ERRORS ) {
+					$job->fail( Failure::TOO_MANY_ERRORS, $e->getMessage(), $this->ctx->now() );
+				}
 			}
 		}
 		if ( $job->is_finished() ) {
@@ -165,6 +178,39 @@ final class Runner {
 		$store->commit();
 		umask( $umask );
 		return $job;
+	}
+
+	/**
+	 * Whether $e is a busy service the job waits for: noted in the runner's
+	 * "busy" {since, work, wait}, whose wait the tick answers as retry_after
+	 * (Job::tick_response). The time runs from the first such answer since
+	 * the job's last progress; past MAX_BUSY, and for every other error,
+	 * the wait is only kept for its start.
+	 */
+	private function waits( Job $job, Throwable $e ): bool {
+		$busy = $job->runner( 'busy' );
+		$wait = $e instanceof Transient ? min( Wire::MAX_TICK_RETRY_AFTER, $e->retry_after() ) : 0;
+		if ( 0 === $wait ) {
+			if ( is_array( $busy ) ) {
+				$job->set_runner( 'busy', array( 'wait' => 0 ) + $busy );
+			}
+			return false;
+		}
+		$now  = $this->ctx->now();
+		$work = $job->counter( 'work' );
+		if ( ! is_array( $busy ) || $work !== (int) $busy['work'] ) {
+			$busy = array(
+				'since' => $now,
+				'work'  => $work,
+			);
+		}
+		$over = $now - (int) $busy['since'] >= self::MAX_BUSY;
+		$job->set_runner( 'busy', array( 'wait' => $over ? 0 : $wait ) + $busy );
+		if ( $over ) {
+			return false;
+		}
+		$job->count( 'tick_waits' );
+		return true;
 	}
 
 	/**

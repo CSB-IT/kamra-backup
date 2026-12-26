@@ -94,10 +94,12 @@ final class DbAdaptPhase implements Phase {
 		if ( $src === $dst ) {
 			return;
 		}
-		// the snapshot's roles win over a stray row that already has this site's name
-		$usermeta = $this->temp_of( $tok, $src . 'usermeta' );
-		$keys     = TableSwapper::carry_prefix( $db, $this->temp_of( $tok, $src . 'options' ), $usermeta, $src, $dst );
-		if ( '' !== $usermeta ) {
+		$tables = array();
+		foreach ( $this->ctx->restore()->tables() as $t ) {
+			$tables[ $t['name'] ] = Names::temp( $tok, $t['ord'] );
+		}
+		$keys = TableSwapper::carry_prefix( $db, $tables, $src, $dst );
+		if ( isset( $tables[ $src . 'usermeta' ] ) ) {
 			$job->count( 'restore_prefix_meta_keys', $keys );
 		}
 		$job->count( 'restore_prefix_carried' );

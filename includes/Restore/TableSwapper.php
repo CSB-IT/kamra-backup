@@ -271,30 +271,52 @@ final class TableSwapper {
 
 	/**
 	 * Carry a changed table prefix into the data: the roles option
-	 * <src>user_roles of the options table $options becomes <dst>user_roles
-	 * (the snapshot's roles win over a stray row that has the new name
-	 * already), and the user meta keys of $usermeta that start with $src
-	 * (capabilities, user level, settings) get $dst. A table given as ''
-	 * is left out. Idempotent: a key already carried is skipped. Returns
-	 * the meta keys changed.
+	 * <src>user_roles of the options table becomes <dst>user_roles (the
+	 * snapshot's roles win over a stray row that has the new name already),
+	 * and the user meta keys that start with $src (capabilities, user level,
+	 * settings; <src>2_capabilities for a network's site 2) get $dst. Each
+	 * site of a multisite network keeps its roles in an options table of its
+	 * own, <src>2_user_roles in <src>2_options (GitLab #1178); a network's
+	 * own tables (sitemeta) hold nothing under the prefix. Idempotent: a key
+	 * already carried is skipped, but for a network that gets the prefix of
+	 * one of its sites (wp_ to wp_2_): there the site 2's old key looks like
+	 * the main site's new one, so nothing is skipped (left alone, it would
+	 * make the site's administrators the main site's); the restorer, the only
+	 * caller with networks, runs this in one transaction with its flag.
+	 * Returns the meta keys changed.
+	 *
+	 * @param array<string,string> $tables the snapshot's table name => the table it is in now
 	 */
-	public static function carry_prefix( Connection $db, string $options, string $usermeta, string $src, string $dst ): int {
-		if ( '' !== $options ) {
-			$t = Connection::ident( $options );
-			if ( null !== $db->scalar( "SELECT 1 FROM {$t} WHERE option_name = " . $db->quote( $src . 'user_roles' ) ) ) {
-				$db->query( "DELETE FROM {$t} WHERE option_name = " . $db->quote( $dst . 'user_roles' ) );
-				$db->query( "UPDATE {$t} SET option_name = " . $db->quote( $dst . 'user_roles' ) . ' WHERE option_name = ' . $db->quote( $src . 'user_roles' ) );
+	public static function carry_prefix( Connection $db, array $tables, string $src, string $dst ): int {
+		if ( '' === $src ) {
+			return 0; // unknown: nothing can be told apart
+		}
+		$keys = 0;
+		// a key already carried matches the old prefix again only when the new one starts with it
+		$skip = 0 === strpos( $dst, $src )
+			&& ( ! isset( $tables[ $src . 'blogs' ] ) || 1 !== preg_match( '/^[1-9][0-9]*_$/D', substr( $dst, strlen( $src ) ) ) );
+		foreach ( $tables as $name => $table ) {
+			$name = (string) $name;
+			if ( 0 !== strpos( $name, $src ) || 1 !== preg_match( '/^((?:[1-9][0-9]*_)?)(options|usermeta)$/D', substr( $name, strlen( $src ) ), $m ) ) {
+				continue;
 			}
+			$t = Connection::ident( $table );
+			if ( 'options' === $m[2] ) {
+				$old = $db->quote( $src . $m[1] . 'user_roles' );
+				$new = $db->quote( $dst . $m[1] . 'user_roles' );
+				if ( null !== $db->scalar( "SELECT 1 FROM {$t} WHERE option_name = {$old}" ) ) {
+					$db->query( "DELETE FROM {$t} WHERE option_name = {$new}" );
+					$db->query( "UPDATE {$t} SET option_name = {$new} WHERE option_name = {$old}" );
+				}
+				continue;
+			}
+			$db->query(
+				"UPDATE {$t} SET meta_key = CONCAT(" . $db->quote( $dst ) . ', SUBSTRING(meta_key, ' . ( strlen( $src ) + 1 ) . '))'
+				. ' WHERE meta_key LIKE ' . $db->quote( addcslashes( $src, '\\%_' ) . '%' )
+				. ( $skip ? ' AND meta_key NOT LIKE ' . $db->quote( addcslashes( $dst, '\\%_' ) . '%' ) : '' )
+			);
+			$keys += max( 0, (int) $db->raw()->affected_rows );
 		}
-		if ( '' === $usermeta ) {
-			return 0;
-		}
-		$db->query(
-			'UPDATE ' . Connection::ident( $usermeta ) . ' SET meta_key = CONCAT(' . $db->quote( $dst ) . ', SUBSTRING(meta_key, ' . ( strlen( $src ) + 1 ) . '))'
-			. ' WHERE meta_key LIKE ' . $db->quote( addcslashes( $src, '\\%_' ) . '%' )
-			// a key already carried matches the old prefix again only when the new one starts with it
-			. ( 0 === strpos( $dst, $src ) ? ' AND meta_key NOT LIKE ' . $db->quote( addcslashes( $dst, '\\%_' ) . '%' ) : '' )
-		);
-		return max( 0, (int) $db->raw()->affected_rows );
+		return $keys;
 	}
 }

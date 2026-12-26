@@ -35,6 +35,8 @@ final class BatchUploader {
 	private $pending;
 	/** @var array<string,mixed>|null */
 	private $session;
+	/** @var array<string,int> the queued files' sizes by path, as far as pending_bytes() read them */
+	private $sizes = array();
 
 	/**
 	 * @param array<int,array{local:string,rel:string}> $pending
@@ -65,7 +67,7 @@ final class BatchUploader {
 				if ( $p['rel'] !== $prefix ) {
 					@unlink( $p['local'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions
 				}
-				unset( $this->pending[ $i ] );
+				unset( $this->pending[ $i ], $this->sizes[ $p['rel'] ] );
 			}
 		}
 		$this->pending = array_values( $this->pending );
@@ -75,10 +77,23 @@ final class BatchUploader {
 		return ! $this->pending;
 	}
 
+	/** Files in the batch. */
+	public function count(): int {
+		return count( $this->pending );
+	}
+
+	/**
+	 * The size of the queued files. Each is read once: the dump asks for it
+	 * at every table and chunk, and a file does not change while it waits.
+	 */
 	public function pending_bytes(): int {
 		$n = 0;
 		foreach ( $this->pending as $p ) {
-			$n += (int) @filesize( $p['local'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			if ( ! isset( $this->sizes[ $p['rel'] ] ) ) {
+				clearstatcache( true, $p['local'] );
+				$this->sizes[ $p['rel'] ] = (int) @filesize( $p['local'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			}
+			$n += $this->sizes[ $p['rel'] ];
 		}
 		return $n;
 	}

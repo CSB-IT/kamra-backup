@@ -156,11 +156,21 @@ final class DbSwapPhase implements Phase {
 				$names = array_values( $live );
 				// only this install's tables (its prefix; the plan checked it is the
 				// snapshot's): tables of other installs or apps are never touched (H1)
-				$mine = TableLister::filter( $names, $this->ctx->env->table_prefix(), false, $ci )['tables'];
-				$have = array();
+				$prefix = $this->ctx->env->table_prefix();
+				$have   = array();
 				foreach ( $tables as $t ) {
 					$have[ TableSwapper::key( $this->target->final_name( $t['name'] ), $ci ) ] = true;
 				}
+				// a subsite with a users table of its own is this install's only when
+				// the snapshot has it: one made before #1176 left its tables out, and
+				// they must not be removed for that
+				$own  = array_filter(
+					TableLister::subsites( $this->db, $names, $prefix, $ci ),
+					static function ( string $p ) use ( $have, $ci ): bool {
+						return isset( $have[ TableSwapper::key( $p . 'options', $ci ) ] );
+					}
+				);
+				$mine = TableLister::filter( $names, $prefix, false, $ci, $own )['tables'];
 				foreach ( $mine as $n ) {
 					if ( ! isset( $have[ TableSwapper::key( $n, $ci ) ] ) ) {
 						$extras[] = base64_encode( $n );

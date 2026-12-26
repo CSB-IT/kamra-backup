@@ -14,8 +14,11 @@ namespace KamraBackup\Job;
  */
 interface CoreObserver {
 	/**
-	 * Called after each change: $what is maintenance_on, unit, write,
-	 * delete or maintenance_off; $path the files-area path.
+	 * Called after each change: $what is maintenance_on, stand_in
+	 * (Restore\StandIn put in place), unit (a core
+	 * directory swapped), write, settled (its cached copies dropped),
+	 * delete, maintenance_off or trash (the old directory removed); $path
+	 * the files-area path.
 	 */
 	public function core_changed( string $what, string $path ): void;
 }

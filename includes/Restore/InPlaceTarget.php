@@ -23,6 +23,9 @@ final class InPlaceTarget extends RestoreTarget {
 
 	/**
 	 * Refuse what an in-place restore cannot do safely:
+	 *  - a single site's snapshot on a multisite network and the reverse,
+	 *    where the site would be left broken or the network's other sites
+	 *    removed (Scope::crosses_network, GitLab #1173);
 	 *  - a database restore under another table prefix: the site would keep
 	 *    using its own tables, or be left without any (H1); restoring onto
 	 *    a fresh WordPress (WP 2.2) handles a different prefix;
@@ -37,6 +40,13 @@ final class InPlaceTarget extends RestoreTarget {
 		$snap  = $info['snapshot'];
 		$db    = Wire::SCOPE_ALL === $scope['kind'] || Wire::SCOPE_DB === $scope['kind'] || $scope['tables'];
 		$mine  = $ctx->env->table_prefix();
+		$net   = ! empty( $snap['multisite'] );
+		if ( Scope::crosses_network( $scope, $net, $ctx->env->is_multisite(), $snap['table_prefix'], Setup::content_rel( Setup::fs( $ctx, $job )->roots() ) ) ) {
+			throw new Failure(
+				Failure::RESTORE_NETWORK,
+				$net ? 'the snapshot is of a multisite network, this site is a single site' : 'the snapshot is of a single site, this site is a multisite network'
+			);
+		}
 		if ( $db && $snap['table_prefix'] !== $mine ) {
 			throw new Failure(
 				Failure::RESTORE_PREFIX,

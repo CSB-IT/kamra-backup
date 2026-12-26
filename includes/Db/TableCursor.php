@@ -42,6 +42,8 @@ final class TableCursor {
 	public $key_sig = '';
 	/** @var string TableDumper::schema_signature() of the schema file written */
 	public $schema_sig = '';
+	/** @var string the server's times of the table when its dump began (DbPhase::stamp(); '' in a cursor saved by 1.3.1) */
+	public $stamp = '';
 	/** @var int current chunk index */
 	public $idx = 0;
 	/** @var int checkpointed size of the current chunk file */

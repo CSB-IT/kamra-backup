@@ -4,7 +4,7 @@ Tags: backup, incremental backup, database backup, restic, restore
 Requires at least: 5.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.1
+Stable tag: 1.3.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -99,15 +99,19 @@ Install WordPress and Kamra Backup on the new host, create a restore key for the
 
 == Changelog ==
 
+= 1.3.2 =
+* Backups no longer keep old rows of a table that was swapped (RENAME TABLE) or emptied, or whose partition changed. The first backup after the update reads every table once.
+* Sites with thousands of tables can be backed up.
+* If PHP is killed while a restore switches WordPress core, the next request finishes the switch.
+* Multisite: subsites with a users table of their own are backed up; restores between a network and a single site are refused.
+
 = 1.3.1 =
-* Maintenance release for the wpKamra service (its S3 and rest-server connections); the plugin itself is unchanged.
+* No change in the plugin.
 
 = 1.3.0 =
-* A root .user.ini, php.ini or .htaccess that loads a missing file no longer stops a restore: the line is turned off or the file left out, with a warning; under PHP-FPM the restore waits until PHP drops the old .user.ini.
-* A restore that keeps the current WordPress core restores the site's own files under wp-admin/ and wp-includes/, except PHP files and settings files that make PHP load or run others; the warnings name them.
-* With a binary log, a restore says why triggers need SUPER and what to ask the host.
+* A root .user.ini, php.ini or .htaccess that loads a missing file no longer stops a restore.
 
 == Upgrade Notice ==
 
-= 1.3.1 =
-The plugin itself is unchanged from 1.3.0. Like 1.3.0, it needs the wpKamra service 1.0.1 or later; snapshot downloads and disconnecting on the service need 1.1.0, views and triggers 1.2.0.
+= 1.3.2 =
+Backups could keep old rows of swapped, emptied or partitioned tables: please update. Needs the wpKamra service 1.0.1 or later; snapshot downloads and disconnecting on the service need 1.1.0, views and triggers 1.2.0.

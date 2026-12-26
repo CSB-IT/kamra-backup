@@ -50,6 +50,17 @@ final class Opcache {
 	}
 
 	/**
+	 * Whether a PHP file that is replaced runs in its new version, at the
+	 * latest after opcache.revalidate_freq: its cached copy can be dropped
+	 * (available), PHP looks at the files' times, or nothing is cached.
+	 */
+	public static function can_replace(): bool {
+		return self::available()
+			|| ! filter_var( ini_get( 'opcache.enable' ), FILTER_VALIDATE_BOOLEAN ) // also without the extension
+			|| filter_var( ini_get( 'opcache.validate_timestamps' ), FILTER_VALIDATE_BOOLEAN );
+	}
+
+	/**
 	 * The running script, whose real path opcache.restrict_api must start
 	 * with: inside WordPress SCRIPT_FILENAME through
 	 * sanitize_textarea_field(), as every request value is read, which

@@ -80,6 +80,7 @@ final class Status {
 			'restore_files_failed'      => __( 'a file could not be written back', 'kamra-backup' ),
 			'restore_swap_failed'       => __( 'the database tables could not be switched', 'kamra-backup' ),
 			'restore_prefix_mismatch'   => __( 'the snapshot’s database uses another table prefix than this site; nothing was changed. Restore it onto a fresh WordPress instead (“Restore an existing site”)', 'kamra-backup' ),
+			'restore_network_mismatch'  => __( 'the snapshot and this site are not of the same kind: one is a multisite network, the other a single site; nothing was changed. Restore the snapshot on another server with a package or the restorer (wpkamra-restore.php), or select single tables or folders', 'kamra-backup' ),
 			'restore_core_change'       => __( 'the snapshot holds another WordPress version and replacing the core was not confirmed; nothing was changed', 'kamra-backup' ),
 			'restore_core_incompatible' => __( 'the snapshot’s WordPress version does not run on this server’s PHP; nothing was changed. Restore without the core files', 'kamra-backup' ),
 			'restore_duplicate_key'     => __( 'the snapshot’s database holds a primary key twice; nothing was changed', 'kamra-backup' ),

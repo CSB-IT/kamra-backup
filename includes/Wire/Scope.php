@@ -121,4 +121,46 @@ final class Scope {
 		}
 		return false;
 	}
+
+	/**
+	 * Whether a restore of a scope must be refused because the snapshot and
+	 * the site are not the same kind of WordPress, one a multisite network
+	 * and the other a single site (Go RestoreScope.CrossesNetwork, GitLab
+	 * #1173): everything and the database both ways; of a single site's
+	 * snapshot on a network also all files, the paths that are, hold or lie in
+	 * the other sites' uploads, and the tables of all sites' users.
+	 *
+	 * @param array{kind:string,tables:string[],paths:string[]} $scope
+	 * @param bool                                              $snapshot whether the snapshot is a network's
+	 * @param bool                                              $site     whether this site is a network
+	 * @param string                                            $prefix   the snapshot's table prefix
+	 * @param string                                            $content  the content directory's area path
+	 */
+	public static function crosses_network( array $scope, bool $snapshot, bool $site, string $prefix, string $content = 'wp-content' ): bool {
+		if ( $snapshot === $site ) {
+			return false;
+		}
+		if ( Wire::SCOPE_ALL === $scope['kind'] || Wire::SCOPE_DB === $scope['kind'] ) {
+			return true;
+		}
+		if ( ! $site ) {
+			return false;
+		}
+		if ( Wire::SCOPE_FILES === $scope['kind'] ) {
+			return true;
+		}
+		foreach ( $scope['tables'] as $t ) {
+			if ( 0 === strcasecmp( $t, $prefix . 'users' ) || 0 === strcasecmp( $t, $prefix . 'usermeta' ) ) {
+				return true;
+			}
+		}
+		foreach ( $scope['paths'] as $p ) {
+			foreach ( array( $content . '/uploads/sites', $content . '/blogs.dir' ) as $d ) {
+				if ( $p === $d || 0 === strpos( $d, $p . '/' ) || 0 === strpos( $p, $d . '/' ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
 }

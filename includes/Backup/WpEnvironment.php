@@ -7,6 +7,10 @@
 
 namespace KamraBackup\Backup;
 
+use KamraBackup\Db\Connection;
+use KamraBackup\Db\SqlError;
+use KamraBackup\Db\SubsitePlugins;
+
 /**
  * WordPress environment.
  */
@@ -91,7 +95,11 @@ final class WpEnvironment implements Environment {
 		if ( is_multisite() ) {
 			$active = array_merge( $active, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
 		}
-		foreach ( get_plugins() as $file => $data ) {
+		$installed = get_plugins();
+		if ( is_multisite() ) {
+			$active = array_merge( $active, $this->active_on_subsites( array_diff( array_keys( $installed ), $active ) ) );
+		}
+		foreach ( $installed as $file => $data ) {
 			$plugins[] = array(
 				'slug'    => false === strpos( $file, '/' ) ? basename( $file, '.php' ) : dirname( $file ),
 				'version' => (string) $data['Version'],
@@ -116,6 +124,31 @@ final class WpEnvironment implements Environment {
 			),
 			'plugins'      => $plugins,
 		);
+	}
+
+	/**
+	 * The plugin files among $files that only a subsite has active (#1177).
+	 * Facts for the snapshot's description: a database error leaves them
+	 * unknown and never fails the backup.
+	 *
+	 * @param string[] $files
+	 * @return string[]
+	 */
+	private function active_on_subsites( array $files ): array {
+		if ( ! $files ) {
+			return array();
+		}
+		$db = null;
+		try {
+			$db = Connection::open( $this->db_params() );
+			return SubsitePlugins::active( $db, $this->table_prefix(), $files );
+		} catch ( SqlError $e ) {
+			return array();
+		} finally {
+			if ( null !== $db ) {
+				$db->close();
+			}
+		}
 	}
 
 	public function flush_object_cache(): void {

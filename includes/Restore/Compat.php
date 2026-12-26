@@ -99,6 +99,18 @@ final class Compat {
 		'xmlrpc.php',
 	);
 
+	/**
+	 * What the first lines of wp-settings.php hold while the plugin switches
+	 * the core (StandIn, #1180): a WordPress with such a file does not run.
+	 */
+	const STAND_IN = 'kamra-backup-stand-in';
+
+	/** Whether the file $abs is the plugin's stand-in for wp-settings.php. */
+	public static function is_stand_in( string $abs ): bool {
+		return is_file( $abs ) && ! is_link( $abs )
+			&& false !== strpos( (string) @file_get_contents( $abs, false, null, 0, 400 ), self::STAND_IN ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file, unreadable or gone: not it
+	}
+
 	/** Bytes of a file WordPress reads for its headers (get_file_data). */
 	const HEAD_BYTES = 8192;
 

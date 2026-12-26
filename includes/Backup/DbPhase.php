@@ -4,6 +4,13 @@
  * ticks (TableCursor), chunked by ChunkPolicy, uploaded in batches
  * (BatchUploader).
  *
+ *  - Batches: finished tables wait for one another, so a batch (a delta and
+ *    its packs) takes up to db_flush_bytes or BATCH_FILES files however
+ *    small the tables are, not one table (GitLab #1175). What a tick leaves
+ *    in the batch the next one sends first.
+ *  - Checkpoints: between tables at most one every CHECKPOINT_EVERY, and
+ *    always before a batch is sent, so a killed tick dumps again only
+ *    tables the server has not seen. Within a table as the dumper asks.
  *  - Scope: the tables of this install's $wpdb->base_prefix; others only
  *    when enabled (REVIEW-PHASE0 §2 H3).
  *  - Session: pinned sql_mode and time_zone (Connection, M1).
@@ -14,12 +21,14 @@
  *    (UNIX_TIMESTAMP() read right before the snapshot starts), never from
  *    PHP, so the comparison with UPDATE_TIME uses one clock.
  *  - Unchanged tables are skipped when UPDATE_TIME is older than the
- *    committed dumped_at and neither the columns and key nor the CREATE
- *    TABLE (indexes, defaults, options) changed, only for InnoDB tables on
- *    MySQL >= 8.0 or MariaDB, and only after a self-check showed that
- *    UNIX_TIMESTAMP(UPDATE_TIME) does not depend on the session time zone;
- *    otherwise every table is dumped. A full dump runs at least every
- *    db_full_interval.
+ *    committed dumped_at, it and CREATE_TIME are the same as at that dump
+ *    (another table under the name has its own, GitLab #1182), neither the
+ *    columns and key nor the CREATE TABLE (indexes, defaults, options)
+ *    changed and the table was not emptied since; only for InnoDB tables
+ *    without partitions on MySQL >= 8.0 or MariaDB (times()), and only
+ *    after a self-check showed that UNIX_TIMESTAMP(UPDATE_TIME) does not
+ *    depend on the session time zone; otherwise every table is dumped. A
+ *    full dump runs at least every db_full_interval.
  *  - A column change between ticks restarts the table (M4); chunk indexes
  *    already placed in this run and not produced again are overwritten with
  *    header-only files, so no stale INSERTs survive.
@@ -58,6 +67,19 @@ use KamraBackup\Wire\Paths;
  */
 final class DbPhase implements Phase {
 
+	/**
+	 * Files a batch holds between two tables: 200 small tables (a schema
+	 * and a chunk each). The batch is part of the job's cursor, which a
+	 * checkpoint writes, and its delta request carries an entry for each.
+	 */
+	const BATCH_FILES = 400;
+	/**
+	 * Seconds of work between tables that a killed tick may do again: a
+	 * checkpoint writes the whole job with a sync to disk, several
+	 * milliseconds, more than a small table's dump takes.
+	 */
+	const CHECKPOINT_EVERY = 1.0;
+
 	/** @var Context */
 	private $ctx;
 	/** @var Connection */
@@ -74,6 +96,10 @@ final class DbPhase implements Phase {
 	private $tick = 0;
 	/** @var int */
 	private $snap_at = 0;
+	/** @var float when this tick checkpointed last (microtime) */
+	private $saved_at = 0.0;
+	/** @var bool the job holds work since then */
+	private $unsaved = false;
 
 	public function __construct( Context $ctx ) {
 		$this->ctx    = $ctx;
@@ -116,16 +142,19 @@ final class DbPhase implements Phase {
 			$this->batch = new BatchUploader( (array) $job->cursor( 'pending', array() ), $job->cursor( 'session' ) );
 		}
 		$tables = (array) $job->cursor( 'tables' );
+		$begins = true;
 		while ( true ) {
 			$ti = (int) $job->cursor( 'ti', 0 );
 			$tc = $job->cursor( 't' );
 			$t  = is_array( $tc ) ? TableCursor::from_array( $tc ) : null;
-			if ( ! $this->batch->is_empty() && ( null === $t || $deadline->expired() || $this->batch->pending_bytes() >= $this->ctx->config->int( 'db_flush_bytes' ) ) ) {
+			if ( $this->flush_due( null === $t, $begins, $ti >= count( $tables ), $deadline ) ) {
 				if ( ! $this->flush( $deadline ) ) {
 					return false;
 				}
+				$begins = false;
 				continue;
 			}
+			$begins = false;
 			if ( $deadline->expired() ) {
 				return false;
 			}
@@ -195,6 +224,28 @@ final class DbPhase implements Phase {
 	}
 
 	/**
+	 * Whether the batch goes now: when it is full; between two tables also
+	 * when the tick begins (what the last one left, which then has the tick
+	 * to itself, BatchSender) and after the last table; within a table also
+	 * at the tick's end. Between tables a tick that is over leaves the batch
+	 * to the next one: nothing more would fit.
+	 *
+	 * @param bool $between no table is begun
+	 * @param bool $begins  nothing was done in this tick yet
+	 * @param bool $last    no table is left
+	 */
+	private function flush_due( bool $between, bool $begins, bool $last, Deadline $deadline ): bool {
+		if ( $this->batch->is_empty() ) {
+			return false;
+		}
+		$full = $this->batch->pending_bytes() >= $this->ctx->config->int( 'db_flush_bytes' );
+		if ( ! $between ) {
+			return $full || $deadline->expired();
+		}
+		return ! $deadline->expired() && ( $full || $begins || $last || $this->batch->count() >= self::BATCH_FILES );
+	}
+
+	/**
 	 * The warning's text: how many views and triggers are left out, the
 	 * first ten of each named with the reason, and why.
 	 *
@@ -222,6 +273,38 @@ final class DbPhase implements Phase {
 			return implode( ' and ', $parts ) . ': not backed up, as the server does not take views and triggers yet; a restore does not recreate them';
 		}
 		return implode( ' and ', $parts ) . ': not backed up, as they are outside what a restore may run (docs: "Views and triggers"); a restore does not recreate them';
+	}
+
+	/**
+	 * The warning's text for the tables left out (TableLister::filter's
+	 * skipped), by why: without this site's prefix, of another install whose
+	 * longer prefix begins with it (GitLab #1184), or with a name that fits
+	 * no file. The first ten of each named.
+	 *
+	 * @param string[] $tables
+	 * @param bool     $others other installs' tables are backed up too, so only the name can be why
+	 */
+	public static function left_out_detail( array $tables, string $prefix, bool $others, bool $case_insensitive ): string {
+		$why = array();
+		foreach ( $tables as $t ) {
+			$start = substr( $t, 0, strlen( $prefix ) );
+			if ( ! $others && 0 !== ( $case_insensitive ? strcasecmp( $start, $prefix ) : strcmp( $start, $prefix ) ) ) {
+				$why[ 'without the prefix ' . $prefix ][] = $t;
+				continue;
+			}
+			try {
+				Paths::db_schema_path( $t );
+				$why[ 'of another installation, whose longer prefix begins with ' . $prefix ][] = $t;
+			} catch ( \InvalidArgumentException $e ) {
+				$why['whose name is too long for a file of the backup'][] = $t;
+			}
+		}
+		$parts = array();
+		foreach ( $why as $reason => $names ) {
+			$n       = count( $names );
+			$parts[] = $n . ( 1 === $n ? ' table ' : ' tables ' ) . $reason . ': ' . implode( ', ', array_slice( $names, 0, 10 ) ) . ( $n > 10 ? ', ...' : '' );
+		}
+		return implode( '; ', $parts );
 	}
 
 	/**
@@ -334,7 +417,7 @@ final class DbPhase implements Phase {
 		$job  = $this->job;
 		$list = TableLister::tables( $this->db, $this->ctx->env->table_prefix(), $this->ctx->config->bool( 'db_other_tables' ) );
 		if ( $list['skipped'] ) {
-			$job->warn( 'db_tables_left_out', '', count( $list['skipped'] ) . ' tables without the prefix ' . $this->ctx->env->table_prefix() . ': ' . implode( ', ', array_slice( $list['skipped'], 0, 10 ) ) );
+			$job->warn( 'db_tables_left_out', '', self::left_out_detail( $list['skipped'], $this->ctx->env->table_prefix(), $this->ctx->config->bool( 'db_other_tables' ), $this->db->case_insensitive_names() ) );
 		}
 		$this->objects( $list['tables'] );
 		$verified = $this->update_time_verified();
@@ -385,10 +468,18 @@ final class DbPhase implements Phase {
 	 * The UPDATE_TIME rule: unchanged iff the server reports a last change
 	 * strictly before the committed dumped_at and the columns and the whole
 	 * CREATE TABLE are the same (a DDL that changes no row, such as ADD
-	 * INDEX, need not move UPDATE_TIME; GitLab #597). NULL (unknown, e.g.
-	 * after a server restart) means "dump".
+	 * INDEX, need not move UPDATE_TIME; GitLab #597). An unknown last change
+	 * means "dump".
+	 *
+	 * A last change before the dump is not enough (GitLab #1182): a table
+	 * renamed into the place of another keeps its own, older one, and the
+	 * server's clock can be set back. So the times must be the very ones the
+	 * dump saw, whichever way they moved. MariaDB's TRUNCATE moves neither;
+	 * what it leaves is an empty table, and rows added since have their time.
+	 *
+	 * @param array{created:?int,changed:?int} $times times() of the table now
 	 */
-	private function unchanged( TableInfo $info ): ?array {
+	private function unchanged( TableInfo $info, array $times ): ?array {
 		if ( $this->facts->db_full() ?? true ) {
 			return null;
 		}
@@ -396,23 +487,79 @@ final class DbPhase implements Phase {
 		if ( null === $prev || 0 !== strpos( $prev['sig'], $info->signature() . ':' ) ) {
 			return null;
 		}
-		$row = $this->db->query(
-			'SELECT UNIX_TIMESTAMP(UPDATE_TIME), ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ' . $this->db->quote( $info->name )
-		)->fetch_row();
-		if ( ! $row || null === $row[0] || 0 !== strcasecmp( (string) $row[1], 'InnoDB' ) || (int) $row[0] >= $prev['dumped_at'] ) {
+		if ( null === $times['changed'] || $times['changed'] >= $prev['dumped_at'] ) {
 			return null;
 		}
 		$schema = TableDumper::schema_signature( TableDumper::create_table( $this->db, $info->name ) );
-		return self::table_sig( $info->signature(), $schema ) === $prev['sig'] ? $prev : null;
+		if ( self::table_sig( $info->signature(), $schema, self::stamp( $times ) ) !== $prev['sig'] ) {
+			return null;
+		}
+		return 0 === $prev['rows'] || $this->has_rows( $info->name ) ? $prev : null;
+	}
+
+	/**
+	 * Whether this tick's snapshot sees a row in $table; false also when
+	 * the table was altered or truncated under the snapshot (its dump then
+	 * finds that out and starts over).
+	 */
+	private function has_rows( string $table ): bool {
+		try {
+			return null !== $this->db->scalar( 'SELECT 1 FROM ' . Connection::ident( $table ) . ' LIMIT 1' );
+		} catch ( SqlError $e ) {
+			if ( SqlError::TABLE_DEF_CHANGED === $e->getCode() ) {
+				return false;
+			}
+			throw $e;
+		}
+	}
+
+	/**
+	 * The server's times of $table: when it was created and when it was
+	 * changed last (CREATE_TIME, UPDATE_TIME). changed is null when the
+	 * server does not know it, which never means "unchanged" (GitLab #1181):
+	 *
+	 *  - NULL: InnoDB keeps the time in memory only. It is gone after a
+	 *    restart, after a rebuild of the table and when InnoDB evicts the
+	 *    table from its dictionary cache (more tables than
+	 *    table_definition_cache), and is back with the next change.
+	 *  - A table with partitions: the server reports the newest time of its
+	 *    partitions and leaves out those it has none of, so when it evicted
+	 *    the partition that changed last, an older time of another one hides
+	 *    the change.
+	 *  - Another engine than InnoDB.
+	 *
+	 * @return array{created:?int,changed:?int}
+	 */
+	private function times( string $table ): array {
+		$row   = $this->db->query(
+			'SELECT UNIX_TIMESTAMP(UPDATE_TIME), ENGINE, CREATE_OPTIONS, UNIX_TIMESTAMP(CREATE_TIME) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ' . $this->db->quote( $table )
+		)->fetch_row();
+		$known = $row && null !== $row[0] && 0 === strcasecmp( (string) $row[1], 'InnoDB' ) && false === stripos( (string) $row[2], 'partitioned' );
+		return array(
+			'created' => $row && null !== $row[3] ? (int) $row[3] : null,
+			'changed' => $known ? (int) $row[0] : null,
+		);
+	}
+
+	/**
+	 * The times as recorded with a dumped table: "<created>-<changed>", a
+	 * time the server does not know left out.
+	 *
+	 * @param array{created:?int,changed:?int} $times
+	 */
+	private static function stamp( array $times ): string {
+		return $times['created'] . '-' . $times['changed'];
 	}
 
 	/**
 	 * The signature recorded with a dumped table (db_run/db_tables sig): its
-	 * columns and key, and its schema file. A record of plugin 1.0.0 holds
-	 * only the first part and so never matches: such a table is dumped once.
+	 * columns and key, its schema file, and the server's times of it when
+	 * its dump began. A record of an older plugin lacks the last part (up to
+	 * 1.3.1) or the last two (1.0.0) and so never matches: such a table is
+	 * dumped once.
 	 */
-	private static function table_sig( string $columns, string $schema ): string {
-		return $columns . ':' . $schema;
+	private static function table_sig( string $columns, string $schema, string $stamp ): string {
+		return $columns . ':' . $schema . ':' . $stamp;
 	}
 
 	/**
@@ -431,8 +578,9 @@ final class DbPhase implements Phase {
 	 * skipped, or begun.
 	 */
 	private function start_table( TableInfo $info ): void {
-		$job  = $this->job;
-		$prev = $this->unchanged( $info );
+		$job   = $this->job;
+		$times = $this->times( $info->name );
+		$prev  = $this->unchanged( $info, $times );
 		if ( null !== $prev ) {
 			$this->ctx->tables()->record( $info->name, $prev['rows'], $prev['chunks'], Wire::TABLE_UNCHANGED, $prev['key'], $prev['dumped_at'], 0, $prev['sig'] );
 			$job->count( 'db_tables_unchanged' );
@@ -448,36 +596,60 @@ final class DbPhase implements Phase {
 		}
 		$t       = new TableCursor();
 		$t->name = $info->name;
-		$this->begin_table( $t, $info );
+		$this->begin_table( $t, $info, $times );
+		$this->checkpoint_soon();
 	}
 
 	/**
 	 * Begin the dump of $t (new, or started over) with $info's columns,
 	 * key and schema: the chunk policy, this tick's snapshot, the schema
-	 * file queued; then the cursor is checkpointed.
+	 * file queued; the caller checkpoints the cursor. $times are read before
+	 * the first row: a change or a swap after that shows in the next run.
 	 *
+	 * @param array{created:?int,changed:?int} $times
 	 * @throws SqlError On an SQL error.
 	 */
-	private function begin_table( TableCursor $t, TableInfo $info ): void {
+	private function begin_table( TableCursor $t, TableInfo $info, array $times ): void {
+		$t->stamp   = self::stamp( $times );
 		$t->key     = $info->key_type;
 		$t->sig     = $info->signature();
 		$t->key_sig = $info->key_signature();
 		$this->choose_policy( $t, $info ); // drops ranges cut by another key
 		$t->snapshot( $this->tick, $this->snap_at );
 		$this->add_schema( $t, $info );
-		$this->save( $t );
+		$this->job->set_cursor( 't', $t->to_array() );
+		$this->persist_batch();
 	}
 
 	/**
 	 * Move on to the next table: the table cursor cleared, the index
-	 * advanced, the batch persisted with them in one checkpoint (every way
-	 * a table ends goes through here).
+	 * advanced, the batch persisted with them in one checkpoint, now or
+	 * soon (every way a table ends goes through here).
 	 */
 	private function next_table(): void {
 		$this->job->set_cursor( 't', null );
 		$this->job->set_cursor( 'ti', (int) $this->job->cursor( 'ti', 0 ) + 1 );
 		$this->persist_batch();
+		$this->checkpoint_soon();
+	}
+
+	private function checkpoint(): void {
 		$this->ctx->checkpoint( $this->job );
+		$this->saved_at = microtime( true );
+		$this->unsaved  = false;
+	}
+
+	/**
+	 * Checkpoint unless the last one is less than CHECKPOINT_EVERY old. The
+	 * store's rows and the job are committed together by the next one, so a
+	 * killed tick takes both back; the temp files of the tables dumped again
+	 * are written over.
+	 */
+	private function checkpoint_soon(): void {
+		$this->unsaved = true;
+		if ( microtime( true ) - $this->saved_at >= self::CHECKPOINT_EVERY ) {
+			$this->checkpoint();
+		}
 	}
 
 	private function choose_policy( TableCursor $t, TableInfo $info ): void {
@@ -500,8 +672,8 @@ final class DbPhase implements Phase {
 		// Recorded bounds belong to the key they were cut by: after a key
 		// change (also between runs) the table is cut anew (GitLab #524).
 		// Ranges of 1.0.0 carry no key; the committed signature (columns
-		// and key; "<sig>" from 1.0.0, "<sig>:<schema>" since) tells
-		// whether the key is still the one they were cut by.
+		// and key; "<sig>" from 1.0.0, "<sig>:..." since) tells whether
+		// the key is still the one they were cut by.
 		$prev   = $this->ctx->tables()->committed( $info->name );
 		$sig    = $info->signature();
 		$same   = null !== $prev && ( $sig === $prev['sig'] || 0 === strpos( $prev['sig'], $sig . ':' ) );
@@ -515,16 +687,14 @@ final class DbPhase implements Phase {
 	/**
 	 * Whether $table may have changed since the snapshot taken at $since
 	 * (GitLab #538): yes unless UPDATE_TIME can be trusted (the run's
-	 * self-check), the table is InnoDB and its last change is older.
+	 * self-check), the last change is known and it is older.
 	 */
 	private function changed_since( string $table, int $since ): bool {
 		if ( $since <= 0 || ! $this->facts->db_skip_verified() ) {
 			return true;
 		}
-		$row = $this->db->query(
-			'SELECT UNIX_TIMESTAMP(UPDATE_TIME), ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ' . $this->db->quote( $table )
-		)->fetch_row();
-		return ! $row || null === $row[0] || 0 !== strcasecmp( (string) $row[1], 'InnoDB' ) || (int) $row[0] >= $since;
+		$at = $this->times( $table )['changed'];
+		return null === $at || $at >= $since;
 	}
 
 	private function data_length( string $table ): int {
@@ -540,7 +710,8 @@ final class DbPhase implements Phase {
 		$this->batch->drop( 'data/' . $enc . '/' );
 		$t->restart( $info->signature() );
 		$this->job->count( 'db_tables_restarted' );
-		$this->begin_table( $t, $info );
+		$this->begin_table( $t, $info, $this->times( $info->name ) );
+		$this->checkpoint(); // the last one may still queue the files dropped above
 	}
 
 	private function finish_table( TableCursor $t, TableInfo $info ): void {
@@ -557,7 +728,7 @@ final class DbPhase implements Phase {
 		if ( $t->snapshots > 1 ) {
 			$job->count( 'db_tables_multi_snapshot' );
 		}
-		$this->ctx->tables()->record( $t->name, $t->rows, $t->files, Wire::TABLE_DUMPED, $t->key, $t->dumped_at(), $t->snapshots, self::table_sig( $info->signature(), $t->schema_sig ) );
+		$this->ctx->tables()->record( $t->name, $t->rows, $t->files, Wire::TABLE_DUMPED, $t->key, $t->dumped_at(), $t->snapshots, self::table_sig( $info->signature(), $t->schema_sig, $t->stamp ) );
 		$job->count( 'db_tables' );
 		$this->next_table();
 	}
@@ -573,9 +744,17 @@ final class DbPhase implements Phase {
 			$this->batch->drop( Paths::db_schema_path( $name ) );
 		}
 		$this->next_table();
+		if ( null !== $t && $this->unsaved ) {
+			$this->checkpoint(); // the last one may still queue the files dropped above
+		}
 	}
 
 	private function flush( Deadline $deadline ): bool {
+		if ( $this->unsaved ) {
+			// a table the server gets files of is never dumped again from its
+			// start: it could have fewer chunks then, and the rest would stay
+			$this->checkpoint();
+		}
 		$up = new Uploader( $this->ctx->client(), $this->job, $this->ctx->config->int( 'chunk_size' ) );
 		return $this->batch->flush(
 			new BatchSender( $up, $deadline, $this->ctx->config->int( 'chunk_size' ), true ),
@@ -584,7 +763,7 @@ final class DbPhase implements Phase {
 			$this->ctx->config->int( 'chunk_size' ),
 			function () {
 				$this->persist_batch();
-				$this->ctx->checkpoint( $this->job );
+				$this->checkpoint();
 			}
 		);
 	}
@@ -601,7 +780,7 @@ final class DbPhase implements Phase {
 	private function save( TableCursor $t ): void {
 		$this->job->set_cursor( 't', $t->to_array() );
 		$this->persist_batch();
-		$this->ctx->checkpoint( $this->job );
+		$this->checkpoint();
 	}
 
 	private function persist_batch(): void {
