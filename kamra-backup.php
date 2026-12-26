@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Kamra Backup
  * Description:       Incremental off-site backups for WordPress, driven by the wpKamra service: files and database, resumable, in small steps.
- * Version:           1.3.0
+ * Version:           1.3.1
  * Requires at least: 5.3
  * Requires PHP:      7.4
  * Author:            CSB IT Bt.
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'KAMRA_BACKUP_VERSION', '1.3.0' );
+define( 'KAMRA_BACKUP_VERSION', '1.3.1' );
 define( 'KAMRA_BACKUP_FILE', __FILE__ );
 
 // The protocol needs 64-bit integers (file sizes, offsets, timestamps). On
