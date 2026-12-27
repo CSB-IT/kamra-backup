@@ -113,7 +113,10 @@ final class DbImportPhase implements Phase {
 	 */
 	private static function failure( ImportError $e ): Failure {
 		if ( ImportError::PRIMARY_TWICE === $e->kind() ) {
-			return new Failure( Failure::RESTORE_DUP_KEY, $e->getMessage() . '; nothing was changed' );
+			return new Failure( Failure::RESTORE_DUP_KEY, $e->getMessage() . '; this attempt changed nothing' );
+		}
+		if ( ImportError::TOO_LARGE === $e->kind() ) {
+			return new Failure( Failure::RESTORE_VALUE, $e->getMessage() . '; this attempt changed nothing. Raise max_allowed_packet, or restore without this table' );
 		}
 		return new Failure( Failure::RESTORE_SQL, $e->getMessage() );
 	}
@@ -202,7 +205,8 @@ final class DbImportPhase implements Phase {
 	}
 
 	/**
-	 * A downloaded chunk's lines from a byte offset, each with its "\n".
+	 * A downloaded chunk's lines from a byte offset, each with its "\n", a
+	 * long one in pieces (TableImporter::chunk).
 	 *
 	 * @return Generator<int,string>
 	 * @throws RuntimeException When the file cannot be read.
@@ -217,7 +221,7 @@ final class DbImportPhase implements Phase {
 				throw new RuntimeException( 'restore: cannot read the chunk ' . $what );
 			}
 			while ( true ) {
-				$line = fgets( $fh );
+				$line = fgets( $fh, LargeInsert::PIECE + 1 );
 				if ( false === $line ) {
 					return;
 				}

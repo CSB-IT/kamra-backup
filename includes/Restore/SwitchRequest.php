@@ -28,9 +28,11 @@ namespace KamraBackup\Restore;
 use KamraBackup\Config;
 use KamraBackup\Job\Context;
 use KamraBackup\Job\Deadline;
+use KamraBackup\Job\Host;
 use KamraBackup\Job\Job;
 use KamraBackup\Job\PhaseRegistry;
 use KamraBackup\Job\Runner;
+use KamraBackup\Job\Sapi;
 use KamraBackup\Job\TickLock;
 use KamraBackup\Job\TimeBudget;
 use KamraBackup\Store\Migrations;
@@ -49,14 +51,22 @@ final class SwitchRequest {
 	 * Answer the request and end it.
 	 */
 	public static function serve( string $root, string $state_dir ): void {
-		if ( 'cli' === PHP_SAPI ) {
-			// WP-CLI, a system cron job: often another user or another PHP
-			// than the site's, so it only waits
+		if ( ! Sapi::web() ) {
+			// WP-CLI, a system cron job, also one that runs php-cgi: often
+			// another user or another PHP than the site's, so it only waits
 			echo "A restore is switching WordPress to another version; try again in a minute.\n";
 			exit( 1 );
 		}
-		ignore_user_abort( true );
-		$retry = self::run( $root, $state_dir );
+		Host::outlive_client();
+		self::turn_away( self::run( $root, $state_dir ) );
+	}
+
+	/**
+	 * End the request with a 503 and the same text each time.
+	 *
+	 * @param int $retry seconds after which a new request makes sense
+	 */
+	public static function turn_away( int $retry ): void {
 		if ( ! headers_sent() ) {
 			http_response_code( 503 );
 			header( 'Content-Type: text/plain; charset=utf-8' );

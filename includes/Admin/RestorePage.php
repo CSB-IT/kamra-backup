@@ -4,8 +4,9 @@
  *
  *  - the snapshots the service holds (SnapshotsTable), each with "Restore…";
  *  - the confirmation step: the scope (everything, files, database, or
- *    selected tables and folders), a warning that the site is overwritten,
- *    an explicit checkbox; the request goes to admin-post
+ *    selected tables and folders, or one site of a multisite network,
+ *    which is such a selection: Restore\Subsites), a warning that the site
+ *    is overwritten, an explicit checkbox; the request goes to admin-post
  *    (kamra_backup_restore) and on to the service;
  *  - while the restore runs: its progress, refreshed by assets/restore.js
  *    from the REST route kamra-backup/v1/admin/restore and announced with
@@ -20,7 +21,11 @@ use KamraBackup\Job\Job;
 use KamraBackup\Plugin;
 use KamraBackup\Restore\Compat;
 use KamraBackup\Restore\Fresh;
+use KamraBackup\Restore\MissingLinks;
+use KamraBackup\Restore\Partial;
 use KamraBackup\Restore\Status as RestoreStatus;
+use KamraBackup\Restore\Subsites;
+use KamraBackup\Store\Jobs;
 use KamraBackup\Store\Kv;
 use KamraBackup\Wire;
 use KamraBackup\Wire\Ids;
@@ -29,6 +34,9 @@ use KamraBackup\Wire\Ids;
  * Restore screen.
  */
 final class RestorePage {
+
+	/** The form's choice of one site of the network; no scope of the protocol (Subsites makes it one). */
+	const SUBSITE = 'subsite';
 
 	/** @var Plugin */
 	private $plugin;
@@ -66,9 +74,7 @@ final class RestorePage {
 		Admin::flash_render();
 		if ( ! $this->plugin->state_ok() || ! $this->plugin->pairing()->is_paired() ) {
 			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'This site is not connected to wpKamra yet.', 'kamra-backup' ) . ' <a href="' . esc_url( Admin::url( Admin::SLUG_SETS ) ) . '">' . esc_html__( 'Connect it in the settings.', 'kamra-backup' ) . '</a></p></div>';
-			if ( ! is_multisite() ) {
-				echo '<p>' . esc_html__( 'Is this a fresh WordPress for a site that wpKamra backed up?', 'kamra-backup' ) . ' <a href="' . esc_url( Admin::url( Admin::SLUG_SETS ) . '#kamra-backup-restore-existing' ) . '">' . esc_html__( 'Restore an existing site', 'kamra-backup' ) . '</a></p>';
-			}
+			echo '<p>' . esc_html__( 'Is this a fresh WordPress for a site that wpKamra backed up?', 'kamra-backup' ) . ' <a href="' . esc_url( Admin::url( Admin::SLUG_SETS ) . '#kamra-backup-restore-existing' ) . '">' . esc_html__( 'Restore an existing site', 'kamra-backup' ) . '</a></p>';
 			echo '</div>';
 			return;
 		}
@@ -158,13 +164,20 @@ final class RestorePage {
 			$this->decision( $status->local() );
 			return;
 		}
-		$text = RestoreText::line( $status );
+		$text  = RestoreText::line( $status );
+		$asks  = $this->plugin->asking()->state();
+		$drive = null !== $asks && $asks->polls()
+			? __( 'This site asks the service for each step of the restore, so it goes on only while somebody visits the site or its scheduled tasks run. You can leave this screen.', 'kamra-backup' )
+			: __( 'The service drives the restore; you can leave this screen.', 'kamra-backup' );
+		if ( ( new PageSteps( $this->plugin ) )->runs() ) {
+			$drive = ''; // the page runs the steps, and says that it has to stay open
+		}
 		Admin::postbox(
 			__( 'Restore in progress', 'kamra-backup' ),
-			static function () use ( $text ) {
+			static function () use ( $text, $drive ) {
 				echo '<p id="kamra-restore-status">' . esc_html( $text ) . '</p>';
 				echo '<p><progress id="kamra-restore-progress" aria-labelledby="kamra-restore-status"></progress></p>';
-				echo '<p class="description">' . esc_html__( 'The service drives the restore; you can leave this screen. The site may be slow or briefly show old and new content mixed while the files are written back; the database is switched in one step at the end.', 'kamra-backup' ) . '</p>';
+				echo '<p class="description">' . esc_html( '' === $drive ? '' : $drive . ' ' ) . esc_html__( 'The site may be slow or briefly show old and new content mixed while the files are written back; the database is switched in one step at the end.', 'kamra-backup' ) . '</p>';
 				echo '<div id="kamra-restore-result" aria-live="polite"></div>';
 			}
 		);
@@ -233,13 +246,14 @@ final class RestorePage {
 	}
 
 	private function confirm_form( string $snapshot, string $when, string $wp, string $snap_wp ): void {
+		$sites = Subsites::choices( $this->plugin->context()->env );
 		Admin::post_form(
 			'restore',
-			function () use ( $snapshot, $when, $wp, $snap_wp ) {
+			function () use ( $snapshot, $when, $wp, $snap_wp, $sites ) {
 				echo '<input type="hidden" name="kamra_backup_snapshot" value="' . esc_attr( $snapshot ) . '" />';
 				Admin::postbox(
 					sprintf( /* translators: %s: date and time of the snapshot */ __( 'Restore the snapshot of %s', 'kamra-backup' ), $when ),
-					function () use ( $wp, $snap_wp ) {
+					function () use ( $wp, $snap_wp, $sites ) {
 						echo '<table class="form-table" role="presentation"><tbody><tr><th scope="row">' . esc_html__( 'What to restore', 'kamra-backup' ) . '</th><td><fieldset>';
 						echo '<legend class="screen-reader-text">' . esc_html__( 'What to restore', 'kamra-backup' ) . '</legend>';
 						$kinds = array(
@@ -248,10 +262,14 @@ final class RestorePage {
 							Wire::SCOPE_DB       => __( 'Database only', 'kamra-backup' ),
 							Wire::SCOPE_SELECTED => __( 'Selected tables and folders', 'kamra-backup' ),
 						);
+						if ( array() !== $sites ) {
+							$kinds[ self::SUBSITE ] = __( 'One site of the network', 'kamra-backup' );
+						}
 						foreach ( $kinds as $k => $label ) {
 							echo '<label><input type="radio" name="kamra_backup_scope" value="' . esc_attr( $k ) . '"' . checked( Wire::SCOPE_ALL, $k, false ) . ' /> ' . esc_html( $label ) . '</label><br />';
 						}
 						echo '</fieldset></td></tr>';
+						$this->subsite_field( $sites );
 						echo '<tr><th scope="row"><label for="kamra-backup-tables">' . esc_html__( 'Database tables', 'kamra-backup' ) . '</label></th><td>';
 						echo '<textarea id="kamra-backup-tables" name="kamra_backup_tables" rows="4" class="large-text code" aria-describedby="kamra-backup-tables-desc"></textarea>';
 						echo '<p class="description" id="kamra-backup-tables-desc">' . esc_html__( 'With “Selected tables and folders”: one table name per line, e.g. wp_posts.', 'kamra-backup' ) . ' ' . esc_html__( 'A table whose name contains “<” or a percent sign followed by two hexadecimal digits (such as %20) cannot be selected by itself; restore the whole database instead.', 'kamra-backup' ) . '</p></td></tr>';
@@ -260,7 +278,8 @@ final class RestorePage {
 						echo '<p class="description" id="kamra-backup-paths-desc">' . esc_html__( 'With “Selected tables and folders”: one path per line, relative to the WordPress folder, e.g. wp-content/uploads.', 'kamra-backup' ) . ' ' . esc_html__( 'A file or folder whose name contains “<” or a percent sign followed by two hexadecimal digits (such as %20) cannot be selected by itself; select the folder that holds it instead.', 'kamra-backup' ) . '</p></td></tr>';
 						echo '</tbody></table>';
 						echo '<div class="notice notice-warning inline"><p><strong>' . esc_html__( 'The restore overwrites this site.', 'kamra-backup' ) . '</strong> '
-							. esc_html__( 'Files and database tables in the chosen scope are replaced with the snapshot’s content, and files added since then are deleted. wp-config.php, excluded folders and the Kamra Backup plugin with its connection are kept. Logged-in users may have to log in again.', 'kamra-backup' ) . '</p></div>';
+							. esc_html__( 'Files and database tables in the chosen scope are replaced with the snapshot’s content, and files added since then are deleted. wp-config.php, excluded folders and the Kamra Backup plugin with its connection are kept. Logged-in users may have to log in again.', 'kamra-backup' ) . '</p>'
+							. ( is_multisite() ? '<p>' . esc_html__( 'This is a multisite network: “Everything”, “Files only” and “Database only” restore all of its sites, not just one.', 'kamra-backup' ) . '</p>' : '' ) . '</div>';
 						echo '<p>' . esc_html__( 'Below selected folders, files that are not in the snapshot are deleted; a selected folder that is not in the snapshot at all is left as it is.', 'kamra-backup' ) . '</p>';
 						$this->version_warnings( $snap_wp, $wp );
 						echo '<p><label><input type="checkbox" name="kamra_backup_confirm" value="1" required /> ' . esc_html__( 'I understand that the site’s current content will be overwritten.', 'kamra-backup' ) . '</label></p>';
@@ -269,6 +288,38 @@ final class RestorePage {
 				);
 			}
 		);
+	}
+
+	/**
+	 * The choice of one site of the network, with what its restore leaves out
+	 * (GitLab #126).
+	 *
+	 * @param array<int,string>|null $sites Subsites::choices()
+	 */
+	private function subsite_field( ?array $sites ): void {
+		if ( array() === $sites ) {
+			return;
+		}
+		echo '<tr><th scope="row"><label for="kamra-backup-subsite">' . esc_html__( 'Site of the network', 'kamra-backup' ) . '</label></th><td>';
+		if ( null === $sites ) {
+			echo '<input type="text" id="kamra-backup-subsite" name="kamra_backup_subsite" class="regular-text" aria-describedby="kamra-backup-subsite-desc" />';
+		} else {
+			echo '<select id="kamra-backup-subsite" name="kamra_backup_subsite" aria-describedby="kamra-backup-subsite-desc"><option value="">' . esc_html__( '— Select —', 'kamra-backup' ) . '</option>';
+			foreach ( $sites as $id => $address ) {
+				echo '<option value="' . esc_attr( (string) $id ) . '">' . esc_html( $address . ' (' . $id . ')' ) . '</option>';
+			}
+			echo '</select>';
+		}
+		echo '<p class="description" id="kamra-backup-subsite-desc">';
+		if ( null === $sites ) {
+			echo esc_html__( 'The number or the address of the site, as in Network Admin → Sites.', 'kamra-backup' ) . ' ';
+		}
+		echo esc_html__( 'With “One site of the network”: the database tables of this site and its uploads (uploads/sites/… or blogs.dir/… in wp-content) become what they were in the snapshot. The network’s other sites stay as they are. The main site and sites flagged for deletion cannot be chosen.', 'kamra-backup' ) . '</p>';
+		echo '<details><summary>' . esc_html__( 'Not restored: users and their roles, plugins and themes, the network’s settings and the site’s address', 'kamra-backup' ) . '</summary><ul class="ul-disc">';
+		foreach ( Subsites::limits() as $line ) {
+			echo '<li>' . esc_html( $line ) . '</li>';
+		}
+		echo '</ul></details></td></tr>';
 	}
 
 	/**
@@ -292,7 +343,7 @@ final class RestorePage {
 				Admin::postbox(
 					__( 'Choose how to restore WordPress', 'kamra-backup' ),
 					function () use ( $c, $php, $job ) {
-						echo '<p>' . esc_html__( 'The snapshot is ready and nothing on this site has changed yet. Check what will not run on this server, then continue.', 'kamra-backup' ) . '</p>';
+						echo '<p>' . esc_html( $this->ready( (string) $job->run( 'snapshot_id', '' ) ) ) . '</p>';
 						echo '<table class="form-table" role="presentation"><tbody>';
 						echo '<tr><th scope="row">' . esc_html__( 'The snapshot', 'kamra-backup' ) . '</th><td>' . esc_html( sprintf( /* translators: 1: WordPress version, 2: PHP version */ __( 'WordPress %1$s on PHP %2$s', 'kamra-backup' ), $c['snap_wp'], $c['snap_php'] ) ) . '</td></tr>';
 						echo '<tr><th scope="row">' . esc_html__( 'This server', 'kamra-backup' ) . '</th><td>' . esc_html( sprintf( /* translators: 1: WordPress version, 2: PHP version */ __( 'WordPress %1$s on PHP %2$s', 'kamra-backup' ), $c['wp_current'], $php ) ) . '</td></tr>';
@@ -300,16 +351,43 @@ final class RestorePage {
 						if ( '' !== $c['core_problem'] ) {
 							echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( /* translators: 1: WordPress version, 2: PHP version */ __( 'WordPress %1$s does not run on PHP %2$s, so the snapshot’s WordPress cannot be restored here. Keep the current WordPress: the site’s content, plugins, themes and settings are restored around it and its database is updated.', 'kamra-backup' ), $c['snap_wp'], $php ) ) . '</p></div>';
 						}
+						$links = $job->counter( MissingLinks::COUNT );
+						if ( $links > 0 ) {
+							echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( /* translators: %s: number of symbolic links */ _n( 'This server does not let PHP make symbolic links (the function symlink is switched off): %s symbolic link of the snapshot will be missing after the restore. The warnings of this run name it.', 'This server does not let PHP make symbolic links (the function symlink is switched off): %s symbolic links of the snapshot will be missing after the restore. The warnings of this run name them.', $links, 'kamra-backup' ), number_format_i18n( $links ) ) ) . '</p></div>';
+						}
 						$this->extensions( $c );
 						$this->modes( $c, $php );
 						$this->other_tables( (array) $job->run( 'other_tables', array() ) );
 						echo '<p><label><input type="checkbox" name="kamra_backup_confirm" value="1" required /> ' . esc_html__( 'I understand that this WordPress will be replaced.', 'kamra-backup' ) . '</label></p>';
 						submit_button( __( 'Continue the restore', 'kamra-backup' ), 'primary', 'submit', false );
-						echo '<p class="description">' . esc_html__( 'Without a choice within 25 minutes the restore stops; nothing is changed and you can start it again.', 'kamra-backup' ) . '</p>';
+						echo '<p class="description">' . esc_html__( 'Without a choice within 25 minutes this attempt ends without changing anything; you can start the restore again.', 'kamra-backup' ) . '</p>';
 					}
 				);
 			}
 		);
+	}
+
+	/**
+	 * What the restore that waits for the choice finds on this site: it has
+	 * changed nothing itself, but an earlier try may have (GitLab #1256).
+	 */
+	private function ready( string $snapshot_id ): string {
+		switch ( $this->left_here( $snapshot_id ) ) {
+			case Partial::EXTENSIONS:
+			case Partial::DATABASE:
+				return __( 'The snapshot is ready. This attempt has not changed anything yet, but the files and the database of the snapshot are already in place from an earlier one that did not complete its last steps. Check what will not run on this server, then continue. The restore runs from the beginning, so what was changed on the site in the meantime is overwritten.', 'kamra-backup' );
+			case Partial::FILES:
+				return __( 'The snapshot is ready. This attempt has not changed anything yet, but an earlier one wrote back the files of the snapshot, or some of them, and did not get to the database. Check what will not run on this server, then continue.', 'kamra-backup' );
+		}
+		return __( 'The snapshot is ready and nothing on this site has changed yet. Check what will not run on this server, then continue.', 'kamra-backup' );
+	}
+
+	/**
+	 * What the tries of this snapshot's restore onto this WordPress left here
+	 * (Partial::of_fresh); one that has changed nothing yet adds nothing.
+	 */
+	private function left_here( string $snapshot_id ): string {
+		return Partial::of_fresh( $this->plugin->jobs()->recent( Job::KIND_RESTORE, Jobs::KEEP ), $snapshot_id );
 	}
 
 	/**
@@ -431,24 +509,85 @@ final class RestorePage {
 			}
 			echo '</ul><p>' . esc_html__( 'Update or replace them under Plugins and Appearance, then activate them again.', 'kamra-backup' ) . '</p></div>';
 		}
+		if ( is_array( $r['network'] ?? null ) ) {
+			$this->network_report( $r['network'] );
+		}
 		if ( 'unverified' === ( $r['health'] ?? '' ) ) {
 			echo '<div class="notice notice-warning"><p>' . esc_html__( 'The site could not request its own pages, so the plugins and the theme were switched on without a check. Open the site to see that it works.', 'kamra-backup' ) . '</p></div>';
 		}
 	}
 
 	/**
+	 * What is left to do for a restored multisite network (GitLab #126;
+	 * RecoverPhase).
+	 *
+	 * @param array<string,mixed> $n
+	 */
+	private function network_report( array $n ): void {
+		$todo = array();
+		if ( '' !== (string) ( $n['subdomains'] ?? '' ) ) {
+			/* translators: 1: domain name, 2: the DNS entry for all its subdomains, e.g. *.example.com */
+			$todo[] = sprintf( __( 'The sites of the network are now subdomains of %1$s: its DNS (an entry for %2$s) and its certificate must cover them.', 'kamra-backup' ), (string) $n['subdomains'], '*.' . $n['subdomains'] );
+		}
+		if ( '' !== (string) ( $n['path'] ?? '' ) ) {
+			/* translators: %s: a folder, e.g. /shop/ */
+			$todo[] = sprintf( __( 'The folder of the network changed: set RewriteBase in the file .htaccess to %s, or its other sites are not found. Network Admin → Settings → Network Setup shows the rules.', 'kamra-backup' ), (string) $n['path'] );
+		}
+		if ( ! empty( $n['sunrise'] ) ) {
+			/* translators: %s: a line of PHP code */
+			$todo[] = sprintf( __( 'The backed-up network has the file wp-content/sunrise.php, which WordPress loads only if wp-config.php says so. If the network needs it, for example for its domains, add this line to wp-config.php, above the line that loads wp-settings.php: %s', 'kamra-backup' ), "define( 'SUNRISE', true );" );
+		}
+		if ( ! empty( $n['upgrade'] ) ) {
+			$todo[] = __( 'The database was updated for the main site only: update the other sites under Network Admin → Upgrade Network.', 'kamra-backup' );
+		}
+		$mapped = array_map( 'strval', (array) ( $n['mapped'] ?? array() ) );
+		if ( $mapped ) {
+			$more = (int) ( $n['mapped_n'] ?? 0 ) > count( $mapped ) ? ', …' : '';
+			/* translators: 1: number of sites, 2: their domain names */
+			$todo[] = sprintf( __( 'Sites of the network with a domain of their own, which they keep: %1$s. To open them here, point their domains to this server: %2$s', 'kamra-backup' ), number_format_i18n( (int) ( $n['mapped_n'] ?? 0 ) ), implode( ', ', $mapped ) . $more );
+		}
+		$off = array_map( 'strval', (array) ( $n['plugins_off'] ?? array() ) );
+		if ( $off ) {
+			/* translators: %s: names of plugins */
+			$todo[] = sprintf( __( 'These plugins cannot run here and were switched off on the other sites of the network: %s.', 'kamra-backup' ), implode( ', ', $off ) );
+		}
+		if ( (int) ( $n['sites'] ?? 0 ) > 1 ) {
+			$todo[] = __( 'Only the main site was checked. Open the other sites of the network to see that their plugins and themes work.', 'kamra-backup' );
+		}
+		if ( ! $todo ) {
+			return;
+		}
+		echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'What is left to do for the network:', 'kamra-backup' ) . '</strong></p><ul class="ul-disc">';
+		foreach ( $todo as $t ) {
+			echo '<li>' . esc_html( $t ) . '</li>';
+		}
+		echo '</ul></div>';
+	}
+
+	/**
 	 * A restore of an existing site that has not completed (never
-	 * requested, failed or abandoned; Restore\Fresh::pending): start it
-	 * again. The pairing stays; a clone can do this while its restore key
-	 * lives.
+	 * requested, failed or abandoned; Restore\Fresh::pending): what of it is
+	 * on the site (GitLab #1255), also after the failure's notice was shown,
+	 * and the button that starts it again. The pairing stays; a clone can do
+	 * this while its restore key lives.
 	 */
 	private function fresh_pending(): void {
 		$p = $this->plugin->fresh()->pending();
 		if ( null === $p ) {
 			return;
 		}
-		echo '<div class="notice notice-warning inline"><p><strong>' . esc_html__( 'The restore of the existing site has not finished.', 'kamra-backup' ) . '</strong> '
-			. esc_html__( 'This site is connected to wpKamra, but its content has not been restored yet. Start the restore again; you choose how WordPress itself is restored before anything changes.', 'kamra-backup' ) . '</p>';
+		switch ( $this->left_here( $p['snapshot_id'] ) ) {
+			case Partial::EXTENSIONS:
+			case Partial::DATABASE:
+				$text = __( 'The files and the database of the snapshot are in place, but the last steps of the restore are missing, such as updating the database and switching the theme and the plugins on again. Start the restore again to complete it. It runs from the beginning, so what was changed on the site in the meantime is overwritten; you choose how WordPress itself is restored before anything changes.', 'kamra-backup' );
+				break;
+			case Partial::FILES:
+				$text = __( 'The files of the snapshot, or some of them, have been written back, but the site’s database has not been restored yet. Start the restore again; you choose how WordPress itself is restored before anything else changes.', 'kamra-backup' );
+				break;
+			default:
+				$text = __( 'This site is connected to wpKamra, but its content has not been restored yet. Start the restore again; you choose how WordPress itself is restored before anything changes.', 'kamra-backup' );
+		}
+		echo '<div class="notice notice-warning inline"><p><strong>' . esc_html__( 'The restore of the existing site has not finished.', 'kamra-backup' ) . '</strong> ' . esc_html( $text ) . '</p>';
 		Admin::post_form(
 			'fresh_restart',
 			static function () {

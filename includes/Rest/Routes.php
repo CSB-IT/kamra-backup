@@ -17,6 +17,7 @@ use WP_REST_Request;
 use WP_REST_Response;
 use KamraBackup\Admin\Admin;
 use KamraBackup\Admin\RestoreText;
+use KamraBackup\Job\Host;
 use KamraBackup\Plugin;
 
 /**
@@ -87,8 +88,8 @@ final class Routes {
 
 	public function tick( WP_REST_Request $request ) {
 		list( $method, $uri, $host, $changed ) = self::signed_request();
-		ignore_user_abort( true ); // a step the driver stopped waiting for runs to its checkpoint
-		wp_raise_memory_limit( 'kamra_backup' ); // as wp-admin does: a large row of the dump needs it (GitLab #539)
+		Host::outlive_client(); // a step the driver stopped waiting for runs to its checkpoint
+		Plugin::raise_memory(); // as wp-admin does: a large row of the dump needs it (GitLab #539)
 		$reply = $this->plugin->tick_handler()->handle( $method, $uri, $host, $request->get_headers(), (string) $request->get_body(), $changed );
 		status_header( $reply['status'] );
 		foreach ( $reply['headers'] as $k => $v ) {

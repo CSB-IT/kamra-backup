@@ -322,6 +322,29 @@ final class Scan {
 		);
 	}
 
+	/** ScanTable::put_unread_link */
+	public function put_unread_link( string $rel ): void {
+		$this->db->atomic(
+			function () use ( $rel ) {
+				$this->put(
+					array(
+						'path'     => $rel,
+						'type'     => 'l',
+						'size'     => 0,
+						'mtime'    => 0,
+						'mode'     => 0,
+						'sha256'   => null,
+						'target'   => null,
+						'prev_sha' => null,
+						'state'    => 0,
+						'hashed'   => 1,
+					)
+				);
+				$this->failed( $this->size() );
+			}
+		);
+	}
+
 	/**
 	 * The live manifest record of the scan record $s, null when none.
 	 *
@@ -634,18 +657,56 @@ final class Scan {
 	}
 
 	/**
-	 * The unreadable files and the failed directories (ScanTable::
-	 * failed_paths), in path order, at most $limit: the smallest are kept
-	 * as the records are walked.
+	 * Files-area paths that could not be read but for links (ScanTable::
+	 * failed_paths), in path order, at most $limit.
 	 *
 	 * @return string[]
 	 */
 	public function failed_paths( int $limit ): array {
+		return $this->not_sent( false, $limit );
+	}
+
+	/** How many failed_paths there are (ScanTable::failed_count). */
+	public function failed_count(): int {
+		return $this->db->atomic(
+			function () {
+				$set  = $this->failed_set();
+				$out  = count( $set ) - ( isset( $set[''] ) ? 1 : 0 );
+				$n    = $this->size();
+				$heap = $this->file( 'heap' );
+				for ( $id = 1; $id <= $n; $id++ ) {
+					$r = $this->record( $id, false );
+					if ( -1 === $r['done'] && 'l' !== $r['type'] && ! isset( $set[ $heap->read( $r['poff'], $r['plen'] ) ] ) ) {
+						++$out;
+					}
+				}
+				return $out;
+			}
+		);
+	}
+
+	/**
+	 * The links that PHP could not read (ScanTable::unread_links).
+	 *
+	 * @return string[]
+	 */
+	public function unread_links( int $limit ): array {
+		return $this->not_sent( true, $limit );
+	}
+
+	/**
+	 * The paths this run could not send, the links or all the others, in
+	 * path order, at most $limit: the smallest are kept as the records are
+	 * walked.
+	 *
+	 * @return string[]
+	 */
+	private function not_sent( bool $links, int $limit ): array {
 		if ( $limit < 1 ) {
 			return array();
 		}
 		return $this->db->atomic(
-			function () use ( $limit ) {
+			function () use ( $links, $limit ) {
 				$keep = array();
 				$add  = static function ( string $p ) use ( &$keep, $limit ) {
 					$keep[ $p ] = true;
@@ -654,7 +715,7 @@ final class Scan {
 						$keep = array_slice( $keep, 0, $limit, true );
 					}
 				};
-				foreach ( $this->failed_set() as $p => $t ) {
+				foreach ( $links ? array() : $this->failed_set() as $p => $t ) {
 					if ( '' !== (string) $p ) {
 						$add( (string) $p );
 					}
@@ -663,7 +724,7 @@ final class Scan {
 				$heap = $this->file( 'heap' );
 				for ( $id = 1; $id <= $n; $id++ ) {
 					$r = $this->record( $id, false );
-					if ( -1 === $r['done'] ) {
+					if ( -1 === $r['done'] && ( 'l' === $r['type'] ) === $links ) {
 						$add( $heap->read( $r['poff'], $r['plen'] ) );
 					}
 				}

@@ -34,6 +34,7 @@ namespace KamraBackup\Store\Files;
 // phpcs:disable WordPress.WP.AlternativeFunctions -- private 0600/0700 state under the PHP user, as the SQLite store; WP_Filesystem may write via FTP as another owner, and these files are read and written in pages.
 
 use RuntimeException;
+use KamraBackup\Job\Host;
 
 /**
  * Transactions, documents and data files of a file store directory.
@@ -307,7 +308,7 @@ final class FileDb {
 				fclose( $fh );
 				throw new RuntimeException( 'the state store is locked' );
 			}
-			usleep( 20000 );
+			Host::pause( 0.02 );
 			$waited += 20;
 		}
 		$this->lock = $fh;
@@ -379,7 +380,7 @@ final class FileDb {
 				if ( $this->in_tx ) {
 					break;
 				}
-				usleep( 1000 );
+				Host::pause( 0.001 );
 				continue;
 			}
 			$v = json_decode( $raw, true );

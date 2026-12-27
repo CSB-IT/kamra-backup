@@ -79,14 +79,16 @@ final class Status {
 			'restore_sql_invalid'       => __( 'the snapshot’s database dump has an unexpected statement', 'kamra-backup' ),
 			'restore_files_failed'      => __( 'a file could not be written back', 'kamra-backup' ),
 			'restore_swap_failed'       => __( 'the database tables could not be switched', 'kamra-backup' ),
-			'restore_prefix_mismatch'   => __( 'the snapshot’s database uses another table prefix than this site; nothing was changed. Restore it onto a fresh WordPress instead (“Restore an existing site”)', 'kamra-backup' ),
-			'restore_network_mismatch'  => __( 'the snapshot and this site are not of the same kind: one is a multisite network, the other a single site; nothing was changed. Restore the snapshot on another server with a package or the restorer (wpkamra-restore.php), or select single tables or folders', 'kamra-backup' ),
-			'restore_core_change'       => __( 'the snapshot holds another WordPress version and replacing the core was not confirmed; nothing was changed', 'kamra-backup' ),
-			'restore_core_incompatible' => __( 'the snapshot’s WordPress version does not run on this server’s PHP; nothing was changed. Restore without the core files', 'kamra-backup' ),
-			'restore_duplicate_key'     => __( 'the snapshot’s database holds a primary key twice; nothing was changed', 'kamra-backup' ),
+			'restore_prefix_mismatch'   => __( 'the snapshot’s database uses another table prefix than this site; this attempt changed nothing. Restore it onto a fresh WordPress instead (“Restore an existing site”)', 'kamra-backup' ),
+			'restore_network_mismatch'  => __( 'the snapshot and this site are not of the same kind: one is a multisite network, the other a single site; this attempt changed nothing. Restore the snapshot on another server with a package or the restorer (wpkamra-restore.php), or select single tables or folders', 'kamra-backup' ),
+			'restore_subsite_missing'   => __( 'the chosen site of the network was created after the backup of this snapshot began, so the snapshot does not have it or not all of it; this attempt changed nothing. Choose a newer snapshot', 'kamra-backup' ),
+			'restore_core_change'       => __( 'the snapshot holds another WordPress version and replacing the core was not confirmed; this attempt changed nothing', 'kamra-backup' ),
+			'restore_core_incompatible' => __( 'the snapshot’s WordPress version does not run on this server’s PHP; this attempt changed nothing. Restore without the core files', 'kamra-backup' ),
+			'restore_duplicate_key'     => __( 'the snapshot’s database holds a primary key twice; this attempt changed nothing', 'kamra-backup' ),
+			'restore_value_too_large'   => __( 'the snapshot’s database holds a value that is larger than this database server takes; this attempt changed nothing. The hosting provider can raise max_allowed_packet', 'kamra-backup' ),
 			'restore_foreign_keys'      => __( 'the tables were restored, but some foreign keys or CHECK constraints could not be re-added; see the technical detail', 'kamra-backup' ),
-			'restore_fresh_unsupported' => __( 'this snapshot cannot be restored onto a fresh WordPress (see the technical detail); nothing was changed', 'kamra-backup' ),
-			'restore_mode_not_chosen'   => __( 'no restore mode was chosen in time; nothing was changed. Start the restore again', 'kamra-backup' ),
+			'restore_fresh_unsupported' => __( 'this snapshot cannot be restored onto a fresh WordPress (see the technical detail); this attempt changed nothing', 'kamra-backup' ),
+			'restore_mode_not_chosen'   => __( 'no restore mode was chosen in time; this attempt changed nothing. Start the restore again', 'kamra-backup' ),
 			'update_started'            => __( 'an automatic update started before this backup finished, so it was stopped', 'kamra-backup' ),
 		);
 		return isset( $labels[ $code ] ) ? $labels[ $code ] : __( 'internal error, see the technical detail', 'kamra-backup' );
@@ -100,12 +102,18 @@ final class Status {
 		switch ( Partial::state( $job ) ) {
 			case Partial::FILES:
 				return __( 'The restore stopped after files of the site had been written back, before the database was switched: the site may now run the snapshot’s files with its current database. Start the restore of this snapshot again.', 'kamra-backup' );
+			case Partial::DATABASE:
+				return __( 'The restore stopped while the database was being switched in several steps. A later visit completed the switch: the site runs the snapshot’s database, but the last steps of the restore are missing. Start the restore of this snapshot again.', 'kamra-backup' );
 			case Partial::SOME_FILES:
 				return __( 'The restore stopped after some of the site’s files had been written back. Start the restore of this snapshot again.', 'kamra-backup' );
 			case Partial::EXTENSIONS:
 				$active = get_option( 'active_plugins', array() );
-				$off    = Partial::left_off( $job, is_array( $active ) ? array_values( array_filter( $active, 'is_string' ) ) : array(), (string) get_option( 'stylesheet', '' ) );
-				$names  = '' === $off['theme'] ? $off['plugins'] : array_merge( array( $off['theme'] ), $off['plugins'] );
+				$active = is_array( $active ) ? array_values( array_filter( $active, 'is_string' ) ) : array();
+				if ( is_multisite() ) {
+					$active = array_merge( $active, array_map( 'strval', array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) ) );
+				}
+				$off   = Partial::left_off( $job, $active, (string) get_option( 'stylesheet', '' ) );
+				$names = '' === $off['theme'] ? $off['plugins'] : array_merge( array( $off['theme'] ), $off['plugins'] );
 				if ( ! $names ) {
 					return '';
 				}
@@ -130,6 +138,8 @@ final class Status {
 			'special_file'                 => __( 'Special file (socket, pipe or device), skipped', 'kamra-backup' ),
 			'path_too_long'                => __( 'Path too long, skipped', 'kamra-backup' ),
 			'bad_symlink'                  => __( 'Unreadable symbolic link, skipped', 'kamra-backup' ),
+			'bad_symlinks_left_out'        => __( 'More unreadable symbolic links than a backup can report; a restore does not know about the rest', 'kamra-backup' ),
+			'unreadable_left_out'          => __( 'More unreadable files and directories than a backup can report; a restore does not know about the rest', 'kamra-backup' ),
 			'symlink_not_followed'         => __( 'Symbolic link stored, not followed', 'kamra-backup' ),
 			'left_out'                     => __( 'Directory outside the backed-up area', 'kamra-backup' ),
 			'mtime_out_of_range'           => __( 'Implausible modification date, adjusted', 'kamra-backup' ),
@@ -146,14 +156,26 @@ final class Status {
 			'db_rebaseline_scheduled'      => __( 'Table chunks will be re-cut next time', 'kamra-backup' ),
 			'db_table_offset_inconsistent' => __( 'Table without a primary key changed while it was read in parts: rows may be missing or doubled', 'kamra-backup' ),
 			'restore_wp_config_kept'       => __( 'wp-config.php kept: it holds this server’s database settings', 'kamra-backup' ),
+			'restore_link_left_out'        => __( 'Symbolic link of the snapshot not restored: this server does not let PHP make symbolic links; what stands in its place stays', 'kamra-backup' ),
+			'restore_link_replaced'        => __( 'A directory of the snapshot was a symbolic link here: it is a directory again with the snapshot’s files, and what the link points to was left as it is', 'kamra-backup' ),
+			'restore_dir_replaced'         => __( 'A symbolic link of the snapshot was a directory here: the link is back, and the directory was deleted with all that was in it', 'kamra-backup' ),
+			'restore_left_behind'          => __( 'Not in the snapshot, so the directory that replaced a symbolic link lacks it: it is only where the link pointed to', 'kamra-backup' ),
+			'restore_link_around'          => __( 'This symbolic link pointed to a directory that contains it: nothing in that directory was deleted, also what the snapshot does not have', 'kamra-backup' ),
+			'restore_place_taken'          => __( 'Something was made in a directory’s place while the restore put the directory there: it was moved aside, nothing of it was deleted', 'kamra-backup' ),
+			'restore_link_left'            => __( 'When the restore ended, something else was in the place of a symbolic link: the link, or the directory made for it, stands beside it', 'kamra-backup' ),
+			'restore_link_dir_kept'        => __( 'Symbolic link of the snapshot not restored: the directory in its place holds files that no restore deletes', 'kamra-backup' ),
 			'restore_unreadable_dir'       => __( 'Unreadable directory (nothing below it was deleted)', 'kamra-backup' ),
+			'restore_kept_unreadable'      => __( 'Kept, although the snapshot does not have it: the backup could not read it', 'kamra-backup' ),
+			'restore_unreadable_left'      => __( 'Left as it is: PHP can neither read nor replace this file, which has the snapshot’s size and date', 'kamra-backup' ),
 			'restore_not_deleted'          => __( 'Could not be deleted', 'kamra-backup' ),
 			'restore_download_unverified'  => __( 'Downloaded file not checked as a whole (too large for one request); each of its parts was checked', 'kamra-backup' ),
+			'restore_swap_failed'          => __( 'the database tables could not be switched', 'kamra-backup' ),
+			'restore_visitors_let_in'      => __( 'Visitors were not kept away while the restore switched the network’s tables', 'kamra-backup' ),
 			'restore_duplicate_rows'       => __( 'Rows with a duplicate key skipped', 'kamra-backup' ),
 			'restore_table_restarted'      => __( 'Table imported again after an interruption', 'kamra-backup' ),
 			'restore_path_not_in_snapshot' => __( 'Selected path not in the snapshot: left as it is', 'kamra-backup' ),
 			'restore_url_not_replaced'     => __( 'Old address not replaced in a table', 'kamra-backup' ),
-			'restore_url_value_kept'       => __( 'Old address kept in a value: with the new address it would not fit its column', 'kamra-backup' ),
+			'restore_url_value_kept'       => __( 'Old address kept in a value: with the new address it would be too large for its column or this database server, or PHP has too little memory for it', 'kamra-backup' ),
 			'restore_extension_left_off'   => __( 'Plugin or theme left switched off after the restore', 'kamra-backup' ),
 			'restore_health_unverified'    => __( 'The site could not request itself; plugins and theme switched on unchecked', 'kamra-backup' ),
 			'restore_health_failed'        => __( 'The site answers with an error even without the snapshot’s plugins and theme', 'kamra-backup' ),
@@ -166,6 +188,7 @@ final class Status {
 			'restore_root_conf_skipped'    => __( 'PHP settings file of the snapshot in the site’s root directory not restored (the site’s own one stays): it loads a file that does not exist on this server (auto_prepend_file) or it is larger than 16 MiB; set up again in wp-admin what depends on it (such as Wordfence’s firewall)', 'kamra-backup' ),
 			'restore_htaccess_line_off'    => __( 'Line of the snapshot’s .htaccess turned off: it loads a file that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)', 'kamra-backup' ),
 			'restore_root_conf_line_off'   => __( 'Line of the site’s own PHP settings file in the root directory (.user.ini, php.ini or .htaccess) turned off: it loads a file that this restore removes or that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)', 'kamra-backup' ),
+			'restore_root_conf_line_on'    => __( 'Line of the site’s own PHP settings file in the root directory (.user.ini, php.ini or .htaccess) turned on again: this restore had turned it off, and the file it loads is there again', 'kamra-backup' ),
 		);
 		return isset( $labels[ $code ] ) ? $labels[ $code ] : $code;
 	}

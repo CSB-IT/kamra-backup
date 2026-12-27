@@ -17,6 +17,8 @@ final class TickLock {
 	private $file;
 	/** @var resource|null */
 	private $fh;
+	/** @var bool */
+	private $busy = false;
 
 	public function __construct( string $file ) {
 		$this->file = $file;
@@ -29,12 +31,18 @@ final class TickLock {
 		if ( false === $fh ) {
 			return false;
 		}
-		if ( ! flock( $fh, LOCK_EX | LOCK_NB ) ) {
+		if ( ! flock( $fh, LOCK_EX | LOCK_NB, $held ) ) {
+			$this->busy = 1 === $held;
 			fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 			return false;
 		}
 		$this->fh = $fh;
 		return true;
+	}
+
+	/** Whether acquire() failed because another process has the lock, and not because the file cannot be used. */
+	public function busy(): bool {
+		return $this->busy;
 	}
 
 	public function release(): void {

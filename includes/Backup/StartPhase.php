@@ -31,6 +31,7 @@ use KamraBackup\Job\Deadline;
 use KamraBackup\Job\Job;
 use KamraBackup\Job\Phase;
 use KamraBackup\Job\Transient;
+use KamraBackup\Restore\OpenSwap;
 use KamraBackup\Store\Kv;
 use KamraBackup\Store\RemoteState;
 
@@ -47,6 +48,9 @@ final class StartPhase implements Phase {
 	}
 
 	public function step( Job $job, Deadline $deadline ): bool {
+		if ( ! OpenSwap::finish( $this->ctx, $deadline, $job ) ) {
+			return false; // a restore ended between two batches of its switch: the database is mixed until it is through (GitLab #1233)
+		}
 		$r = $this->ctx->client()->run_start( $job->id(), (string) $this->ctx->kv()->get( Kv::LAST_COMMIT ) );
 		if ( $r['run_id'] !== $job->id() ) {
 			throw new Transient( 'run/start: answer for another run' );

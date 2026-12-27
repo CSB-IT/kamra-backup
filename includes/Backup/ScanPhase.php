@@ -42,6 +42,7 @@ namespace KamraBackup\Backup;
 use KamraBackup\Job\Context;
 use KamraBackup\Job\Deadline;
 use KamraBackup\Job\Failure;
+use KamraBackup\Job\Host;
 use KamraBackup\Job\Job;
 use KamraBackup\Job\Phase;
 use KamraBackup\Store\Kv;
@@ -220,9 +221,20 @@ final class ScanPhase implements Phase {
 			$size = (int) $st['size'];
 		} elseif ( self::S_IFLNK === $fmt ) {
 			$type   = Wire::TYPE_SYMLINK;
-			$target = @readlink( $abs ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-			if ( false === $target || '' === $target || strlen( $target ) > Wire::MAX_PATH_BYTES || false !== strpos( $target, "\0" ) ) {
+			$target = Host::stored_target( $abs );
+			if ( null === $target ) {
 				$job->warn( 'bad_symlink', $rel );
+				$prev = $this->manifest->get( $rel );
+				if ( null === $prev || ( Wire::TYPE_SYMLINK === $prev['type'] && -1 !== $prev['mtime'] ) ) {
+					// The commit reports it as failed (GitLab #1264), for
+					// which the service keeps the version it has: right for
+					// a link, but not for the directory or the file that
+					// stood there before, nor for one to send again
+					// (Manifest::recheck). Those go now, as deleted; the
+					// next run reports the link.
+					$this->scan->put_unread_link( $rel );
+					$job->count( 'scan_unread_links' );
+				}
 				return true;
 			}
 			$covered = $this->roots->covers( $abs );

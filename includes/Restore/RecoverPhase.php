@@ -26,7 +26,9 @@
  *    switched on and checked; one that breaks the site (an error status of
  *    the front page or admin-ajax.php) is switched off again and listed,
  *    like WordPress's recovery mode pauses it; this plugin itself is never
- *    touched;
+ *    touched. Of a multisite network (GitLab #126) first those active on
+ *    every site, then the main site's; the other sites' stay as they were
+ *    (NetworkTables), and only the main site is checked;
  *  - report: the listing into the job (warnings, the tick's final message)
  *    and into the key-value store for the admin screens (Fresh::KV_REPORT).
  *
@@ -152,33 +154,37 @@ final class RecoverPhase implements Phase {
 			return;
 		}
 		$theme   = $this->theme_values( $job );
-		$plugins = (array) $job->run( 'fresh_plugins', array() );
+		$plugins = self::plugins( $job );
 		if ( self::UNVERIFIED === $h ) {
 			// the check cannot run on this host: as the snapshot had it
 			if ( '' !== $theme['stylesheet'] ) {
 				$this->ctx->env->set_option( 'template', $theme['template'] );
 				$this->ctx->env->set_option( 'stylesheet', $theme['stylesheet'] );
 			}
-			$active = array();
-			foreach ( $plugins as $p ) {
-				if ( (string) $p === $this->ctx->env->plugin_basename() ) {
+			$active = array( array(), array() );
+			foreach ( $plugins as $e ) {
+				list( $p, $net ) = $e;
+				if ( $this->ctx->env->plugin_basename() === $p ) {
 					continue;
 				}
-				if ( $this->installed_plugin( (string) $p ) ) {
-					$active[] = (string) $p;
+				if ( $this->installed_plugin( $p ) ) {
+					$active[ (int) $net ][] = $p;
 				} else {
-					$this->left_off( $job, 'plugin', (string) $p, self::REASON_MISSING );
+					$this->left_off( $job, 'plugin', $p, self::REASON_MISSING );
 				}
 			}
-			$this->set_active( $active );
+			$this->set_active( $active[0], false );
+			if ( $active[1] ) {
+				$this->set_active( $active[1], true );
+			}
 			$job->warn( 'restore_health_unverified', '', (string) $job->run( 'health_error', '' ) );
 		} else {
 			if ( '' !== $theme['stylesheet'] ) {
 				$this->left_off( $job, 'theme', $theme['stylesheet'], self::REASON_DOWN );
 			}
-			foreach ( $plugins as $p ) {
-				if ( (string) $p !== $this->ctx->env->plugin_basename() ) {
-					$this->left_off( $job, 'plugin', (string) $p, self::REASON_DOWN );
+			foreach ( $plugins as $e ) {
+				if ( $this->ctx->env->plugin_basename() !== $e[0] ) {
+					$this->left_off( $job, 'plugin', $e[0], self::REASON_DOWN );
 				}
 			}
 			$job->warn( 'restore_health_failed', '', 'the site answers with an error without any of the snapshot\'s plugins or themes' );
@@ -242,6 +248,22 @@ final class RecoverPhase implements Phase {
 	}
 
 	/**
+	 * The snapshot's plugins in the order they are switched on: those that a
+	 * network has active on every site, then the (main) site's own.
+	 *
+	 * @return array<int,array{0:string,1:bool}> file, whether on every site
+	 */
+	private static function plugins( Job $job ): array {
+		$out = array();
+		foreach ( array( 'fresh_network_plugins', 'fresh_plugins' ) as $i => $key ) {
+			foreach ( (array) $job->run( $key, array() ) as $p ) {
+				$out[] = array( (string) $p, 0 === $i );
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Switch on the next of the snapshot's plugins and check it. The
 	 * plugin is noted as being probed (checkpointed) before it is switched
 	 * on: a tick that dies between the switch and the verdict leaves the
@@ -249,18 +271,18 @@ final class RecoverPhase implements Phase {
 	 * unchecked.
 	 */
 	private function plugin( Job $job ): void {
+		$list    = self::plugins( $job );
+		$i       = (int) $job->cursor( 'i', 0 );
 		$probing = $job->cursor( 'probing' );
 		if ( null !== $probing ) {
-			$this->verdict( $job, (string) $probing ); // the tick that switched it on died before its verdict
+			$this->verdict( $job, (string) $probing, $list[ $i - 1 ][1] ?? false ); // the tick that switched it on died before its verdict
 			return;
 		}
-		$list = (array) $job->run( 'fresh_plugins', array() );
-		$i    = (int) $job->cursor( 'i', 0 );
 		if ( $i >= count( $list ) ) {
 			$job->set_cursor( 'step', 'report' );
 			return;
 		}
-		$p = (string) $list[ $i ];
+		list( $p, $net ) = $list[ $i ];
 		$job->set_cursor( 'i', $i + 1 );
 		$job->work();
 		if ( $p === $this->ctx->env->plugin_basename() ) {
@@ -272,29 +294,30 @@ final class RecoverPhase implements Phase {
 		}
 		$job->set_cursor( 'probing', $p );
 		$this->ctx->checkpoint( $job );
-		$this->set_active( array_merge( $this->active(), array( $p ) ) );
-		$this->verdict( $job, $p );
+		$this->set_active( array_merge( $this->active( $net ), array( $p ) ), $net );
+		$this->verdict( $job, $p, $net );
 	}
 
 	/**
 	 * Probe with $p switched on; switch it off again and list it when it
 	 * breaks the site.
 	 */
-	private function verdict( Job $job, string $p ): void {
-		if ( ! in_array( $p, $this->active(), true ) ) {
-			$this->set_active( array_merge( $this->active(), array( $p ) ) );
+	private function verdict( Job $job, string $p, bool $net ): void {
+		if ( ! in_array( $p, $this->active( $net ), true ) ) {
+			$this->set_active( array_merge( $this->active( $net ), array( $p ) ), $net );
 		}
 		$h = $this->probe( $job );
 		if ( self::FAILED === $h ) {
 			$this->set_active(
 				array_values(
 					array_filter(
-						$this->active(),
+						$this->active( $net ),
 						static function ( $x ) use ( $p ) {
 							return $x !== $p;
 						}
 					)
-				)
+				),
+				$net
 			);
 			$this->left_off( $job, 'plugin', $p, self::REASON_FATAL );
 		} elseif ( self::UNVERIFIED === $h ) {
@@ -310,22 +333,39 @@ final class RecoverPhase implements Phase {
 	}
 
 	/**
+	 * The active plugins of the (main) site, or those active on every site
+	 * of the network ($net).
+	 *
 	 * @return string[]
 	 */
-	private function active(): array {
+	private function active( bool $net ): array {
+		if ( $net ) {
+			return array_map( 'strval', array_keys( $this->ctx->env->network_plugins() ) );
+		}
 		$v = $this->ctx->env->get_option( 'active_plugins', array() );
 		return array_values( array_filter( is_array( $v ) ? $v : array(), 'is_string' ) );
 	}
 
 	/**
 	 * Store the active plugins: this plugin always among them, sorted as
-	 * WordPress keeps them.
+	 * WordPress keeps them. Those of the whole network ($net) keep their
+	 * times; this plugin is among them or among the main site's, where
+	 * db_swap left it.
 	 *
 	 * @param string[] $plugins
 	 */
-	private function set_active( array $plugins ): void {
+	private function set_active( array $plugins, bool $net ): void {
 		$mine = $this->ctx->env->plugin_basename();
-		if ( '' !== $mine && ! in_array( $mine, $plugins, true ) ) {
+		$now  = $this->ctx->env->network_plugins();
+		if ( $net ) {
+			$list = isset( $now[ $mine ] ) ? array( $mine => $now[ $mine ] ) : array();
+			foreach ( $plugins as $p ) {
+				$list[ $p ] = $now[ $p ] ?? time();
+			}
+			$this->ctx->env->set_network_plugins( $list );
+			return;
+		}
+		if ( '' !== $mine && ! isset( $now[ $mine ] ) && ! in_array( $mine, $plugins, true ) ) {
 			$plugins[] = $mine;
 		}
 		$plugins = array_values( array_unique( $plugins ) );
@@ -343,6 +383,40 @@ final class RecoverPhase implements Phase {
 		$job->set_run( 'left_off', $list );
 		$job->count( 'restore_extensions_left_off' );
 		$job->warn( 'restore_extension_left_off', $type . ' ' . $id, $reason );
+	}
+
+	/**
+	 * What the administrator has to do, or to know, of a restored network
+	 * (the report's 'network'); empty for a single site.
+	 *
+	 * @param array<string,string> $names the extensions' names by "type:file"
+	 * @return array<string,array<string,mixed>>
+	 */
+	private function network( Job $job, array $names ): array {
+		$env = $this->ctx->env;
+		$net = $env->network();
+		$was = $job->run( 'network' );
+		if ( null === $net || ! is_array( $was ) ) {
+			return array();
+		}
+		$off = array();
+		foreach ( (array) $job->run( 'subsite_plugins_off', array() ) as $p ) {
+			$off[] = $names[ 'plugin:' . $p ] ?? (string) $p;
+		}
+		$up = (array) $job->run( 'db_upgrade', array() );
+		return array(
+			'network' => array(
+				'sites'       => $net['sites'],
+				// the domain their sites are below now, where that is another one
+				'subdomains'  => $was['subdomain'] && $was['old']['domain'] !== $was['new']['domain'] ? (string) preg_replace( '/^www\./', '', $was['new']['domain'] ) : '',
+				'path'        => $was['old']['path'] !== $was['new']['path'] ? $was['new']['path'] : '', // RewriteBase
+				'mapped'      => $was['mapped'],
+				'mapped_n'    => $was['mapped_n'],
+				'plugins_off' => $off,
+				'sunrise'     => ! $net['sunrise'] && is_file( $env->content_dir() . '/sunrise.php' ),
+				'upgrade'     => ( $up['from'] ?? '' ) !== ( $up['to'] ?? '' ),
+			),
+		);
 	}
 
 	/**
@@ -376,10 +450,11 @@ final class RecoverPhase implements Phase {
 					'health'         => (string) $job->run( 'health', '' ),
 					'fallback_theme' => (string) $job->run( 'fallback_theme', '' ),
 					'left_off'       => $left,
-				),
+				) + $this->network( $job, $names ),
 				JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
 			)
 		);
+		FreshSwitch::forget( $this->ctx->kv() ); // complete: there is nothing to start again
 		if ( $text ) {
 			$prev = (string) $job->run( 'notice', '' );
 			$job->set_run( 'notice', ( '' === $prev ? '' : $prev . '; ' ) . 'switched off after the restore (missing or breaking the site): ' . implode( ', ', $text ) );

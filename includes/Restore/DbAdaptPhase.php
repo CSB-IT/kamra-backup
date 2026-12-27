@@ -9,7 +9,11 @@
  *  - prefix: when the snapshot's table prefix differs from this site's,
  *    options.<prefix>user_roles and the usermeta keys that start with the
  *    snapshot's prefix (capabilities, user level, settings) get this site's
- *    (the tables themselves get their names at the swap); idempotent;
+ *    (the tables themselves get their names at the swap); idempotent, but
+ *    for some networks, so of a network in one transaction with its flag;
+ *  - network, subsites: of a multisite network only (NetworkTables, GitLab
+ *    #126): the addresses of its sites, and the plugins of the other sites
+ *    that cannot run here;
  *  - urls: the snapshot's home and siteurl (read from the imported options)
  *    are replaced by this site's in every text column of every imported
  *    table whose rows can be told apart, serialization-safe and in one
@@ -57,7 +61,21 @@ final class DbAdaptPhase implements Phase {
 			while ( ! $deadline->expired() ) {
 				switch ( $job->cursor( 'step', 'prefix' ) ) {
 					case 'prefix':
-						$this->carry_prefix( $job, $db, $tok );
+						$network = SnapshotFacts::of( $job )->multisite;
+						if ( $network ) {
+							( new NetworkTables( $this->ctx, $db, $job ) )->check();
+						}
+						$this->carry_prefix( $job, $db, $tok, $network );
+						$job->set_cursor( 'step', $network ? 'network' : 'urls' );
+						break;
+					case 'network':
+						( new NetworkTables( $this->ctx, $db, $job ) )->move( new Progress( $db, $tok ) );
+						$job->set_cursor( 'step', 'subsites' );
+						break;
+					case 'subsites':
+						if ( ! ( new NetworkTables( $this->ctx, $db, $job ) )->plugins( $deadline ) ) {
+							return false;
+						}
 						$job->set_cursor( 'step', 'urls' );
 						break;
 					case 'urls':
@@ -89,7 +107,7 @@ final class DbAdaptPhase implements Phase {
 		return '';
 	}
 
-	private function carry_prefix( Job $job, Connection $db, string $tok ): void {
+	private function carry_prefix( Job $job, Connection $db, string $tok, bool $network ): void {
 		list( $src, $dst ) = $this->target->prefixes();
 		if ( $src === $dst ) {
 			return;
@@ -98,11 +116,38 @@ final class DbAdaptPhase implements Phase {
 		foreach ( $this->ctx->restore()->tables() as $t ) {
 			$tables[ $t['name'] ] = Names::temp( $tok, $t['ord'] );
 		}
-		$keys = TableSwapper::carry_prefix( $db, $tables, $src, $dst );
+		$p    = new Progress( $db, $tok );
+		$keys = $network ? self::carry_network_prefix( $db, $p, $tables, $src, $dst ) : TableSwapper::carry_prefix( $db, $p, $tables, $src, $dst );
 		if ( isset( $tables[ $src . 'usermeta' ] ) ) {
 			$job->count( 'restore_prefix_meta_keys', $keys );
 		}
 		$job->count( 'restore_prefix_carried' );
+	}
+
+	/**
+	 * A whole network at once, with a flag, as in the standalone restorer:
+	 * with InnoDB a step that is cut leaves nothing, and one that is
+	 * repeated changes nothing also without transactions
+	 * (TableSwapper::carry_prefix).
+	 *
+	 * @param array<string,string> $tables
+	 */
+	private static function carry_network_prefix( Connection $db, Progress $p, array $tables, string $src, string $dst ): int {
+		if ( $p->v( 'prefix' ) > 0 ) {
+			return 0;
+		}
+		$db->query( 'SET autocommit = 0' );
+		try {
+			$keys = TableSwapper::carry_prefix( $db, $p, $tables, $src, $dst );
+			$p->put( 'prefix', 1 );
+			$db->query( 'COMMIT' );
+			return $keys;
+		} catch ( \Throwable $e ) {
+			$db->try_query( 'ROLLBACK' );
+			throw $e;
+		} finally {
+			$db->query( 'SET autocommit = 1' );
+		}
 	}
 
 	private function urls( Job $job, Connection $db, string $tok, Deadline $deadline ): bool {
@@ -134,7 +179,8 @@ final class DbAdaptPhase implements Phase {
 			$this->ctx->checkpoint( $job );
 		}
 		$pairs = (array) $job->run( 'url_pairs', array() );
-		$r     = new Replacer( $pairs );
+		$p     = new Progress( $db, $tok );
+		$r     = SnapshotFacts::of( $job )->multisite ? new Replacer( $pairs, ( new NetworkTables( $this->ctx, $db, $job ) )->hosts( $p ) ) : new Replacer( $pairs );
 		if ( ! $r->active() ) {
 			return true;
 		}
@@ -144,7 +190,7 @@ final class DbAdaptPhase implements Phase {
 			$tables[ $t['ord'] ] = Names::temp( $tok, $t['ord'] );
 			$labels[ $t['ord'] ] = $this->target->final_name( $t['name'] );
 		}
-		$replace = new DbReplace( $db, new Progress( $db, $tok ), $r );
+		$replace = new DbReplace( $db, $p, $r );
 		$done    = $replace->run( $tables, microtime( true ) + max( 1.0, $deadline->remaining() ), $labels );
 		$job->count( 'restore_url_rows', $replace->rows );
 		$job->work( $replace->scanned ); // progress the service sees (its no-progress limit, GitLab #549)

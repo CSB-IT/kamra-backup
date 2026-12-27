@@ -37,13 +37,16 @@ final class Requests {
 	private $supported;
 	/** @var string why not, when not supported ('' for unavailable_message()) */
 	private $why_not;
+	/** @var callable():void|null told when the service took a restore (PollHook::soon(), GitLab #122) */
+	private $asked;
 
-	public function __construct( Kv $kv, Jobs $jobs, callable $client, bool $supported = true, string $why_not = '' ) {
+	public function __construct( Kv $kv, Jobs $jobs, callable $client, bool $supported = true, string $why_not = '', ?callable $asked = null ) {
 		$this->kv        = $kv;
 		$this->jobs      = $jobs;
 		$this->client    = $client;
 		$this->supported = $supported;
 		$this->why_not   = $why_not;
+		$this->asked     = $asked;
 	}
 
 	/**
@@ -98,6 +101,9 @@ final class Requests {
 				)
 			)
 		);
+		if ( null !== $this->asked ) {
+			( $this->asked )();
+		}
 		return (string) $r['job_id'];
 	}
 

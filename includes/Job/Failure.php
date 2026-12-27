@@ -34,9 +34,11 @@ final class Failure extends RuntimeException {
 	const RESTORE_SWAP      = 'restore_swap_failed';
 	const RESTORE_PREFIX    = 'restore_prefix_mismatch';
 	const RESTORE_NETWORK   = 'restore_network_mismatch';
+	const RESTORE_SUBSITE   = 'restore_subsite_missing';
 	const RESTORE_CORE      = 'restore_core_change';
 	const RESTORE_CORE_PHP  = 'restore_core_incompatible';
 	const RESTORE_DUP_KEY   = 'restore_duplicate_key';
+	const RESTORE_VALUE     = 'restore_value_too_large';
 	const RESTORE_FKS       = 'restore_foreign_keys';
 	const RESTORE_FRESH     = 'restore_fresh_unsupported';
 	const RESTORE_UNDECIDED = 'restore_mode_not_chosen';

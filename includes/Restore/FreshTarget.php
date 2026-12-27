@@ -14,6 +14,7 @@ namespace KamraBackup\Restore;
 
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are never output raw; admin screens escape them.
 
+use KamraBackup\Db\Connection;
 use KamraBackup\Job\Context;
 use KamraBackup\Job\Failure;
 use KamraBackup\Job\Job;
@@ -27,9 +28,10 @@ final class FreshTarget extends RestoreTarget {
 	/**
 	 * Restores everything under this site's prefix (the prefixes go into
 	 * the run block here) and decides the core later (the plan's decide
-	 * step); refuses any scope but everything, a multisite network on
-	 * either side (its per-site tables and network options are not
-	 * carried to another install) and a snapshot without a usable prefix.
+	 * step); refuses any scope but everything, a multisite network onto a
+	 * single site and the reverse, a network that is not empty
+	 * (FreshNetwork, GitLab #126; one that a restart of the same restore finds
+	 * with the snapshot's sites is, FreshSwitch, #1232) and a snapshot without a usable prefix.
 	 *
 	 * @param array<string,mixed> $info decoded RestoreInfo
 	 * @throws Failure When the restore must not run.
@@ -39,16 +41,29 @@ final class FreshTarget extends RestoreTarget {
 		if ( Wire::SCOPE_ALL !== $info['scope']['kind'] ) {
 			throw new Failure( Failure::RESTORE_FRESH, 'a restore onto a fresh WordPress restores the whole snapshot' );
 		}
-		if ( $ctx->env->is_multisite() ) {
+		$net = $ctx->env->network();
+		if ( null === $net ) {
+			if ( ! empty( $snap['multisite'] ) ) {
+				throw new Failure( Failure::RESTORE_FRESH, 'the snapshot is of a multisite network and this WordPress is a single site; make it a network first (Tools, Network Setup)' );
+			}
+		} elseif ( empty( $snap['multisite'] ) ) {
 			// the restore runs with the network's base prefix: the swap would
 			// replace every site's tables and the walk delete every site's files
-			throw new Failure( Failure::RESTORE_FRESH, 'this WordPress is a multisite network; a restore onto a fresh WordPress needs a single site' );
-		}
-		if ( ! empty( $snap['multisite'] ) ) {
-			throw new Failure( Failure::RESTORE_FRESH, 'the snapshot is of a multisite network; restoring it onto a fresh WordPress is not supported' );
+			throw new Failure( Failure::RESTORE_FRESH, 'the snapshot is of a single site and this WordPress is a multisite network; restore it onto a WordPress that is no network' );
 		}
 		if ( '' === $snap['table_prefix'] || 1 !== preg_match( '/^[A-Za-z0-9_]{1,32}$/D', $snap['table_prefix'] ) ) {
 			throw new Failure( Failure::RESTORE_FRESH, 'the snapshot does not name a usable table prefix' );
+		}
+		if ( null !== $net ) {
+			$db = Setup::db( $ctx );
+			try {
+				$problem = FreshNetwork::problem( $net, $db, $ctx->env->table_prefix(), FreshSwitch::of( $ctx->kv(), $db ) );
+			} finally {
+				$db->close();
+			}
+			if ( '' !== $problem ) {
+				throw new Failure( Failure::RESTORE_FRESH, FreshNetwork::text( $problem ) );
+			}
 		}
 		$this->from = $snap['table_prefix'];
 		$this->to   = $ctx->env->table_prefix();
@@ -96,6 +111,28 @@ final class FreshTarget extends RestoreTarget {
 	 */
 	public function adapt_plugins( ActivePlugins $plugins, Job $job, string $dst ): void {
 		$plugins->sandbox( $job, $dst );
+	}
+
+	/**
+	 * Nor one that the whole network has active.
+	 */
+	public function adapt_network_plugins( ActivePlugins $plugins, Job $job, string $live, ?string $dst ): void {
+		$plugins->sandbox_network( $job, $live, $dst );
+	}
+
+	/**
+	 * Of a network: which sites come, for a restart (FreshSwitch, GitLab #1232).
+	 */
+	public function switching( Context $ctx, Connection $db, string $tok, ?string $blogs, array $names ): bool {
+		if ( null === $blogs ) {
+			return false;
+		}
+		FreshSwitch::plan( $ctx->kv(), $db, $tok, $blogs, $names, $this->to );
+		return true;
+	}
+
+	public function switched( Context $ctx, string $tok ): void {
+		FreshSwitch::done( $ctx->kv(), $tok );
 	}
 
 	public function adapts(): bool {

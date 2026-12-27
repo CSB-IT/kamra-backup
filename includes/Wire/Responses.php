@@ -43,12 +43,33 @@ final class Responses {
 	}
 
 	/**
+	 * Decode a page of what the snapshot's backup could not take up (Go
+	 * siteproto.RestoreFailedResponse, GitLab #1264): files-area paths, raw.
+	 *
+	 * @return array{items:string[],next:string}
+	 * @throws InvalidArgumentException When the response violates the protocol.
+	 */
+	public static function decode_restore_failed( string $json ): array {
+		return self::decode_page(
+			$json,
+			true,
+			static function ( $j ): string {
+				$raw = Paths::decode_path( $j );
+				if ( ! Paths::validate_rel( $raw ) ) {
+					throw new InvalidArgumentException( 'invalid path in the failed list: ' . Paths::display_path( $raw ) );
+				}
+				return $raw;
+			}
+		);
+	}
+
+	/**
 	 * Decode a page {items, next} of a listing: items a JSON list (absent
 	 * means empty unless $items_required), each decoded by $item; next ''
 	 * on the last page, else a cursor.
 	 *
-	 * @param callable(mixed):array<string,mixed> $item
-	 * @return array{items:array<int,array<string,mixed>>,next:string}
+	 * @param callable(mixed):mixed $item
+	 * @return array{items:array<int,mixed>,next:string}
 	 * @throws InvalidArgumentException When the page violates the protocol.
 	 */
 	private static function decode_page( string $json, bool $items_required, callable $item ): array {

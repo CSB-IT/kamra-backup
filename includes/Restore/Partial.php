@@ -10,6 +10,10 @@
  *
  *  - files: files were written back, the database was not switched (the
  *    site runs the snapshot's files with its current database);
+ *  - database: the tables of a very large network were being switched in
+ *    batches (SwapBatches, GitLab #1233); the site's next visits, or the
+ *    next backup or restore, finish that (OpenSwap), but not what follows.
+ *    One that was taken back (GitLab #1260) is no such state any more;
  *  - some_files: a restore without the database stopped part way;
  *  - extensions: a restore onto a fresh WordPress switched the tables, but
  *    the recover phase did not switch the snapshot's plugins and theme on
@@ -37,6 +41,7 @@ final class Partial {
 	const FILES      = 'files';
 	const SOME_FILES = 'some_files';
 	const EXTENSIONS = 'extensions';
+	const DATABASE   = 'database';
 
 	/**
 	 * The state a restore job that did not finish left the site in.
@@ -48,10 +53,46 @@ final class Partial {
 		if ( 1 === (int) $job->run( 'db_swapped', 0 ) ) {
 			return RestoreTarget::of( $job )->recovers() ? self::EXTENSIONS : self::NONE;
 		}
+		if ( 1 === (int) $job->run( 'db_switching', 0 ) ) {
+			return self::DATABASE;
+		}
 		if ( 1 !== (int) $job->run( 'files_changed', 0 ) ) {
 			return self::NONE;
 		}
 		return RestoreScope::of( $job )->db ? self::FILES : self::SOME_FILES;
+	}
+
+	/**
+	 * What the tries of a snapshot's restore onto this WordPress (Fresh),
+	 * none of them complete, left here together (GitLab #1255): a try that
+	 * ended early takes nothing away from an earlier one that got further.
+	 * A restore of the whole database in place since then does.
+	 *
+	 * @param Job[] $jobs the site's restore jobs, the newest first
+	 * @return string EXTENSIONS, DATABASE, FILES or NONE
+	 */
+	public static function of_fresh( array $jobs, string $snapshot_id ): string {
+		$found = self::NONE;
+		foreach ( $jobs as $job ) {
+			if ( ! Fresh::is_fresh( $job ) ) {
+				$scope = RestoreScope::of( $job );
+				if ( 1 === (int) $job->run( 'db_swapped', 0 ) && $scope->db && ! $scope->tables ) {
+					break;
+				}
+				continue;
+			}
+			if ( $snapshot_id !== $job->run( 'snapshot_id', '' ) ) {
+				continue;
+			}
+			$state = self::state( $job );
+			if ( self::EXTENSIONS === $state || self::DATABASE === $state ) {
+				return $state;
+			}
+			if ( self::FILES === $state ) {
+				$found = $state;
+			}
+		}
+		return $found;
 	}
 
 	/**
@@ -62,6 +103,8 @@ final class Partial {
 		switch ( self::state( $job ) ) {
 			case self::FILES:
 				return 'files were already written back, but the database was not switched: start the restore again';
+			case self::DATABASE:
+				return 'the database was being switched table by table, which the site\'s next visits finish: start the restore again';
 			case self::SOME_FILES:
 				return 'some files were already written back: start the restore again';
 			case self::EXTENSIONS:
@@ -75,7 +118,7 @@ final class Partial {
 	 * those of the snapshot (as db_swap recorded them) that are not active
 	 * now, by their names from the compatibility listing where it has them.
 	 *
-	 * @param string[] $active     the active plugins now (option active_plugins)
+	 * @param string[] $active     the active plugins now (option active_plugins, and a network's own)
 	 * @param string   $stylesheet the theme now (option stylesheet)
 	 * @return array{plugins:string[],theme:string}
 	 */
@@ -87,7 +130,7 @@ final class Partial {
 			}
 		}
 		$plugins = array();
-		foreach ( (array) $job->run( 'fresh_plugins', array() ) as $p ) {
+		foreach ( array_unique( array_merge( (array) $job->run( 'fresh_network_plugins', array() ), (array) $job->run( 'fresh_plugins', array() ) ) ) as $p ) {
 			if ( is_string( $p ) && ! in_array( $p, $active, true ) ) {
 				$plugins[] = $names[ 'plugin:' . $p ] ?? $p;
 			}

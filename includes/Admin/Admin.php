@@ -2,7 +2,10 @@
 /**
  * wp-admin integration (DESIGN.md §1): the top-level "Kamra Backup" menu with
  * Backups and Settings, the form actions, the admin notices and the
- * dashboard widget. WordPress markup and classes only.
+ * dashboard widget. WordPress markup and classes only. On a multisite
+ * network the menu is in the Network Admin (GitLab #126), which runs as the
+ * main site; the form actions, the widget and Site Health are the main
+ * site's, as the Network Admin has none of them.
  *
  * @package KamraBackup
  */
@@ -11,6 +14,7 @@ namespace KamraBackup\Admin;
 
 use KamraBackup\Plugin;
 use KamraBackup\State\StateDir;
+use KamraBackup\State\UnreachableSite;
 use KamraBackup\Store\Kv;
 use KamraBackup\Wire;
 use KamraBackup\Wire\Ids;
@@ -40,6 +44,7 @@ final class Admin {
 	 */
 	const ACTIONS = array(
 		'pair'             => array( self::SLUG_SETS, self::FAILED_AS_IS ),
+		'pair_unchecked'   => array( self::SLUG_SETS, self::FAILED_AS_IS ),
 		'disconnect'       => array( self::SLUG_SETS, self::FAILED_STATE ),
 		'repair'           => array( self::SLUG_SETS, self::FAILED_NO_PLACE ),
 		'backup_now'       => array( self::SLUG, self::FAILED_BACKUP ),
@@ -89,12 +94,17 @@ final class Admin {
 
 	public function register(): void {
 		if ( ! Plugin::site_supported() ) {
-			return; // another site of a multisite network: no screens, notices or actions (GitLab #532)
+			// another site of a multisite network: no screens or actions
+			// (GitLab #532), only the way to them
+			if ( is_main_network() ) {
+				add_action( 'admin_notices', array( $this, 'subsite_notice' ) );
+			}
+			return;
 		}
 		$settings = new SettingsPage( $this->plugin );
 		$restore  = new RestorePage( $this->plugin );
 		add_action(
-			'admin_menu',
+			is_multisite() ? 'network_admin_menu' : 'admin_menu',
 			function () use ( $settings, $restore ) {
 				$backups = new BackupsPage( $this->plugin );
 				add_menu_page( __( 'Kamra Backup', 'kamra-backup' ), __( 'Kamra Backup', 'kamra-backup' ), self::cap(), self::SLUG, array( $backups, 'render' ), 'dashicons-backup', 81 );
@@ -109,6 +119,13 @@ final class Admin {
 		// administrator change what is backed up (GitLab #532).
 		add_filter( 'option_page_capability_' . SettingsPage::GROUP, array( self::class, 'cap' ) );
 		add_action( 'admin_notices', array( $this, 'notices' ) );
+		$links = 'plugin_action_links_' . plugin_basename( $this->plugin->file() );
+		if ( is_multisite() ) {
+			add_action( 'network_admin_notices', array( $this, 'notices' ) );
+			add_action( 'admin_menu', array( $this, 'redirect_to_network' ) );
+			add_filter( 'network_admin_' . $links, array( $this, 'action_links' ) );
+		}
+		add_filter( $links, array( $this, 'action_links' ) );
 		add_action( 'wp_dashboard_setup', array( new DashboardWidget( $this->plugin ), 'register' ) );
 		foreach ( array_keys( self::ACTIONS ) as $name ) {
 			add_action(
@@ -119,17 +136,75 @@ final class Admin {
 			);
 		}
 		add_action( 'admin_enqueue_scripts', array( $restore, 'enqueue' ) );
-		add_filter(
-			'plugin_action_links_' . plugin_basename( $this->plugin->file() ),
-			static function ( $links ) {
-				array_unshift( $links, '<a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG_SETS ) ) . '">' . esc_html__( 'Settings', 'kamra-backup' ) . '</a>' );
-				return $links;
-			}
-		);
 	}
 
+	/**
+	 * The plugin's own link in its row of the Plugins screen, for those who
+	 * can follow it: a network's main site has administrators who cannot.
+	 *
+	 * @param string[] $links
+	 * @return string[]
+	 */
+	public function action_links( $links ) {
+		if ( ! is_multisite() || self::allowed() ) {
+			array_unshift( $links, '<a href="' . esc_url( self::url( self::SLUG_SETS ) ) . '">' . esc_html__( 'Settings', 'kamra-backup' ) . '</a>' );
+		}
+		return $links;
+	}
+
+	/**
+	 * The address of a screen: in the Network Admin on a network.
+	 */
 	public static function url( string $slug, array $args = array() ): string {
-		return add_query_arg( array_merge( array( 'page' => $slug ), $args ), admin_url( 'admin.php' ) );
+		return add_query_arg( array_merge( array( 'page' => $slug ), $args ), is_multisite() ? network_admin_url( 'admin.php' ) : admin_url( 'admin.php' ) );
+	}
+
+	/**
+	 * A screen's address in the main site's admin, where a network's screens
+	 * were up to 1.3 (a bookmark, and in the Network Admin itself the
+	 * command palette of WordPress 7, which builds a menu entry's address
+	 * that way): on to the Network Admin. Without the capability WordPress's
+	 * own refusal follows, as the page is not registered there. On
+	 * admin_menu, which runs in a site's admin only and before WordPress
+	 * looks the page up (what it does then differs between versions).
+	 */
+	public function redirect_to_network(): void {
+		global $pagenow;
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- a redirect between read-only views
+		$page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
+		if ( 'admin.php' !== $pagenow || ! in_array( $page, array( self::SLUG, self::SLUG_RESTORE, self::SLUG_SETS ), true ) || ! self::allowed() ) {
+			return;
+		}
+		$args = array();
+		foreach ( array( 'run', 'snapshot', 'time', 'wp', 'cursor' ) as $k ) {
+			if ( isset( $_GET[ $k ] ) && is_string( $_GET[ $k ] ) ) {
+				$args[ $k ] = rawurlencode( sanitize_text_field( wp_unslash( $_GET[ $k ] ) ) );
+			}
+		}
+		// phpcs:enable
+		wp_safe_redirect( self::url( $page, $args ) );
+		exit;
+	}
+
+	/**
+	 * On a subsite that has the plugin active for itself (from before 1.4,
+	 * whose Network header ended that): where it works, for those who may
+	 * use it there; on the Dashboard and the Plugins screen only.
+	 */
+	public function subsite_notice(): void {
+		$screen = get_current_screen();
+		$mine   = plugin_basename( $this->plugin->file() );
+		if ( null === $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins' ), true ) || ! current_user_can( self::cap() ) || is_plugin_active_for_network( $mine ) ) {
+			return;
+		}
+		if ( in_array( $mine, (array) get_blog_option( get_main_site_id(), 'active_plugins', array() ), true ) ) {
+			$url  = self::url( self::SLUG );
+			$link = __( 'Open Kamra Backup in the Network Admin', 'kamra-backup' );
+		} else {
+			$url  = network_admin_url( 'plugins.php' );
+			$link = __( 'Activate it for the network in the Network Admin', 'kamra-backup' );
+		}
+		echo '<div class="notice notice-info"><p>' . esc_html__( 'Kamra Backup works for the whole network, not for one site: it does nothing here and can be deactivated on this site.', 'kamra-backup' ) . ' <a href="' . esc_url( $url ) . '">' . esc_html( $link ) . '</a></p></div>';
 	}
 
 	/**
@@ -289,8 +364,28 @@ final class Admin {
 		$server = isset( $_POST['kamra_backup_server_url'] ) ? esc_url_raw( wp_unslash( $_POST['kamra_backup_server_url'] ), array( 'https', 'http' ) ) : '';
 		$key    = isset( $_POST['kamra_backup_connect_key'] ) ? sanitize_text_field( wp_unslash( $_POST['kamra_backup_connect_key'] ) ) : '';
 		// phpcs:enable
-		$this->plugin->pair( $server, $key );
+		try {
+			$this->plugin->pair( $server, $key );
+		} catch ( UnreachableSite $e ) {
+			$this->plugin->pairing()->offer( $server, $key ); // Settings shows the button for pair_unchecked()
+			throw $e;
+		}
 		return array( 'success', __( 'The site is connected to wpKamra.', 'kamra-backup' ) );
+	}
+
+	/**
+	 * Connect the site that the service could not reach, without the check of
+	 * its address (Settings, after a refused pair(); GitLab #122).
+	 *
+	 * @return string[]
+	 */
+	private function pair_unchecked(): array {
+		$o = $this->plugin->state_ok() ? $this->plugin->pairing()->offered() : null;
+		if ( null === $o ) {
+			return array( 'error', __( 'Too much time has passed. Enter the connect key again.', 'kamra-backup' ) );
+		}
+		$this->plugin->pair( $o['server'], $o['key'], true );
+		return array( 'success', __( 'The site is connected to wpKamra without a check of its address. It asks the service for work every few minutes.', 'kamra-backup' ) );
 	}
 
 	/**
@@ -356,6 +451,7 @@ final class Admin {
 		$exact  = ( ! isset( $_POST['kamra_backup_tables'] ) || wp_slash( self::between_dots( sanitize_textarea_field( '.' . wp_unslash( $_POST['kamra_backup_tables'] ) . '.' ) ) ) === $_POST['kamra_backup_tables'] )
 			&& ( ! isset( $_POST['kamra_backup_paths'] ) || wp_slash( self::between_dots( sanitize_textarea_field( '.' . wp_unslash( $_POST['kamra_backup_paths'] ) . '.' ) ) ) === $_POST['kamra_backup_paths'] );
 		$sure   = ! empty( $_POST['kamra_backup_confirm'] );
+		$site   = isset( $_POST['kamra_backup_subsite'] ) ? sanitize_text_field( wp_unslash( $_POST['kamra_backup_subsite'] ) ) : '';
 		$core   = ! empty( $_POST['kamra_backup_allow_core'] );
 		// phpcs:enable
 		$lines = static function ( string $v ): array {
@@ -378,6 +474,12 @@ final class Admin {
 		}
 		if ( Wire::SCOPE_SELECTED === $kind && ! $exact ) {
 			return array( 'error', __( 'A table name or path in the selection contains “<”, a percent sign followed by two hexadecimal digits (such as %20) or an invalid character, so it cannot be selected here. Select the folder that holds it, or restore the whole database or everything instead.', 'kamra-backup' ), self::url( self::SLUG_RESTORE, array( 'snapshot' => $snapshot ) ) );
+		}
+		if ( RestorePage::SUBSITE === $kind ) {
+			$scope = $this->plugin->choose_subsite( $site, $snapshot )['scope'];
+		} elseif ( '' !== $site ) {
+			// a site was chosen but not "One site of the network": never more than what was meant
+			return array( 'error', __( 'You chose a site of the network, but not “One site of the network” under “What to restore”. Nothing was started. Choose “One site of the network”, or no site.', 'kamra-backup' ), self::url( self::SLUG_RESTORE, array( 'snapshot' => $snapshot ) ) );
 		}
 		if ( $this->plugin->fresh()->routes( $snapshot ) ) {
 			// the snapshot this fresh site is being restored from: only a

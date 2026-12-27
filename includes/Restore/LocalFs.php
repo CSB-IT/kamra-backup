@@ -2,11 +2,12 @@
 /**
  * The restore writer's file operations on the files area (PLAN §6.1 writer
  * rules): paths are area paths mapped through Roots, so nothing escapes the
- * site; no write goes through a symlink (every parent is lstat-ed; a
- * symlink or file where the snapshot has a directory is replaced by a real
- * directory; files and links are placed by rename, which replaces a link
- * rather than following it); excluded paths, the state directory and the
- * plugin's own directory are never written or deleted.
+ * site; no write goes through a symlink (every parent is lstat-ed; a file
+ * where the snapshot has a directory is replaced by a real directory, and
+ * so is a symlink, but only once the directory has all it gets: LinkedDirs;
+ * files and links are placed by rename, which replaces a link rather than
+ * following it); excluded paths, the state directory and the plugin's own
+ * directory are never written or deleted.
  *
  * @package KamraBackup
  */
@@ -19,6 +20,7 @@ namespace KamraBackup\Restore;
 
 use RuntimeException;
 use KamraBackup\Backup\Roots;
+use KamraBackup\Job\Host;
 use KamraBackup\State\StateDir;
 use KamraBackup\Wire;
 use KamraBackup\Wire\Paths;
@@ -32,10 +34,18 @@ final class LocalFs {
 	private $roots;
 	/** @var string[] absolute directories never touched */
 	private $protected;
+	/** @var string the plugin's file by the name under which WordPress knows it */
+	private $plugin;
 	/** @var string[] area paths never written or deleted */
 	private $keep;
 	/** @var string[] the snapshot's excludes: never written or deleted, nor anything below them */
 	private $excludes;
+	/** @var array<string,string> directories that are made elsewhere first: area path => absolute path */
+	private $built = array();
+	/** @var string[] absolute paths at and below which nothing is deleted */
+	private $spared = array();
+	/** @var array<string,string> what link_above() found: directory => link */
+	private $links = array();
 	/** @var callable|null (string $rel): bool, whether the restore gives the directory $rel its recorded mode in its last step */
 	private $restored;
 
@@ -43,16 +53,127 @@ final class LocalFs {
 	 * @param string[] $guarded absolute paths (state directory, the plugin's directory)
 	 * @param string[] $keep      area paths kept as they are (wp-config.php)
 	 * @param string[] $excludes  the snapshot's excludes (M1), on top of today's
+	 * @param string   $plugin    the plugin's file as WordPress names it: PHP names its directory with the links resolved
 	 */
-	public function __construct( Roots $roots, array $guarded, array $keep, array $excludes = array() ) {
+	public function __construct( Roots $roots, array $guarded, array $keep, array $excludes = array(), string $plugin = '' ) {
 		$this->excludes  = array_values( array_filter( array_map( 'strval', $excludes ) ) );
 		$this->roots     = $roots;
 		$this->protected = array_values( array_filter( array_map( 'strval', $guarded ) ) );
 		$this->keep      = $keep;
+		$this->plugin    = $plugin;
 	}
 
 	public function abs( string $rel ): string {
+		for ( $dir = $this->built ? $rel : ''; '' !== $dir; $dir = self::parent( $dir ) ) {
+			if ( isset( $this->built[ $dir ] ) ) {
+				return $this->built[ $dir ] . substr( $rel, strlen( $dir ) );
+			}
+		}
 		return $this->roots->abs( $rel );
+	}
+
+	/** The area path of the directory that $rel is in ('' for the root). */
+	private static function parent( string $rel ): string {
+		return substr( $rel, 0, (int) strrpos( $rel, '/' ) );
+	}
+
+	/**
+	 * Make these directories elsewhere for now: all that is asked for and
+	 * done at and below one of them is there (LinkedDirs::unfinished).
+	 *
+	 * @param array<string,string> $dirs area path => absolute path
+	 */
+	public function build_at( array $dirs ): void {
+		$this->built = $dirs;
+	}
+
+	/**
+	 * Delete nothing at and below these paths, although the snapshot lacks
+	 * it (LinkedDirs::targets).
+	 *
+	 * @param string[] $paths absolute, resolved
+	 */
+	public function spare( array $paths ): void {
+		$this->spared = $paths;
+	}
+
+	/** Whether what is at $rel is spared (a link to such a path is not). */
+	public function spared( string $rel ): bool {
+		if ( ! $this->spared || is_link( $this->abs( $rel ) ) ) {
+			return false;
+		}
+		foreach ( $this->spared as $p ) {
+			if ( StateDir::inside( $this->abs( $rel ), $p ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The first directory on the way to $rel that is a symlink on the site,
+	 * or ''. The area root and the extra roots (followed by design, Roots)
+	 * do not count.
+	 */
+	public function link_above( string $rel ): string {
+		$dir = self::parent( $rel );
+		if ( '' === $dir ) {
+			return '';
+		}
+		if ( ! isset( $this->links[ $dir ] ) ) {
+			$link = $this->link_above( $dir );
+			if ( count( $this->links ) >= 10000 ) {
+				$this->links = array();
+			}
+			$this->links[ $dir ] = '' === $link && $this->is_link( $dir ) ? $dir : $link;
+		}
+		return $this->links[ $dir ];
+	}
+
+	/** The directory $rel is a link now, which it was not when the plan was made. */
+	public static function became_link( string $rel ): RuntimeException {
+		return new RuntimeException( 'restore: ' . Paths::display_path( $rel ) . ' has become a symbolic link since the restore began' );
+	}
+
+	/** Whether $rel is a symlink on the site (no extra root). */
+	public function is_link( string $rel ): bool {
+		return ! $this->roots->is_extra( $rel ) && Wire::TYPE_SYMLINK === self::type_of( self::lstat( $this->abs( $rel ) ) );
+	}
+
+	/**
+	 * The state directory, or the plugin's own, when it is behind the link
+	 * $rel, else '': at its target, or reached through it by the name it is known by
+	 * (behind a second link, too). A target that contains the link is no way
+	 * to them: they have one without it, unless WordPress goes through the
+	 * link (GitLab #1288).
+	 */
+	public function own_behind( string $rel ): string {
+		$link = $this->abs( $rel );
+		$ways = ! StateDir::inside( dirname( $link ), $link );
+		$at   = realpath( dirname( $link ) ) . '/' . basename( $link );
+		foreach ( array_filter( array_merge( $this->protected, array( $this->plugin ) ) ) as $p ) {
+			if ( $ways && StateDir::inside( $p, $link ) ) {
+				return $p;
+			}
+			$dir = $p;
+			do {
+				$name = $dir;
+				$dir  = dirname( $name );
+				if ( is_link( $name ) && realpath( $dir ) . '/' . basename( $name ) === $at ) {
+					return $p;
+				}
+			} while ( $dir !== $name );
+		}
+		return '';
+	}
+
+	/**
+	 * The area paths left alone, today's excludes and the snapshot's.
+	 *
+	 * @return string[]
+	 */
+	public function excludes(): array {
+		return array_merge( $this->roots->excludes(), $this->excludes );
 	}
 
 	/**
@@ -75,13 +196,14 @@ final class LocalFs {
 		if ( in_array( $rel, $this->keep, true ) || $this->roots->is_excluded( $rel, $abs ) ) {
 			return true;
 		}
-		foreach ( array_merge( $this->roots->excludes(), $this->excludes ) as $e ) {
+		foreach ( $this->excludes() as $e ) {
 			if ( 0 === strpos( $rel, $e . '/' ) ) {
 				return true;
 			}
 		}
+		$real = self::resolved( $abs );
 		foreach ( $this->protected as $p ) {
-			if ( StateDir::inside( $abs, $p ) ) {
+			if ( StateDir::inside( $real, $p ) ) {
 				return true;
 			}
 		}
@@ -89,17 +211,39 @@ final class LocalFs {
 	}
 
 	/**
+	 * $abs with the links on its way resolved, also when there is nothing
+	 * there yet: a file that only the snapshot's Kamra Backup has must not
+	 * count as outside of the plugin's directory because that, or the site,
+	 * is reached through a link (GitLab #122).
+	 */
+	public static function resolved( string $abs ): string {
+		$rest = '';
+		$path = $abs;
+		while ( '' !== $path ) {
+			$real = @realpath( $path );
+			if ( false !== $real ) {
+				return $real . $rest;
+			}
+			$cut  = (int) strrpos( $path, '/' ); // not basename(), which drops bytes in some locales
+			$rest = substr( $path, $cut ) . $rest;
+			$path = substr( $path, 0, $cut );
+		}
+		return $abs;
+	}
+
+	/**
 	 * Whether a directory holds something untouchable below it (so it may
-	 * not be replaced or removed whole).
+	 * not be replaced or removed whole). What a link points to is not below
+	 * it: it stays when the link goes.
 	 */
 	public function holds_untouchable( string $rel ): bool {
 		$abs = $this->abs( $rel );
-		foreach ( $this->protected as $p ) {
+		foreach ( is_link( $abs ) ? array() : array_merge( $this->protected, $this->spared ) as $p ) {
 			if ( StateDir::inside( $p, $abs ) ) {
 				return true;
 			}
 		}
-		foreach ( array_merge( $this->roots->excludes(), $this->excludes ) as $e ) {
+		foreach ( $this->excludes() as $e ) {
 			if ( $e === $rel || 0 === strpos( $e, $rel . '/' ) ) {
 				return true;
 			}
@@ -182,8 +326,8 @@ final class LocalFs {
 	}
 
 	/**
-	 * Make every parent of $rel a real directory: a symlink or file in the
-	 * way is replaced (never followed), an existing one opened (open). The
+	 * Make every parent of $rel a real directory: a file in the way is
+	 * replaced, a symlink never followed (dir), an existing one opened (open). The
 	 * area root and the extra roots (followed by design, Roots) are not
 	 * checked.
 	 *
@@ -207,6 +351,9 @@ final class LocalFs {
 	 * the owner (rwx) whatever its recorded mode, so that its children can
 	 * be written; the recorded mode is set after them (FileSwapPhase's last
 	 * step; GitLab #782). An existing one is opened (open, GitLab #814).
+	 * A symlink stays: an empty directory in its place would hide all that
+	 * is behind it (GitLab #1273). Those the plan found are made elsewhere
+	 * (build_at).
 	 *
 	 * @throws RuntimeException When it cannot be made a directory.
 	 */
@@ -218,8 +365,14 @@ final class LocalFs {
 			$this->open( $rel );
 			return;
 		}
+		if ( $this->roots->is_extra( $rel ) && is_dir( $abs ) ) {
+			return; // a content directory that is a link, followed by design
+		}
 		if ( $this->untouchable( $rel ) ) {
 			throw new RuntimeException( 'restore: ' . Paths::display_path( $rel ) . ' is protected' );
+		}
+		if ( Wire::TYPE_SYMLINK === $t ) {
+			throw self::became_link( $rel );
 		}
 		if ( '' !== $t && ! @unlink( $abs ) ) {
 			throw new RuntimeException( 'restore: cannot replace ' . Paths::display_path( $rel ) . ' with a directory' );
@@ -272,21 +425,28 @@ final class LocalFs {
 	}
 
 	/**
-	 * Place a symlink at $rel (target verbatim).
+	 * Place a symlink at $rel (target verbatim); a directory in its place
+	 * goes once the link is made.
 	 *
 	 * @throws RuntimeException When the link cannot be placed.
 	 */
 	public function link( string $rel, string $target ): void {
 		$this->parents( $rel );
-		$this->clear( $rel );
 		$abs = $this->abs( $rel );
-		if ( Wire::TYPE_SYMLINK === self::type_of( self::lstat( $abs ) ) && @readlink( $abs ) === $target ) {
+		if ( Wire::TYPE_SYMLINK === self::type_of( self::lstat( $abs ) ) && Host::link_target( $abs ) === $target ) {
 			return;
 		}
 		$tmp = dirname( $abs ) . '/.kamra-restore-' . bin2hex( random_bytes( 6 ) );
-		if ( ! @symlink( $target, $tmp ) || ! @rename( $tmp, $abs ) ) {
-			@unlink( $tmp );
-			throw new RuntimeException( 'restore: cannot create the link ' . Paths::display_path( $rel ) );
+		try {
+			$made = Host::link( $target, $tmp );
+			if ( $made ) {
+				$this->clear( $rel );
+			}
+			if ( ! $made || ! @rename( $tmp, $abs ) ) {
+				throw new RuntimeException( 'restore: cannot create the link ' . Paths::display_path( $rel ) );
+			}
+		} finally {
+			@unlink( $tmp ); // gone when it is in its place
 		}
 	}
 
@@ -315,7 +475,7 @@ final class LocalFs {
 	 * deletion) or by parents().
 	 */
 	public function remove_tree( string $rel ): bool {
-		if ( $this->untouchable( $rel ) ) {
+		if ( $this->untouchable( $rel ) || $this->spared( $rel ) ) {
 			return false;
 		}
 		$abs = $this->abs( $rel );
@@ -353,7 +513,7 @@ final class LocalFs {
 	public function same_content( string $rel, int $size, string $sha ): bool {
 		$abs = $this->abs( $rel );
 		$st  = self::lstat( $abs );
-		return Wire::TYPE_FILE === self::type_of( $st ) && $st['size'] === $size && hash_file( 'sha256', $abs ) === $sha;
+		return Wire::TYPE_FILE === self::type_of( $st ) && $st['size'] === $size && @hash_file( 'sha256', $abs ) === $sha;
 	}
 
 	/**

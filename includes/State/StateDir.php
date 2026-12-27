@@ -212,6 +212,37 @@ final class StateDir {
 	}
 
 	/**
+	 * Whether this process runs as another user than the owner of $dir (root
+	 * on the command line, say): what it would write there, the site's PHP
+	 * could not read. False when either cannot be told.
+	 */
+	public static function foreign( string $dir ): bool {
+		if ( '/' !== DIRECTORY_SEPARATOR || '' === $dir || ! is_dir( $dir ) ) {
+			return false;
+		}
+		$owner = @fileowner( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- open_basedir
+		$me    = self::euid();
+		return false !== $owner && null !== $me && $owner !== $me;
+	}
+
+	/**
+	 * The process's effective user id: posix_geteuid(), or the owner of a
+	 * file it creates.
+	 */
+	private static function euid(): ?int {
+		if ( function_exists( 'posix_geteuid' ) ) {
+			return posix_geteuid();
+		}
+		$probe = tempnam( sys_get_temp_dir(), 'kamra-backup-' );
+		if ( false === $probe ) {
+			return null;
+		}
+		$uid = @fileowner( $probe ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- open_basedir
+		@unlink( $probe ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions
+		return false === $uid ? null : $uid;
+	}
+
+	/**
 	 * Whether $path lies inside $root (both absolute; symlinks resolved when
 	 * possible). An unknown root contains nothing.
 	 */

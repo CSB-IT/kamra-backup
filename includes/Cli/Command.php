@@ -21,8 +21,11 @@ namespace KamraBackup\Cli;
 use WP_CLI;
 use KamraBackup\Admin\Status;
 use KamraBackup\Job\Job;
+use KamraBackup\Job\PollLoop;
 use KamraBackup\Plugin;
+use KamraBackup\Restore\Subsites;
 use KamraBackup\State\StateDir;
+use KamraBackup\State\UnreachableSite;
 use KamraBackup\Wire;
 use KamraBackup\Wire\Ids;
 
@@ -60,22 +63,31 @@ final class Command {
 	 * [--connect-key=<key>]
 	 * : The one-time connect key from the wpKamra dashboard or your provider's client area.
 	 *
+	 * [--without-address-check]
+	 * : For a site that the service cannot reach: connect it although the
+	 * service cannot check its address. The site then asks the service for
+	 * work every few minutes; see `wp help kamra-backup work`.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     $ wp kamra-backup pair https://backup.example.com < connect-key.txt
 	 *     Success: The site is connected to wpKamra.
 	 *
-	 * @param string[]             $args       positional arguments
-	 * @param array<string,string> $assoc_args options
+	 * @param string[]                  $args       positional arguments
+	 * @param array<string,string|bool> $assoc_args options
 	 */
 	public function pair( $args, $assoc_args ): void {
 		$this->usable();
 		if ( $this->plugin->pairing()->is_paired() ) {
 			WP_CLI::error( __( 'This site is already connected to wpKamra. Disconnect it in Kamra Backup → Settings first.', 'kamra-backup' ) );
 		}
-		$key = isset( $assoc_args['connect-key'] ) ? (string) $assoc_args['connect-key'] : $this->secret( __( 'Connect key:', 'kamra-backup' ) );
+		$key       = isset( $assoc_args['connect-key'] ) ? (string) $assoc_args['connect-key'] : $this->secret( __( 'Connect key:', 'kamra-backup' ) );
+		$unchecked = ! empty( $assoc_args['without-address-check'] );
 		try {
-			$this->plugin->pair( esc_url_raw( (string) $args[0], array( 'https', 'http' ) ), $key );
+			$this->plugin->pair( esc_url_raw( (string) $args[0], array( 'https', 'http' ) ), $key, $unchecked );
+		} catch ( UnreachableSite $e ) {
+			/* translators: %s: a command line option, "--without-address-check" */
+			WP_CLI::error( rtrim( $e->getMessage(), '.' ) . '. ' . sprintf( __( 'The site can ask the service for work instead: run the command again with %s.', 'kamra-backup' ), '--without-address-check' ) );
 		} catch ( \RuntimeException $e ) {
 			WP_CLI::error( $e->getMessage() );
 		}
@@ -105,6 +117,68 @@ final class Command {
 			WP_CLI::success( __( 'The backup is queued. The wpKamra service first fetches the large files from this site’s server; then the backup starts and appears in the list of runs.', 'kamra-backup' ) );
 		} else {
 			WP_CLI::success( __( 'The backup is queued. Once it starts, it appears in the list of runs.', 'kamra-backup' ) );
+		}
+	}
+
+	/**
+	 * Asks the wpKamra service for the next steps of this site's backup and runs them.
+	 *
+	 * Only a site that the service cannot reach needs it: such a site asks
+	 * for its steps by itself, through WP-Cron. Where that does not work
+	 * (few visits, or a site that cannot send requests to itself), run this
+	 * command from a system cron job, every five minutes for example. The
+	 * steps of a restore run in the site's own PHP, not in this process.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--wait]
+	 * : Stay until the backup has ended, also while it waits for the service.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     $ wp kamra-backup work
+	 *     Steps done: 14
+	 *     Success: There is nothing more to do now.
+	 *
+	 * @param string[]                 $args       positional arguments
+	 * @param array<string,string|bool> $assoc_args options
+	 */
+	public function work( $args, $assoc_args ): void {
+		$this->paired();
+		if ( $this->plugin->asking()->off() ) {
+			WP_CLI::error( __( 'This site is set never to ask the service for work (Kamra Backup → Settings).', 'kamra-backup' ) );
+		}
+		try {
+			$r = $this->plugin->asking()->work( ! empty( $assoc_args['wait'] ) );
+		} catch ( \RuntimeException $e ) {
+			WP_CLI::error( sprintf( /* translators: %s: technical reason */ __( 'The PHP of the command line cannot open the plugin’s backup state: %s. It needs the PHP extensions that the site’s own PHP has.', 'kamra-backup' ), $e->getMessage() ) );
+		}
+		if ( $r['steps'] > 0 ) {
+			WP_CLI::log( sprintf( /* translators: %d: number of steps */ __( 'Steps done: %d', 'kamra-backup' ), $r['steps'] ) );
+		}
+		switch ( $r['outcome'] ) {
+			case PollLoop::FAILED:
+				WP_CLI::error( __( 'The wpKamra service could not be asked for work:', 'kamra-backup' ) . ' ' . $r['error'] );
+				break;
+			case PollLoop::LOCKED:
+				WP_CLI::success( __( 'Another process of this site is already working.', 'kamra-backup' ) );
+				break;
+			case PollLoop::PUSH:
+				if ( $r['looks'] ) {
+					WP_CLI::success( __( 'The wpKamra service starts this site’s backups itself and checks whether it can reach the site. Run the command again in a minute to learn whether the site has to ask for work.', 'kamra-backup' ) );
+				} else {
+					WP_CLI::success( __( 'At the moment the wpKamra service starts this site’s backups itself, so the site does not have to ask for work.', 'kamra-backup' ) );
+				}
+				break;
+			case PollLoop::IDLE:
+				WP_CLI::success( __( 'There is nothing more to do now.', 'kamra-backup' ) );
+				break;
+			default:
+				if ( $r['goes_on'] ) {
+					WP_CLI::success( __( 'The next steps run in the site’s own PHP.', 'kamra-backup' ) );
+				} else {
+					WP_CLI::success( __( 'The job is not finished, but has no step for this process now. Run the command again later.', 'kamra-backup' ) );
+				}
 		}
 	}
 
@@ -207,6 +281,9 @@ final class Command {
 	 * [--paths=<paths>]
 	 * : With --scope=selected: comma-separated folders and files relative to the WordPress folder, e.g. wp-content/uploads. A name that contains a comma cannot be given: select the folder that holds it.
 	 *
+	 * [--subsite=<site>]
+	 * : Restore one site of a multisite network, given by its number or address (wp site list shows both): its database tables and its uploads folder. The command says what this leaves out. Not with --scope, --tables or --paths.
+	 *
 	 * [--allow-core-change]
 	 * : Replace WordPress itself with the snapshot's version where the restore includes core files.
 	 *
@@ -218,6 +295,8 @@ final class Command {
 	 *     $ wp kamra-backup restore 0f8e2b51-7c1d-4a3e-9b6f-2d4c8a1e5f70 --scope=selected --tables=wp_posts,wp_postmeta --yes
 	 *     Success: The restore is queued.
 	 *
+	 *     $ wp kamra-backup restore 0f8e2b51-7c1d-4a3e-9b6f-2d4c8a1e5f70 --subsite=example.com/shop
+	 *
 	 * @param string[]             $args       positional arguments
 	 * @param array<string,string> $assoc_args options
 	 */
@@ -226,6 +305,10 @@ final class Command {
 		$kind     = isset( $assoc_args['scope'] ) ? (string) $assoc_args['scope'] : Wire::SCOPE_ALL;
 		if ( ! Ids::is_run_id( $snapshot ) ) {
 			WP_CLI::error( __( 'Use a snapshot ID that wp kamra-backup snapshots lists.', 'kamra-backup' ) );
+		}
+		$subsite = $assoc_args['subsite'] ?? null;
+		if ( null !== $subsite && ( Wire::SCOPE_ALL !== $kind || isset( $assoc_args['tables'] ) || isset( $assoc_args['paths'] ) ) ) { // WP-CLI fills in --scope=all
+			WP_CLI::error( __( '--subsite chooses what to restore by itself: leave out --scope, --tables and --paths.', 'kamra-backup' ) );
 		}
 		$scope = array( 'kind' => $kind );
 		foreach ( array( 'tables', 'paths' ) as $opt ) {
@@ -249,6 +332,9 @@ final class Command {
 		}
 		if ( null !== $status && ! $status->finished() ) {
 			WP_CLI::error( __( 'A restore of this site is still running or waits for a decision in Kamra Backup → Restore. Start another one when it has finished.', 'kamra-backup' ) );
+		}
+		if ( null !== $subsite ) {
+			$scope = $this->subsite( (string) $subsite, $snapshot );
 		}
 		WP_CLI::confirm( __( 'The restore overwrites this site.', 'kamra-backup' ) . ' ' . __( 'Files and database tables in the chosen scope are replaced with the snapshot’s content, and files added since then are deleted. wp-config.php, excluded folders and the Kamra Backup plugin with its connection are kept. Logged-in users may have to log in again.', 'kamra-backup' ), $assoc_args );
 		try {
@@ -310,6 +396,9 @@ final class Command {
 			'current_kind'    => '',
 			'current_state'   => '',
 			'current_phase'   => '',
+			'started_by'      => '',
+			'last_asked'      => '',
+			'copy'            => '',
 		);
 		if ( StateDir::OK === $state ) {
 			try {
@@ -325,6 +414,14 @@ final class Command {
 				$fields['connected'] = 'yes';
 				$fields['service']   = $p->server_url();
 				$fields['site_id']   = $p->site_id();
+				$asking              = $this->plugin->asking()->state();
+				if ( null !== $asking ) {
+					// who starts the backups: the service, or the site, which asks (GitLab #122)
+					$asked                = $asking->read();
+					$fields['started_by'] = ! $asking->polls() ? 'service' : ( $this->plugin->asking()->off() ? 'nobody' : 'site' );
+					$fields['last_asked'] = $asked['asked_at'] > 0 ? gmdate( 'Y-m-d\TH:i:s\Z', $asked['asked_at'] ) : '';
+					$fields['copy']       = $asked['copy'];
+				}
 			}
 			$o = Status::overview( $this->plugin );
 			if ( '' !== $o['error'] ) {
@@ -353,6 +450,26 @@ final class Command {
 			return;
 		}
 		\WP_CLI\Utils\format_items( $format, array( $fields ), array_keys( $fields ) );
+	}
+
+	/**
+	 * The scope of one site of the network (GitLab #126), after saying what
+	 * it covers and what it does not.
+	 *
+	 * @return array{kind:string,tables:string[],paths:string[]}
+	 */
+	private function subsite( string $which, string $snapshot ): array {
+		try {
+			$one = $this->plugin->choose_subsite( $which, $snapshot );
+		} catch ( \RuntimeException $e ) {
+			WP_CLI::error( __( 'The restore could not be requested:', 'kamra-backup' ) . ' ' . $e->getMessage() );
+		}
+		/* translators: 1: address of a site, 2: its tables, such as wp_2_*, 3: its folders */
+		WP_CLI::log( sprintf( __( 'Only the site %1$s of the network is restored: its database tables (%2$s) and its uploads (%3$s).', 'kamra-backup' ), $one['address'], $one['tables'], implode( ', ', $one['scope']['paths'] ) ) );
+		foreach ( Subsites::limits() as $line ) {
+			WP_CLI::log( '- ' . $line );
+		}
+		return $one['scope'];
 	}
 
 	/**
@@ -408,32 +525,9 @@ final class Command {
 	 * the files it would create there would be unreadable to the site.
 	 */
 	private function owner(): void {
-		$dir = $this->plugin->state_dir();
-		if ( '/' !== DIRECTORY_SEPARATOR || '' === $dir || ! is_dir( $dir ) ) {
-			return;
-		}
-		$owner = @fileowner( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- open_basedir
-		$me    = self::euid();
-		if ( false !== $owner && null !== $me && $owner !== $me ) {
+		if ( StateDir::foreign( $this->plugin->state_dir() ) ) {
 			WP_CLI::error( __( 'Run this command as the user that owns the Kamra Backup state directory (the user the site’s PHP runs as), for example with sudo -u: files it would create there could not be read by the site.', 'kamra-backup' ) );
 		}
-	}
-
-	/**
-	 * The process's effective user id: posix_geteuid(), or the owner of a
-	 * file it creates.
-	 */
-	private static function euid(): ?int {
-		if ( function_exists( 'posix_geteuid' ) ) {
-			return posix_geteuid();
-		}
-		$probe = tempnam( sys_get_temp_dir(), 'kamra-backup-' );
-		if ( false === $probe ) {
-			return null;
-		}
-		$uid = @fileowner( $probe ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- open_basedir
-		wp_delete_file( $probe );
-		return false === $uid ? null : $uid;
 	}
 
 	/**

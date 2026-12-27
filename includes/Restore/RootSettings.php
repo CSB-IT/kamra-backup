@@ -39,6 +39,9 @@ final class RootSettings {
 	/** Why ini_off and htaccess_off turn a line off by default: the file it loads is missing. */
 	const MISSING = 'this file does not exist on this server';
 
+	/** The most links that are followed on the way to a file (Linux: 40). */
+	const LINKS_MAX = 40;
+
 	/** Whether $rel is a root PHP settings file (INI_FILES, the host's user_ini.filename). */
 	public static function is_ini( string $rel ): bool {
 		if ( false !== strpos( $rel, '/' ) ) {
@@ -79,6 +82,86 @@ final class RootSettings {
 				array( self::class, 'missing' )
 			)
 		);
+	}
+
+	/**
+	 * The paths below the directories $roots (key => absolute path) by
+	 * which the absolute path $f is reached: as it is named, also through
+	 * another spelling of a root (a link that leads to it); with its
+	 * directory resolved; at every link on the way (links()); and with
+	 * all of them resolved. Without the file at any of them $f cannot be
+	 * loaded: a link goes, or what it points to (GitLab #1290). Without
+	 * empty, "." and ".." parts (#1292).
+	 *
+	 * @param array<int|string,string> $roots
+	 * @return array<int,array{0:string,1:string}> each: the root's key and the path below it
+	 */
+	public static function below( string $f, array $roots ): array {
+		if ( strlen( $f ) > PHP_MAXPATHLEN ) {
+			return array(); // PHP cannot load it, whatever a restore does
+		}
+		// phpcs:disable WordPress.PHP.NoSilencedErrors.Discouraged -- open_basedir: what is outside it is not resolved
+		$dir   = @realpath( dirname( $f ) );
+		$real  = @realpath( $f );
+		$names = self::links( $f );
+		array_unshift( $names, $f, false === $dir ? '' : $dir . substr( $f, (int) strrpos( $f, '/' ) ) ); // not basename(), which drops bytes in some locales
+		$names[] = false === $real ? '' : $real;
+		$out     = array();
+		foreach ( array_unique( array_filter( $names ) ) as $name ) {
+			foreach ( $roots as $key => $root ) {
+				$root = rtrim( $root, '/' );
+				$rest = 0 === strpos( $name, $root . '/' ) ? substr( $name, strlen( $root ) ) : null;
+				$is   = null === $rest ? @realpath( $root ) : false;
+				for ( $at = strpos( $name, '/', 1 ); false !== $is && false !== $at; $at = strpos( $name, '/', $at + 1 ) ) {
+					if ( @realpath( substr( $name, 0, $at ) ) === $is ) {
+						$rest = substr( $name, $at );
+						break;
+					}
+				}
+				$parts = array_diff( explode( '/', (string) $rest ), array( '', '.' ) );
+				if ( $parts && ! in_array( '..', $parts, true ) ) {
+					$rel                 = implode( '/', $parts );
+					$out[ "$key\0$rel" ] = array( (string) $key, $rel );
+				}
+			}
+		}
+		// phpcs:enable
+		return array_values( $out );
+	}
+
+	/**
+	 * The paths that the links on the way to the absolute path $f make of
+	 * it, each up to its next link resolved (without what follows from a
+	 * ".." on); none where the host switches readlink off.
+	 *
+	 * @return string[]
+	 */
+	private static function links( string $f ): array {
+		$out  = array();
+		$at   = ''; // the part that is resolved
+		$todo = explode( '/', $f );
+		$left = function_exists( 'readlink' ) ? self::LINKS_MAX : 0;
+		while ( $todo && $left > 0 ) {
+			$part = array_shift( $todo );
+			if ( '' === $part || '.' === $part ) {
+				continue;
+			}
+			if ( '..' === $part ) {
+				$at = substr( $at, 0, (int) strrpos( $at, '/' ) );
+				continue;
+			}
+			$to = @is_link( $at . '/' . $part ) ? @readlink( $at . '/' . $part ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- open_basedir
+			if ( false === $to || '' === $to ) {
+				$at .= '/' . $part;
+				continue;
+			}
+			--$left;
+			$up    = array_search( '..', $todo, true );
+			$out[] = implode( '/', array_merge( array( $at, $part ), false === $up ? $todo : array_slice( $todo, 0, $up ) ) );
+			$at    = '/' === $to[0] ? '' : $at;
+			$todo  = array_merge( explode( '/', $to ), $todo );
+		}
+		return $out;
 	}
 
 	/** Whether the file $f does not exist on this host (open_basedir: a path outside it does not exist for this site either). */
@@ -159,6 +242,46 @@ final class RootSettings {
 			}
 		}
 		$off = array_values( array_unique( $off ) );
+		return $out;
+	}
+
+	/**
+	 * The settings file ($ht: an .htaccess, else an ini file) with every
+	 * line turned on again that ini_off() or htaccess_off() turned off with
+	 * the same $by and $why, that loads one of $files and whose file is
+	 * there (GitLab #1293).
+	 *
+	 * @param string[] $files the files that the call returned ($off)
+	 * @param string[] $on    the files of the lines turned on (out)
+	 */
+	public static function back_on( string $body, bool $ht, array $files, array &$on, string $by, string $why ): string {
+		$mark  = '/^[ \t]*' . ( $ht ? '#' : ';' ) . ' ' . preg_quote( $by . ': turned off, ' . $why, '/' ) . '$/';
+		$lines = self::htaccess_lines( $body );
+		if ( ! $ht ) { // an ini line does not go on in the next one
+			$lines = array();
+			foreach ( (array) preg_split( '/(?<=\n)/', $body, -1, PREG_SPLIT_NO_EMPTY ) as $line ) {
+				$lines[] = array(
+					'parts' => array( $line ),
+					'text'  => rtrim( $line, "\r\n" ),
+				);
+			}
+		}
+		$sign = $ht ? '/^([ \t]*)# /' : '/^([ \t]*); /';
+		$out  = '';
+		for ( $i = 0, $n = count( $lines ); $i < $n; $i++ ) {
+			$own = implode( '', $lines[ $i ]['parts'] );
+			if ( $i + 1 < $n && 1 === preg_match( $mark, $lines[ $i ]['text'] ) && 1 === preg_match( $sign, $lines[ $i + 1 ]['text'] ) ) {
+				$was = implode( '', (array) preg_replace( $sign, '$1', $lines[ $i + 1 ]['parts'] ) );
+				$f   = $ht ? self::htaccess_loads( $was ) : self::ini_loads( $was );
+				if ( 1 === count( $f ) && in_array( $f[0], $files, true ) && ! self::missing( $f[0] ) ) {
+					$on[] = $f[0];
+					$own  = $was;
+					++$i;
+				}
+			}
+			$out .= $own;
+		}
+		$on = array_values( array_unique( $on ) );
 		return $out;
 	}
 

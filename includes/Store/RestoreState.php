@@ -7,7 +7,9 @@
  * Item actions: fetch (download, then place), meta (same content: mtime
  * and mode only), same (nothing), dir (a directory: create, metadata at the
  * end), link (a symlink), delete (a local entry the snapshot lacks), keep
- * (in the listing, but never written: wp-config.php, excludes).
+ * (in the listing, but never written: wp-config.php, excludes). What the
+ * snapshot's backup could not take up is noted beside them (add_failed).
+ * A dir item's target is that of the link the site has there (linked_dirs).
  *
  * @package KamraBackup
  */
@@ -15,6 +17,7 @@
 namespace KamraBackup\Store;
 
 use KamraBackup\Job\Failure;
+use KamraBackup\Wire;
 
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are never output raw; admin screens escape them.
 
@@ -35,6 +38,8 @@ final class RestoreState {
 
 	/** @var \PDO */
 	private $pdo;
+	/** @var bool|null whether anything is noted as failed (add_failed); null: not looked up yet */
+	private $any_failed;
 
 	/**
 	 * @throws Failure When the store is a file store: restores need pdo_sqlite (GitLab #120).
@@ -47,6 +52,7 @@ final class RestoreState {
 	}
 
 	public function reset(): void {
+		$this->any_failed = null;
 		$this->pdo->exec( 'DELETE FROM restore_items; DELETE FROM restore_units; DELETE FROM restore_walk; DELETE FROM restore_tables;' );
 	}
 
@@ -93,6 +99,58 @@ final class RestoreState {
 	}
 
 	/**
+	 * Note that the snapshot's backup could not take up $path of the files
+	 * area (GitLab #1264). The rows' own area, Wire::LIST_FAILED, keeps them
+	 * out of everything that is restored or deleted.
+	 */
+	public function add_failed( string $path ): void {
+		$st = $this->pdo->prepare( "INSERT OR IGNORE INTO restore_items (area, path, type, size, mtime, mode, target, action) VALUES (?, ?, '', 0, 0, 0, '', 'keep')" );
+		$st->bindValue( 1, Wire::LIST_FAILED );
+		$st->bindValue( 2, $path, \PDO::PARAM_LOB );
+		$st->execute();
+		$this->any_failed = null;
+	}
+
+	/**
+	 * Whether the snapshot's backup could not take up $path.
+	 */
+	public function is_failed( string $path ): bool {
+		if ( null === $this->any_failed ) {
+			$this->any_failed = false !== $this->pdo->query( "SELECT 1 FROM restore_items WHERE area = '" . Wire::LIST_FAILED . "' LIMIT 1" )->fetchColumn();
+		}
+		return $this->any_failed && $this->has( Wire::LIST_FAILED, $path );
+	}
+
+	/**
+	 * Whether the snapshot's backup could not take up $path or a directory
+	 * above it: the snapshot does not tell what the site had below $path.
+	 */
+	public function under_failed( string $path ): bool {
+		while ( ! $this->is_failed( $path ) ) {
+			$at = strrpos( $path, '/' );
+			if ( false === $at ) {
+				return false;
+			}
+			$path = substr( $path, 0, $at );
+		}
+		return true;
+	}
+
+	/**
+	 * What the snapshot's backup could not take up below $prefix (a directory
+	 * path with a trailing slash).
+	 *
+	 * @return string[]
+	 */
+	public function failed_below( string $prefix ): array {
+		$st = $this->pdo->prepare( "SELECT path FROM restore_items WHERE area = '" . Wire::LIST_FAILED . "' AND substr(path, 1, ?) = ?" );
+		$st->bindValue( 1, strlen( $prefix ), \PDO::PARAM_INT );
+		$st->bindValue( 2, $prefix, \PDO::PARAM_LOB );
+		$st->execute();
+		return array_map( 'strval', $st->fetchAll( \PDO::FETCH_COLUMN ) );
+	}
+
+	/**
 	 * Items to download, in id order (the files first: they were listed
 	 * first); the item $first, when still to download, before all others.
 	 *
@@ -111,6 +169,18 @@ final class RestoreState {
 	 */
 	public function fetch_bytes(): int {
 		return (int) $this->pdo->query( "SELECT COALESCE(SUM(size - got), 0) FROM restore_items WHERE action = 'fetch' AND fetched = 0" )->fetchColumn();
+	}
+
+	/**
+	 * Bytes of the files to download below $prefix (a directory path with a
+	 * trailing slash).
+	 */
+	public function bytes_below( string $prefix ): int {
+		$st = $this->pdo->prepare( "SELECT COALESCE(SUM(size), 0) FROM restore_items WHERE area = 'files' AND action = 'fetch' AND substr(path, 1, ?) = ?" );
+		$st->bindValue( 1, strlen( $prefix ), \PDO::PARAM_INT );
+		$st->bindValue( 2, $prefix, \PDO::PARAM_LOB );
+		$st->execute();
+		return (int) $st->fetchColumn();
 	}
 
 	public function set_got( int $id, int $got ): void {
@@ -148,6 +218,31 @@ final class RestoreState {
 		$st      = $this->pdo->prepare( $sql );
 		$st->execute( array( $limit ) );
 		return array_map( array( self::class, 'row' ), $st->fetchAll( \PDO::FETCH_ASSOC ) );
+	}
+
+	/**
+	 * The snapshot's directories that are a link on the site (Restore\
+	 * LinkedDirs): the plan notes the link's target in their items, which
+	 * have none otherwise.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function linked_dirs(): array {
+		return $this->rows( "SELECT * FROM restore_items WHERE area = 'files' AND type = 'd' AND length(target) > 0 ORDER BY path" );
+	}
+
+	/**
+	 * The snapshot's links that the site does not have.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function links_to_make(): array {
+		return $this->rows( "SELECT * FROM restore_items WHERE area = 'files' AND action = 'link' ORDER BY path" );
+	}
+
+	/** @return array<int,array<string,mixed>> */
+	private function rows( string $sql ): array {
+		return array_map( array( self::class, 'row' ), $this->pdo->query( $sql )->fetchAll( \PDO::FETCH_ASSOC ) );
 	}
 
 	/**
@@ -313,10 +408,11 @@ final class RestoreState {
 	}
 
 	/**
-	 * The id of the unit (add_unit) of $path, or null.
+	 * The id of the unit (add_unit) of $path that is still to be switched
+	 * as a whole, or null.
 	 */
 	public function unit_id( string $path ): ?int {
-		$st = $this->pdo->prepare( 'SELECT id FROM restore_units WHERE path = ?' );
+		$st = $this->pdo->prepare( "SELECT id FROM restore_units WHERE path = ? AND state != 'done'" );
 		$st->bindValue( 1, $path, \PDO::PARAM_LOB );
 		$st->execute();
 		$id = $st->fetchColumn();
@@ -324,11 +420,13 @@ final class RestoreState {
 	}
 
 	/**
+	 * Those still to be switched, or $all.
+	 *
 	 * @return array<int,array{id:int,path:string,state:string}>
 	 */
-	public function units(): array {
+	public function units( bool $all = false ): array {
 		$out = array();
-		foreach ( $this->pdo->query( "SELECT id, path, state FROM restore_units WHERE state != 'done' ORDER BY id" ) as $r ) {
+		foreach ( $this->pdo->query( 'SELECT id, path, state FROM restore_units' . ( $all ? '' : " WHERE state != 'done'" ) . ' ORDER BY id' ) as $r ) {
 			$out[] = array(
 				'id'    => (int) $r['id'],
 				'path'  => (string) $r['path'],
@@ -369,11 +467,24 @@ final class RestoreState {
 	}
 
 	/**
-	 * Whether a unit holds anything to change.
+	 * Whether a unit holds anything to change (a directory that is a link on
+	 * the site is, linked_dirs).
 	 */
 	public function unit_changes( int $id ): bool {
-		$st = $this->pdo->prepare( "SELECT 1 FROM restore_items WHERE unit = ? AND action IN ('fetch', 'link', 'delete', 'meta') LIMIT 1" );
+		$st = $this->pdo->prepare( "SELECT 1 FROM restore_items WHERE unit = ? AND (action IN ('fetch', 'link', 'delete', 'meta') OR (type = 'd' AND length(target) > 0)) LIMIT 1" );
 		$st->execute( array( $id ) );
+		return false !== $st->fetchColumn();
+	}
+
+	/**
+	 * Whether a unit holds a link that only a file by file switch leaves as
+	 * it is: one the plan left out (the new directory would lack what stands
+	 * in its place) or, with $any, every link (they cannot be made again in
+	 * the new directory; GitLab #1239).
+	 */
+	public function unit_keeps_links( int $id, bool $any ): bool {
+		$st = $this->pdo->prepare( "SELECT 1 FROM restore_items WHERE unit = ? AND type = ? AND action != 'delete'" . ( $any ? '' : " AND action = 'keep'" ) . ' LIMIT 1' );
+		$st->execute( array( $id, Wire::TYPE_SYMLINK ) );
 		return false !== $st->fetchColumn();
 	}
 

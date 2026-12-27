@@ -27,12 +27,14 @@ final class ImportError extends RuntimeException {
 	const INCOMPLETE = 3;
 	/** Two tables of the set would get one name (GitLab #850; the plans leave one out first). */
 	const NAME_TWICE = 4;
+	/** A value larger than the database server takes (LargeInsert). */
+	const TOO_LARGE = 5;
 
 	public function __construct( int $kind, string $message ) {
 		parent::__construct( $message, $kind );
 	}
 
-	/** STATEMENT, PRIMARY_TWICE, INCOMPLETE or NAME_TWICE. */
+	/** STATEMENT, PRIMARY_TWICE, INCOMPLETE, NAME_TWICE or TOO_LARGE. */
 	public function kind(): int {
 		return (int) $this->getCode();
 	}

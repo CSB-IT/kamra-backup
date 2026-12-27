@@ -9,7 +9,10 @@
  * checkpoint: it is swapped when backup tables are there and no temp table
  * is left (the RENAME is one all-or-nothing batch that moves every temp
  * table), so a restore reset after its RENAME but before the checkpoint
- * that would have noted it still has its backup tables dropped later.
+ * that would have noted it still has its backup tables dropped later. A
+ * very large set is switched in batches (SwapBatches, GitLab #1233); while
+ * its list is open and a part of it is live, its temp tables are the only
+ * copy of what the site is to run on, and nothing here drops them.
  *
  * The plugin registers the token in the key-value store before the set's
  * first table is created (register) and forgets it once the set is gone,
@@ -54,6 +57,26 @@ final class TableSet {
 	}
 
 	/**
+	 * The set's temp tables that hold an imported table each, without the
+	 * search-replace's helpers (kbr<tok>__sr<n>).
+	 *
+	 * @return string[]
+	 */
+	public function imported(): array {
+		return preg_grep( '/^kbr[0-9a-f]{6}_[0-9]+$/D', $this->temps() );
+	}
+
+	/**
+	 * Whether the progress table is there (one of that name with other
+	 * columns is not the set's).
+	 */
+	public function has_progress(): bool {
+		return null !== $this->db->scalar(
+			"SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'v' AND TABLE_NAME = " . $this->db->quote( Names::progress( $this->tok ) )
+		);
+	}
+
+	/**
 	 * The set's backup tables (kbo<tok>_<n>).
 	 *
 	 * @return string[]
@@ -70,12 +93,25 @@ final class TableSet {
 		return ! $this->temps() && (bool) $this->backups();
 	}
 
+	/**
+	 * Whether a switch in batches is under way: a part of the set is live,
+	 * the rest is not; or it is being taken back.
+	 */
+	public function half(): bool {
+		$batches = SwapBatches::of( $this->db, $this->tok, new TableSwapper( $this->db ) );
+		return null !== $batches && $batches->begun() && ( null !== $batches->went_back() || (bool) $this->imported() );
+	}
+
 	public function drop_temps(): void {
 		$this->drop( $this->temps() );
 	}
 
-	public function drop_backups(): void {
-		$this->drop( $this->backups() );
+	/**
+	 * @param (callable():bool)|null $go_on asked after each table whether there is time for another one; null: all of them
+	 * @return bool whether none is left
+	 */
+	public function drop_backups( ?callable $go_on = null ): bool {
+		return $this->drop( $this->backups(), $go_on );
 	}
 
 	public function drop_progress(): void {
@@ -83,12 +119,18 @@ final class TableSet {
 	}
 
 	/**
-	 * @param string[] $tables
+	 * @param string[]               $tables
+	 * @param (callable():bool)|null $go_on
 	 */
-	private function drop( array $tables ): void {
+	private function drop( array $tables, ?callable $go_on = null ): bool {
+		$left = count( $tables );
 		foreach ( $tables as $t ) {
 			$this->db->query( 'DROP TABLE IF EXISTS ' . Connection::ident( $t ) );
+			if ( --$left > 0 && null !== $go_on && ! $go_on() ) {
+				return false;
+			}
 		}
+		return true;
 	}
 
 	/**
@@ -157,18 +199,20 @@ final class TableSet {
 	 * Drop the sets earlier restores left unswapped (a failed or canceled
 	 * restore): their temp and progress tables. A swapped set (the
 	 * previous live tables, kept because a later step failed) stays until
-	 * a restore swaps successfully (drop_swapped). Returns the sets dropped.
+	 * a restore swaps successfully (drop_swapped); so do the backup tables
+	 * of a set that left a table out (SwapBatches::problems), with the
+	 * progress table that knows their names. Returns the sets dropped.
 	 */
 	public static function drop_stale( Connection $db, Kv $kv ): int {
 		$n = 0;
 		foreach ( self::tokens( $kv ) as $tok ) {
 			$set = new self( $db, $tok );
-			if ( $set->swapped() ) {
+			if ( $set->swapped() || $set->half() ) {
 				continue;
 			}
 			$set->drop_temps();
-			$set->drop_progress();
 			if ( ! $set->backups() ) {
+				$set->drop_progress();
 				self::forget( $kv, $tok );
 			}
 			++$n;
@@ -178,28 +222,36 @@ final class TableSet {
 
 	/**
 	 * After a successful swap: drop the other sets' backup and progress
-	 * tables (every set but $keep without temp tables).
+	 * tables (every set but $keep without temp tables). $go_on and the
+	 * result as for drop_backups().
 	 */
-	public static function drop_swapped( Connection $db, Kv $kv, string $keep ): void {
+	public static function drop_swapped( Connection $db, Kv $kv, string $keep, ?callable $go_on = null ): bool {
 		foreach ( self::tokens( $kv ) as $tok ) {
 			$set = new self( $db, $tok );
 			if ( $tok === $keep || $set->temps() ) {
 				continue;
 			}
-			$set->drop_backups();
+			if ( ! $set->drop_backups( $go_on ) ) {
+				return false;
+			}
 			$set->drop_progress();
 			self::forget( $kv, $tok );
 		}
+		return true;
 	}
 
 	/**
 	 * Drop every registered set, whatever its state: its temp, backup and
 	 * progress tables (uninstall and repair, before the store that
-	 * registers them goes; GitLab #659).
+	 * registers them goes; GitLab #659). But one that is half switched
+	 * keeps them all: they hold tables that the site lacks.
 	 */
 	public static function drop_all( Connection $db, Kv $kv ): void {
 		foreach ( self::tokens( $kv ) as $tok ) {
 			$set = new self( $db, $tok );
+			if ( $set->half() ) {
+				continue;
+			}
 			$set->drop_temps();
 			$set->drop_backups();
 			$set->drop_progress();

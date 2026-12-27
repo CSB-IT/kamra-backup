@@ -30,6 +30,7 @@ use KamraBackup\Job\Phase;
 use KamraBackup\Store\Kv;
 use KamraBackup\Store\RemoteState;
 use KamraBackup\Wire;
+use KamraBackup\Wire\Json;
 use KamraBackup\Wire\Paths;
 use KamraBackup\Wire\Text;
 
@@ -56,8 +57,10 @@ final class CommitPhase implements Phase {
 				// the paths left out (GitLab #541).
 				throw new Failure( Failure::TOO_MANY_FAILED, 'more than ' . Wire::MAX_COMMIT_FAILED . ' paths could not be read; a full listing cannot report them all' );
 			}
-			// a delta run deletes only what it names: the rest is kept anyway
+			// a delta run deletes only what it names: the rest is kept anyway,
+			// but a restore goes by this list (GitLab #1264, #1270)
 			$paths = array_slice( $paths, 0, Wire::MAX_COMMIT_FAILED );
+			$this->left_out( $job, 'unreadable_left_out', $this->ctx->scan()->failed_count() - Wire::MAX_COMMIT_FAILED );
 		}
 		$failed = array();
 		foreach ( $paths as $p ) {
@@ -87,6 +90,8 @@ final class CommitPhase implements Phase {
 		);
 		if ( $full ) {
 			$body['full'] = true;
+		} else {
+			$body['failed'] = array_merge( $failed, $this->links( $job, $body ) );
 		}
 		$r = $this->ctx->client()->post( 'run/commit', $body );
 		if ( Wire::E_RESET_REQUIRED === $r->code() ) {
@@ -117,6 +122,41 @@ final class CommitPhase implements Phase {
 			$this->ctx->kv()->set( Kv::DB_LAST_FULL, (string) ( $facts->collected_at() ?? $now ) );
 		}
 		return true;
+	}
+
+	/**
+	 * The links that PHP could not read, as far as the commit $body has room
+	 * for them after the other failed paths (GitLab #1264): a restore then
+	 * knows that they were there. They never make a commit fail: those left
+	 * out are a warning. Not for a full listing, whose service may still
+	 * hold what stood there before, another installation's directory for
+	 * example, and would keep it below a path reported as failed.
+	 *
+	 * @param array<string,mixed> $body
+	 * @return array<int,mixed>
+	 */
+	private function links( Job $job, array $body ): array {
+		$out   = array();
+		$links = $this->ctx->scan()->unread_links( Wire::MAX_COMMIT_FAILED - count( $body['failed'] ) );
+		$bytes = $links ? Wire::MAX_JSON_BODY_BYTES - strlen( Json::encode( $body ) ) : 0;
+		foreach ( $links as $rel ) {
+			$p      = Paths::encode_path( $rel );
+			$bytes -= strlen( Json::encode( $p ) ) + 1;
+			if ( $bytes < 0 ) {
+				break;
+			}
+			$out[] = $p;
+		}
+		$this->left_out( $job, 'bad_symlinks_left_out', $job->counter( 'scan_unread_links' ) - count( $out ) );
+		return $out;
+	}
+
+	/** Warn once that the commit does not report $n paths. */
+	private function left_out( Job $job, string $code, int $n ): void {
+		if ( $n > 0 && ! $job->cursor( $code ) ) {
+			$job->warn( $code, '', (string) $n );
+			$job->set_cursor( $code, true );
+		}
 	}
 
 	/**
@@ -155,6 +195,19 @@ final class CommitPhase implements Phase {
 						'slug'    => $text( $v['slug'] ),
 						'version' => isset( $v['version'] ) ? $text( $v['version'] ) : '',
 					);
+				}
+			} elseif ( 'network' === $k && is_array( $v ) ) {
+				// without a number of sites (the query failed) it says nothing
+				if ( isset( $v['sites'] ) && (int) $v['sites'] > 0 ) {
+					$out[ $k ] = array(
+						'sites'        => (int) $v['sites'],
+						'subdomain'    => ! empty( $v['subdomain'] ),
+						'domain'       => $text( $v['domain'] ?? '' ),
+						'path'         => $text( $v['path'] ?? '' ),
+						// a new network's are 1 and 1: onto it this one can be restored (snapshot.SiteMeta.FreshLayout)
+						'main_network' => max( 0, (int) ( $v['main_network'] ?? 0 ) ),
+						'main_site'    => max( 0, (int) ( $v['main_site'] ?? 0 ) ),
+					) + ( empty( $v['main_elsewhere'] ) ? array() : array( 'main_elsewhere' => true ) );
 				}
 			} elseif ( 'plugins' === $k && is_array( $v ) ) {
 				$out[ $k ] = array();

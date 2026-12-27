@@ -51,7 +51,7 @@ final class Queries {
 	 * @throws InvalidArgumentException When an argument is malformed.
 	 */
 	public static function restore_list_query( string $area, string $cursor, string $job ): string {
-		if ( ! in_array( $area, Wire::AREAS, true ) ) {
+		if ( Wire::LIST_FAILED !== $area && ! in_array( $area, Wire::AREAS, true ) ) {
 			throw new InvalidArgumentException( 'unknown area' );
 		}
 		if ( ! Ids::is_run_id( $job ) ) {

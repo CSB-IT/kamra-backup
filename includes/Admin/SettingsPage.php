@@ -8,9 +8,12 @@
 
 namespace KamraBackup\Admin;
 
+use KamraBackup\Backup\WpEnvironment;
 use KamraBackup\Config;
 use KamraBackup\Plugin;
+use KamraBackup\Restore\FreshFlow;
 use KamraBackup\State\Pairing;
+use KamraBackup\Wire;
 
 /**
  * Settings screen.
@@ -42,11 +45,13 @@ final class SettingsPage {
 		add_settings_field( 'kamra_backup_other_tables', __( 'Other database tables', 'kamra-backup' ), array( $this, 'field_other_tables' ), Admin::SLUG_SETS, 'kamra_backup_backup' );
 		add_settings_section( 'kamra_backup_updates', __( 'Automatic updates', 'kamra-backup' ), array( $this, 'section_updates' ), Admin::SLUG_SETS );
 		add_settings_field( 'kamra_backup_pre_update', __( 'Backup before updates', 'kamra-backup' ), array( $this, 'field_pre_update' ), Admin::SLUG_SETS, 'kamra_backup_updates' );
+		add_settings_section( 'kamra_backup_asking', __( 'Asking for work', 'kamra-backup' ), array( $this, 'section_asking' ), Admin::SLUG_SETS );
+		add_settings_field( 'kamra_backup_never_ask', __( 'Questions to the service', 'kamra-backup' ), array( $this, 'field_never_ask' ), Admin::SLUG_SETS, 'kamra_backup_asking' );
 	}
 
 	/**
 	 * @param mixed $in
-	 * @return array{excludes:string,other_tables:bool,pre_update:bool}
+	 * @return array{excludes:string,other_tables:bool,pre_update:bool,never_ask:bool}
 	 */
 	public function sanitize( $in ): array {
 		$in    = is_array( $in ) ? $in : array();
@@ -62,6 +67,7 @@ final class SettingsPage {
 			'excludes'     => implode( "\n", array_slice( array_unique( $keep ), 0, 200 ) ),
 			'other_tables' => ! empty( $in['other_tables'] ),
 			'pre_update'   => ! empty( $in['pre_update'] ),
+			'never_ask'    => ! empty( $in['never_ask'] ),
 		);
 	}
 
@@ -107,6 +113,81 @@ final class SettingsPage {
 		echo '</fieldset>';
 	}
 
+	public function section_asking(): void {
+		echo '<p>' . esc_html__( 'The wpKamra service starts the backups and restores by calling this site. When it cannot reach the site, the site asks the service every few minutes whether there is work. A site that the service reaches asks only when the service tells it to, or after 26 hours without a call, once a day. No content of the site is sent with the question.', 'kamra-backup' ) . '</p>';
+	}
+
+	public function field_never_ask(): void {
+		$s = $this->plugin->settings();
+		echo '<fieldset><legend class="screen-reader-text"><span>' . esc_html__( 'Questions to the service', 'kamra-backup' ) . '</span></legend><label for="kamra_backup_never_ask">';
+		echo '<input type="checkbox" id="kamra_backup_never_ask" name="' . esc_attr( Plugin::OPT_SETTINGS ) . '[never_ask]" value="1" aria-describedby="kamra_backup_never_ask_desc" ' . checked( $s['never_ask'], true, false ) . ' /> ';
+		echo esc_html__( 'Never ask the service for work', 'kamra-backup' ) . '</label>';
+		echo '<p class="description" id="kamra_backup_never_ask_desc">' . esc_html__( 'A site that the service cannot reach then gets no backups and no restores.', 'kamra-backup' ) . '</p></fieldset>';
+	}
+
+	/**
+	 * How backups are started: by the service, or by this site, which asks
+	 * for them (GitLab #122), and what an administrator may have to do then.
+	 */
+	private function started_by(): void {
+		$state = $this->plugin->asking()->state();
+		if ( null === $state ) {
+			return;
+		}
+		$s = $state->read();
+		echo '<tr><th scope="row">' . esc_html__( 'How backups are started', 'kamra-backup' ) . '</th><td>';
+		if ( ! $state->polls() ) {
+			echo esc_html__( 'The wpKamra service calls this site.', 'kamra-backup' ) . '</td></tr>';
+			return;
+		}
+		echo esc_html__( 'This site asks the wpKamra service for work every few minutes. The service does not call it.', 'kamra-backup' );
+		if ( $s['asked_at'] > 0 ) {
+			$via = array(
+				Wire::WORK_VIA_CRON     => 'WP-Cron',
+				Wire::WORK_VIA_LOOPBACK => __( 'a request of the site to itself', 'kamra-backup' ),
+				Wire::WORK_VIA_CLI      => 'WP-CLI',
+			);
+			/* translators: 1: when (e.g. "5 minutes ago (…)"), 2: what started it: "WP-Cron", "WP-CLI" or "a request of the site to itself" */
+			$last = isset( $via[ $s['via'] ] ) ? sprintf( __( 'Asked last: %1$s, started by %2$s.', 'kamra-backup' ), Status::when( $s['asked_at'] ), $via[ $s['via'] ] )
+				/* translators: %s: when (e.g. "5 minutes ago (…)") */
+				: sprintf( __( 'Asked last: %s.', 'kamra-backup' ), Status::when( $s['asked_at'] ) );
+			echo '<p class="description">' . esc_html( $last ) . '</p>';
+		}
+		if ( $s['unverified'] ) {
+			echo '<p class="description">' . esc_html__( 'The address of the site is not verified: the service has not reached it yet.', 'kamra-backup' ) . '</p>';
+		}
+		if ( $this->plugin->asking()->off() ) {
+			echo '<div class="notice notice-error inline"><p>' . esc_html__( 'This site is set never to ask the service for work (below), so it gets no backups.', 'kamra-backup' ) . '</p></div>';
+		} else {
+			/* translators: %s: a command, "wp kamra-backup work" */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Backups depend on visits to the site. If it has few, let a system cron job run “%s” every five minutes.', 'kamra-backup' ), 'wp kamra-backup work' ) ) . '</p>';
+		}
+		if ( Wire::COPY_DRIVEN === $s['copy'] ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Two copies of this site ask the service for work. The backups are taken from this one. Deactivate the plugin on the other copy. Do not disconnect or delete it there: both copies use the same connection, so this site would be disconnected too.', 'kamra-backup' ) . '</p></div>';
+		} elseif ( Wire::COPY_OTHER === $s['copy'] ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Two copies of this site ask the service for work, and the backups are taken from the other one. When the other copy has not asked for a day, this one takes its place.', 'kamra-backup' ) . '</p></div>';
+		}
+		echo '</td></tr>';
+	}
+
+	/**
+	 * After a connection that the service refused because it could not reach
+	 * the site: connect it without the check.
+	 */
+	private function offer(): void {
+		if ( null === $this->plugin->pairing()->offered() ) {
+			return;
+		}
+		echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'The service cannot reach this site. The site can ask the service for work instead, every few minutes. Backups then depend on visits or a cron job.', 'kamra-backup' ) . '</p>';
+		Admin::post_form(
+			'pair_unchecked',
+			static function () {
+				echo '<p><button type="submit" class="button">' . esc_html__( 'Connect without a check of the address', 'kamra-backup' ) . '</button></p>';
+			}
+		);
+		echo '</div>';
+	}
+
 	public function render(): void {
 		if ( ! Admin::allowed() ) {
 			return;
@@ -119,7 +200,9 @@ final class SettingsPage {
 		settings_errors( 'general' );
 		settings_errors( self::GROUP );
 		$this->connection();
-		echo '<form method="post" action="options.php">';
+		// the Network Admin has no options.php: the main site's saves the
+		// form, and returns to the address the form was on
+		echo '<form method="post" action="' . ( is_multisite() ? esc_url( admin_url( 'options.php' ) ) : 'options.php' ) . '">';
 		settings_fields( self::GROUP );
 		do_settings_sections( Admin::SLUG_SETS );
 		submit_button();
@@ -137,6 +220,9 @@ final class SettingsPage {
 		echo '<table class="form-table" role="presentation"><tbody>';
 		echo '<tr><th scope="row">' . esc_html__( 'Status', 'kamra-backup' ) . '</th><td>';
 		echo $paired ? '<span class="dashicons dashicons-yes-alt" aria-hidden="true"></span> ' . esc_html__( 'Connected', 'kamra-backup' ) : '<span class="dashicons dashicons-warning" aria-hidden="true"></span> ' . esc_html__( 'Not connected', 'kamra-backup' );
+		if ( is_multisite() ) {
+			echo '<p class="description">' . esc_html__( 'The connection is for the whole network: all of its sites are backed up together, as one site.', 'kamra-backup' ) . '</p>';
+		}
 		echo '</td></tr>';
 		if ( $paired ) {
 			$rows = array(
@@ -148,6 +234,7 @@ final class SettingsPage {
 			foreach ( $rows as $label => $value ) {
 				echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td><code>' . esc_html( $value ) . '</code></td></tr>';
 			}
+			$this->started_by();
 			echo '</tbody></table>';
 			Admin::post_form(
 				'disconnect',
@@ -163,6 +250,7 @@ final class SettingsPage {
 			echo '<p>' . esc_html__( 'The site cannot be connected while the PHP extension pdo_sqlite is missing (see the notice above).', 'kamra-backup' ) . '</p>';
 			return;
 		}
+		$this->offer();
 		$default = defined( 'KAMRA_BACKUP_SERVER_URL' ) ? (string) KAMRA_BACKUP_SERVER_URL : $p->server_url();
 		Admin::post_form(
 			'pair',
@@ -186,15 +274,23 @@ final class SettingsPage {
 	 * restore key and bring a backed-up site back onto it.
 	 */
 	private function restore_existing( string $server ): void {
-		if ( is_multisite() ) {
-			return; // the restore would replace the whole network (Plugin::restore_existing_site refuses it too)
-		}
 		echo '<h2 id="kamra-backup-restore-existing">' . esc_html__( 'Restore an existing site', 'kamra-backup' ) . '</h2>';
 		if ( $this->plugin->restores_unavailable() ) {
 			echo '<p>' . esc_html( $this->plugin->restores_unavailable_message() ) . '</p>'; // GitLab #120
 			return;
 		}
-		echo '<p>' . esc_html__( 'Bring a site that wpKamra backed up back onto this WordPress, for example after moving to a new host. Create a restore key for the snapshot in the wpKamra dashboard, with this site’s address as the target, and paste it here.', 'kamra-backup' ) . '</p>';
+		if ( is_multisite() ) {
+			// asked again before the key is used (Plugin::restore_existing_site)
+			$problem = FreshFlow::problem( new WpEnvironment( $this->plugin->state_dir() ) );
+			if ( '' !== $problem ) {
+				echo '<p>' . esc_html( $problem ) . '</p>';
+				return;
+			}
+			echo '<p>' . esc_html__( 'Bring a multisite network that wpKamra backed up, with all its sites, back onto this new network, for example after moving to a new host. Create a restore key for the snapshot in the wpKamra dashboard, with this network’s address as the target, and paste it here. The sites of both networks must be addressed alike: subdomains or folders.', 'kamra-backup' ) . '</p>';
+		} else {
+			echo '<p>' . esc_html__( 'Bring a site that wpKamra backed up back onto this WordPress, for example after moving to a new host. Create a restore key for the snapshot in the wpKamra dashboard, with this site’s address as the target, and paste it here.', 'kamra-backup' ) . '</p>';
+			echo '<p>' . esc_html__( 'To bring back a multisite network, make this WordPress a network first: deactivate all plugins, set the network up under Tools → Network Setup, with subdomains or folders as the backed-up one has, then activate Kamra Backup again and enter the key.', 'kamra-backup' ) . '</p>';
+		}
 		Admin::post_form(
 			'restore_existing',
 			static function () use ( $server ) {

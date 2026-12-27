@@ -12,6 +12,7 @@ namespace KamraBackup\Restore;
 
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are never output raw; admin screens escape them.
 
+use KamraBackup\Backup\Environment;
 use KamraBackup\Backup\Roots;
 use KamraBackup\Db\Connection;
 use KamraBackup\Db\SqlError;
@@ -33,7 +34,8 @@ final class Setup {
 	 * once (LocalFs::roots).
 	 */
 	public static function fs( Context $ctx, Job $job ): LocalFs {
-		return new LocalFs( Roots::from_env( $ctx->env, $ctx->config->excludes() ), array( $ctx->env->state_dir(), $ctx->env->plugin_dir() ), array( 'wp-config.php', '.maintenance' ), SnapshotFacts::of( $job )->excludes );
+		$plugin = ( $ctx->env->other_dirs()['plugins'] ?? '' ) . '/' . $ctx->env->plugin_basename();
+		return new LocalFs( Roots::from_env( $ctx->env, $ctx->config->excludes() ), array( $ctx->env->state_dir(), $ctx->env->plugin_dir() ), array( 'wp-config.php', '.maintenance' ), SnapshotFacts::of( $job )->excludes, $plugin );
 	}
 
 	/**
@@ -132,8 +134,17 @@ final class Setup {
 	 * @throws Transient When the database cannot be reached.
 	 */
 	public static function db( Context $ctx ): Connection {
+		return self::connect( $ctx->env );
+	}
+
+	/**
+	 * db() without a site's state (SwapVisit).
+	 *
+	 * @throws Transient When the server cannot be reached.
+	 */
+	public static function connect( Environment $env ): Connection {
 		try {
-			$db = Connection::open( $ctx->env->db_params() );
+			$db = Connection::open( $env->db_params() );
 			$db->query( 'SET SESSION foreign_key_checks = 0' );
 			// strict: a value that does not fit (a truncation) fails the import
 			// instead of being cut silently; zero dates stay allowed

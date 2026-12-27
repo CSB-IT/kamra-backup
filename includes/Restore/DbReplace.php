@@ -63,6 +63,16 @@
  * (changed column by column) the value is not reported as kept, and its
  * columns not reached yet keep the old address.
  *
+ * A row whose text columns hold more than LARGE bytes is not read whole
+ * (GitLab #1249): each of its columns that mentions an old host is read in
+ * pieces, changed by LargeReplace and sent into a variable (LongVariables),
+ * which stands in the row's UPDATE where a literal does otherwise. So the
+ * server's max_allowed_packet limits the new value, not the statement. A
+ * value over that limit, or for which PHP has too little memory (about twice
+ * the value), keeps the old address and is reported as one too long for its
+ * column is. A batch ends once its rows reach BATCH_BYTES, or after a large
+ * row when the deadline is past.
+ *
  * @package KamraBackup
  */
 
@@ -73,6 +83,7 @@ namespace KamraBackup\Restore;
 use KamraBackup\Db\Connection;
 use KamraBackup\Db\SqlError;
 use KamraBackup\Db\TableInfo;
+use LengthException;
 
 /**
  * Stepwise database search-replace.
@@ -80,7 +91,15 @@ use KamraBackup\Db\TableInfo;
 final class DbReplace {
 
 	const BATCH = 200;
-	const TEXT  = array( 'char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext', 'json' );
+	/** Bytes of rows in a batch. */
+	const BATCH_BYTES = 8388608;
+	/** A row with more bytes than this in its text columns is changed value by value. */
+	const LARGE = 1048576;
+	/** Bytes of a large value read at once. */
+	const READ = 524288;
+	/** The name of the column that says whether a row is a large one. */
+	const MARK = 'kbr large';
+	const TEXT = array( 'char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext', 'json' );
 
 	/** Integer and fixed-point types: their text is an exact unquoted literal. */
 	const NUMERIC = array( 'tinyint', 'smallint', 'mediumint', 'int', 'bigint', 'decimal' );
@@ -165,11 +184,14 @@ final class DbReplace {
 	public $kept_count = 0;
 	/** @var bool the current table rolls a batch back (GitLab #852) */
 	private $tx = true;
+	/** @var LongVariables the new values of a large row */
+	private $vars;
 
 	public function __construct( Connection $db, Progress $p, Replacer $r ) {
-		$this->db = $db;
-		$this->p  = $p;
-		$this->r  = $r;
+		$this->db   = $db;
+		$this->p    = $p;
+		$this->r    = $r;
+		$this->vars = new LongVariables( $db );
 	}
 
 	/**
@@ -228,7 +250,7 @@ final class DbReplace {
 			$this->kept        = array_merge( $this->kept, $named );
 			$this->kept_count += $n;
 			if ( $n > count( $named ) ) {
-				$this->kept[] = sprintf( 'table %s: %d more values with the new address too long for their column; the old values were kept', isset( $labels[ $ord ] ) ? (string) $labels[ $ord ] : $table, $n - count( $named ) );
+				$this->kept[] = sprintf( 'table %s: %d more values kept the old address, for one of these reasons', isset( $labels[ $ord ] ) ? (string) $labels[ $ord ] : $table, $n - count( $named ) );
 			}
 		}
 	}
@@ -389,8 +411,8 @@ final class DbReplace {
 	private function by_key( int $ord, string $id, string $label, array $key, array $columns, array $cols, string $where, float $deadline ): bool {
 		$names  = array_map( 'strval', array_keys( $key ) );
 		$order  = implode( ', ', array_map( array( Connection::class, 'ident' ), $names ) );
-		$select = implode( ', ', array_map( array( Connection::class, 'ident' ), array_values( array_unique( array_merge( $names, $cols ) ) ) ) );
 		$change = array_values( array_diff( $cols, $names ) ); // a key column is never changed
+		$select = $order . $this->values( $change, $columns );
 		$this->db->query( 'SET SESSION max_sort_length = 65536' ); // ORDER BY compares whole values, as the key's > does
 		$this->db->query( 'SET autocommit = 0' );
 		try {
@@ -405,33 +427,39 @@ final class DbReplace {
 						$todo[] = $c;
 					}
 				}
-				$new = $todo ? $this->replaced( $row[0], $todo ) : array();
+				$at  = 'key ' . self::shown( $vals );
+				$new = $todo ? $this->replaced( $row[0], array_combine( $todo, $todo ), $id, $this->equal( $key, $vals ), $label, $at, $kept ) : array();
 				if ( $new ) {
-					$this->update( $label, $id, array( $this->equal( $key, $vals ) ), '', 'key ' . self::shown( $vals ), $new, array(), $kept );
+					$this->update( $label, $id, array( $this->equal( $key, $vals ) ), '', $at, $new, array(), $kept );
 				}
 				$this->noted_done( $ord, $kept );
 			}
+			$limit = self::BATCH;
 			do {
 				$kept   = array();
 				$cursor = $this->p->s( 'sr:' . $ord );
 				$after  = null === $cursor ? '' : ' AND ' . $this->after( $key, self::cursor_values( $cursor, count( $names ) ) );
-				$rows   = $this->db->all( "SELECT {$select} FROM {$id} WHERE {$where}{$after} ORDER BY {$order} LIMIT " . self::BATCH );
-				foreach ( $rows as $row ) {
-					$new = $this->replaced( $row, $change );
-					if ( ! $new ) {
-						continue;
-					}
+				$rows   = $this->batch( "SELECT {$select} FROM {$id} WHERE {$where}{$after} ORDER BY {$order}", $limit, $done );
+				foreach ( $rows as $i => $row ) {
 					$vals = self::key_values( $row, $names );
-					if ( ! $this->tx ) {
-						$this->note( $ord, self::cursor_text( $vals ), $new, $columns );
+					$at   = 'key ' . self::shown( $vals );
+					$new  = $this->replaced( $row, $change ? array_combine( $change, $change ) : array(), $id, $this->equal( $key, $vals ), $label, $at, $kept );
+					if ( $new ) {
+						if ( ! $this->tx ) {
+							$this->note( $ord, self::cursor_text( $vals ), $new, $columns, $kept );
+						}
+						$this->update( $label, $id, array( $this->equal( $key, $vals ) ), '', $at, $new, array(), $kept );
+						if ( ! $this->tx ) {
+							$this->noted_done( $ord, $kept );
+							$kept = array();
+						}
 					}
-					$this->update( $label, $id, array( $this->equal( $key, $vals ) ), '', 'key ' . self::shown( $vals ), $new, array(), $kept );
-					if ( ! $this->tx ) {
-						$this->noted_done( $ord, $kept );
-						$kept = array();
+					if ( $this->late( $row, $deadline ) && isset( $rows[ $i + 1 ] ) ) {
+						$rows = array_slice( $rows, 0, $i + 1 );
+						$done = false;
+						break;
 					}
 				}
-				$done = count( $rows ) < self::BATCH;
 				$last = $rows ? self::cursor_text( self::key_values( $rows[ count( $rows ) - 1 ], $names ) ) : $cursor;
 				if ( $done ) {
 					$this->note_key_kept( $ord, $id, $label, array_values( array_intersect( $names, $cols ) ) );
@@ -534,14 +562,26 @@ final class DbReplace {
 			$this->db->query( "INSERT INTO {$rows_table} (" . implode( ', ', $into ) . ') SELECT ' . implode( ', ', $from ) . " FROM {$id} WHERE {$where}" );
 			$this->p->put( 'srh:' . $ord, 1 );
 		}
+		$select = 'n';
+		foreach ( array_keys( array_values( $digests ) ) as $i ) {
+			$select .= ", h{$i}";
+		}
+		$select .= $this->values(
+			array_map(
+				static function ( $j ) {
+					return 'v' . $j;
+				},
+				array_keys( $cols )
+			)
+		);
 		$this->db->query( 'SET autocommit = 0' );
 		try {
 			if ( 1 === $this->p->v( 'srp:' . $ord ) ) { // a non-transactional row a dead step began (GitLab #852)
 				$kept = array();
 				$n    = (string) (int) $this->p->s( 'sr:' . $ord );
-				$row  = $this->db->all( "SELECT * FROM {$rows_table} WHERE n = {$n}" );
+				$row  = $this->db->all( "SELECT {$select} FROM {$rows_table} WHERE n = {$n}" );
 
-				list( $new, $where_row, $now ) = $row ? $this->row_change( $row[0], $columns, $cols, $digests ) : array( array(), array(), array() );
+				list( $new, $where_row, $now ) = $row ? $this->row_change( $row[0], $columns, $cols, $digests, $rows_table, $label, $kept ) : array( array(), array(), array() );
 				if ( $new ) {
 					$same = array();
 					foreach ( array_keys( $digests ) as $i => $c ) {
@@ -557,25 +597,29 @@ final class DbReplace {
 				}
 				$this->noted_done( $ord, $kept );
 			}
+			$limit = self::BATCH;
 			do {
 				$kept  = array();
 				$after = (string) (int) $this->p->s( 'sr:' . $ord );
-				$rows  = $this->db->all( "SELECT * FROM {$rows_table} WHERE n > {$after} ORDER BY n LIMIT " . self::BATCH );
-				foreach ( $rows as $row ) {
-					list( $new, $where_row, $now ) = $this->row_change( $row, $columns, $cols, $digests );
-					if ( ! $new ) {
-						continue;
+				$rows  = $this->batch( "SELECT {$select} FROM {$rows_table} WHERE n > {$after} ORDER BY n", $limit, $done );
+				foreach ( $rows as $i => $row ) {
+					list( $new, $where_row, $now ) = $this->row_change( $row, $columns, $cols, $digests, $rows_table, $label, $kept );
+					if ( $new ) {
+						if ( ! $this->tx ) {
+							$this->note( $ord, (string) $row['n'], $new, $columns, $kept );
+						}
+						$this->update( $label, $id, $where_row, ' LIMIT 1', 'a row without a key', $new, $now, $kept );
+						if ( ! $this->tx ) {
+							$this->noted_done( $ord, $kept );
+							$kept = array();
+						}
 					}
-					if ( ! $this->tx ) {
-						$this->note( $ord, (string) $row['n'], $new, $columns );
-					}
-					$this->update( $label, $id, $where_row, ' LIMIT 1', 'a row without a key', $new, $now, $kept );
-					if ( ! $this->tx ) {
-						$this->noted_done( $ord, $kept );
-						$kept = array();
+					if ( $this->late( $row, $deadline ) && isset( $rows[ $i + 1 ] ) ) {
+						$rows = array_slice( $rows, 0, $i + 1 );
+						$done = false;
+						break;
 					}
 				}
-				$done = count( $rows ) < self::BATCH;
 				$last = $rows ? (string) $rows[ count( $rows ) - 1 ]['n'] : $after;
 				$this->commit( $ord, $done, $last, $kept );
 				$this->scanned += count( $rows );
@@ -590,6 +634,49 @@ final class DbReplace {
 		} finally {
 			$this->db->query( 'SET autocommit = 1' );
 		}
+	}
+
+	/**
+	 * What a batch selects of the text columns $cols: their values, but of a
+	 * row that holds more than LARGE bytes in them only that it does (MARK).
+	 *
+	 * @param string[]                         $cols
+	 * @param array<string,array{type:string}> $columns the types, where they are known
+	 */
+	private function values( array $cols, array $columns = array() ): string {
+		$ids  = array_map( array( Connection::class, 'ident' ), $cols );
+		$most = 0; // bytes that a row's values can have
+		foreach ( $cols as $c ) {
+			$most += in_array( $columns[ $c ]['type'] ?? '', array( 'char', 'varchar', 'tinytext', 'text' ), true ) ? 65535 : self::LARGE;
+		}
+		if ( $most < self::LARGE ) {
+			return $ids ? ', ' . implode( ', ', $ids ) : '';
+		}
+		$large = '(COALESCE(OCTET_LENGTH(' . implode( '), 0) + COALESCE(OCTET_LENGTH(', $ids ) . '), 0) > ' . self::LARGE . ')';
+		$out   = '';
+		foreach ( $ids as $c ) {
+			$out .= ", IF({$large}, NULL, {$c}) AS {$c}";
+		}
+		return $out . ", {$large} AS " . Connection::ident( self::MARK );
+	}
+
+	/**
+	 * The next rows of a walk: up to $limit of them and about BATCH_BYTES.
+	 * After a batch cut by its bytes the next one asks for as many rows,
+	 * since the server sends all it is asked for.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function batch( string $sql, int &$limit, ?bool &$done ): array {
+		$rows  = $this->db->some( $sql . ' LIMIT ' . $limit, self::BATCH_BYTES, $cut );
+		$done  = ! $cut && count( $rows ) < $limit;
+		$limit = $cut ? count( $rows ) : min( self::BATCH, 2 * $limit );
+		return $rows;
+	}
+
+	/** Whether the batch ends after this row: a large one, past the deadline. */
+	private function late( array $row, float $deadline ): bool {
+		return ! empty( $row[ self::MARK ] ) && microtime( true ) >= $deadline;
 	}
 
 	/**
@@ -616,14 +703,16 @@ final class DbReplace {
 	 * @param array<string,array{type:string,nullable:bool,generated:bool,charset:string}> $columns
 	 * @param string[]                                                                      $cols    the text columns
 	 * @param array<string,string>                                                          $digests column => the digest of its stored bytes
+	 * @param string                                                                        $from    the helper table
+	 * @param string[]                                                                      $kept
 	 * @return array{0:array<string,string>,1:array<string,string>,2:array<string,string>}
 	 */
-	private function row_change( array $row, array $columns, array $cols, array $digests ): array {
-		$values = array();
+	private function row_change( array $row, array $columns, array $cols, array $digests, string $from, string $label, array &$kept ): array {
+		$in = array();
 		foreach ( $cols as $j => $c ) {
-			$values[ $c ] = $row[ 'v' . $j ];
+			$in[ $c ] = 'v' . $j;
 		}
-		$new = $this->replaced( $values, $cols );
+		$new = $this->replaced( $row, $in, $from, 'n = ' . (int) $row['n'], $label, 'a row without a key', $kept );
 		if ( ! $new ) {
 			return array( array(), array(), array() );
 		}
@@ -652,18 +741,23 @@ final class DbReplace {
 	/**
 	 * Note a non-transactional table's row before it is changed (GitLab
 	 * #852): the cursor at the row, and the digest each changed column's
-	 * new value will have, committed.
+	 * new value will have, committed with what was kept so far.
 	 *
 	 * @param array<string,string>                                                          $values  column => the new value's literal
 	 * @param array<string,array{type:string,nullable:bool,generated:bool,charset:string}> $columns
+	 * @param string[]                                                                      $kept
 	 */
-	private function note( int $ord, string $cursor, array $values, array $columns ): void {
+	private function note( int $ord, string $cursor, array $values, array $columns, array &$kept ): void {
 		$sums = array();
 		foreach ( $values as $c => $lit ) {
 			$sums[] = 'SHA2(CAST(' . self::stored( $lit, $columns[ $c ] ) . ' AS BINARY), 256) AS d' . count( $sums );
 		}
 		$got   = $this->db->all( 'SELECT ' . implode( ', ', $sums ) );
 		$noted = array_combine( array_map( 'strval', array_keys( $values ) ), array_map( 'strval', array_values( $got[0] ) ) );
+		if ( $kept ) {
+			$this->note_kept( $ord, $kept );
+			$kept = array();
+		}
 		$this->p->put( 'srp:' . $ord, 1, (string) json_encode( $noted ) );
 		$this->p->put( 'sr:' . $ord, 0, $cursor );
 		$this->db->query( 'COMMIT' );
@@ -691,28 +785,99 @@ final class DbReplace {
 		}
 		$this->p->put( 'srp:' . $ord, 0 );
 		$this->db->query( 'COMMIT' );
+		$this->vars->clear();
 	}
 
 	/**
-	 * The changed values of a row's columns $cols: column => the new
-	 * value's literal.
+	 * The changed values of a row's columns: column => the new value's
+	 * literal, or the variable that holds it (a large row's).
 	 *
-	 * @param array<string,mixed> $row
-	 * @param string[]            $cols
+	 * @param array<string,mixed>  $row
+	 * @param array<string,string> $cols  column => its name in $row and $from
+	 * @param string               $from  the table the row was read from, and
+	 * @param string               $where which row it is there
+	 * @param string               $table the table and
+	 * @param string               $at    the row in a report
+	 * @param string[]             $kept
 	 * @return array<string,string>
 	 */
-	private function replaced( array $row, array $cols ): array {
+	private function replaced( array $row, array $cols, string $from, string $where, string $table, string $at, array &$kept ): array {
 		$out = array();
-		foreach ( $cols as $c ) {
-			if ( null === $row[ $c ] ) {
+		foreach ( $cols as $c => $in ) {
+			if ( ! empty( $row[ self::MARK ] ) ) {
+				$why = null;
+				$var = $this->large( $in, $from, $where, $table, $why );
+				if ( null !== $var ) {
+					$out[ $c ] = $var;
+				} elseif ( null !== $why ) {
+					$kept[] = sprintf( 'table %s, column %s, %s: %s; the old value was kept', $table, $c, $at, $why );
+				}
 				continue;
 			}
-			$new = $this->r->value( (string) $row[ $c ] );
-			if ( $new !== $row[ $c ] ) {
+			if ( null === $row[ $in ] ) {
+				continue;
+			}
+			$new = $this->r->value( (string) $row[ $in ] );
+			if ( $new !== $row[ $in ] ) {
 				$out[ $c ] = $this->db->quote( $new );
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * The new value of a large row's column $c, in a variable; null when it
+	 * does not change, or cannot be changed ($why).
+	 */
+	private function large( string $c, string $from, string $where, string $table, ?string &$why ): ?string {
+		if ( '1' !== (string) $this->db->scalar( 'SELECT ' . $this->mentions( array( $c ) ) . " FROM {$from} WHERE {$where}" ) ) {
+			return null;
+		}
+		// the old value's bytes as a SELECT would send them
+		$this->db->query( 'SET @kbr_old = (SELECT CAST(CONVERT(' . Connection::ident( $c ) . ' USING ' . self::charset( $this->db->charset() ) . ") AS BINARY) FROM {$from} WHERE {$where})" );
+		try {
+			$size = $this->db->scalar( 'SELECT OCTET_LENGTH(@kbr_old)' );
+			if ( null === $size ) {
+				$why = 'the value cannot be read from this database server';
+				return null;
+			}
+			$size = (int) $size;
+			$low  = sprintf( 'the value of %d bytes is too large for the memory PHP has here (memory_limit %s)', $size, ini_get( 'memory_limit' ) );
+			if ( ! LargeReplace::fits( $size ) ) {
+				$why = $low;
+				return null;
+			}
+			$old = '';
+			for ( $at = 0; $at < $size; $at += self::READ ) {
+				$part = (string) $this->db->scalar( 'SELECT SUBSTRING(@kbr_old, ' . ( $at + 1 ) . ', ' . self::READ . ')' );
+				if ( strlen( $part ) !== min( self::READ, $size - $at ) ) {
+					throw new \RuntimeException( "table {$table}: a large value was not read whole" );
+				}
+				$old .= $part;
+			}
+			unset( $part );
+			$this->db->query( 'SET @kbr_old = NULL' ); // the server's memory
+			try {
+				$new = new LargeReplace( $this->r, $old );
+			} catch ( LengthException $e ) {
+				$why = $low;
+				return null;
+			}
+			unset( $old );
+			if ( ! $new->changed() ) {
+				return null;
+			}
+			if ( $new->size() > $this->vars->max() ) {
+				$why = sprintf( 'the value with the new address has %d bytes, and this database server takes at most %d (max_allowed_packet)', $new->size(), $this->vars->max() );
+				return null;
+			}
+			return $this->vars->set( $table, $new->pieces(), true );
+		} catch ( ImportError $e ) {
+			$why = $e->getMessage();
+			return null;
+		} finally {
+			$this->db->try_query( 'SET @kbr_old = NULL' );
+		}
 	}
 
 	/**
@@ -842,7 +1007,7 @@ final class DbReplace {
 	 * as too long is left as it was and noted in $kept; the row's other
 	 * columns are replaced, and a column that was changed is matched by
 	 * $now's condition from then on. A full-row match ($limit) must change
-	 * exactly one row.
+	 * exactly one row. The variables of a large row's values are free then.
 	 *
 	 * @param string[]             $where
 	 * @param array<string,string> $values
@@ -856,6 +1021,7 @@ final class DbReplace {
 		}
 		if ( $this->fits( "UPDATE {$id} SET " . implode( ', ', $set ) . ' WHERE ' . implode( ' AND ', $where ) . $limit, $table, '' !== $limit ) ) {
 			++$this->rows;
+			$this->vars->clear();
 			return;
 		}
 		$changed = false;
@@ -872,6 +1038,7 @@ final class DbReplace {
 		if ( $changed ) {
 			++$this->rows;
 		}
+		$this->vars->clear();
 	}
 
 	/**

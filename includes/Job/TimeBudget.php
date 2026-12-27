@@ -41,6 +41,21 @@ final class TimeBudget {
 	}
 
 	/**
+	 * Seconds this process has left of PHP's limit, for one that does several
+	 * things after one another (PollLoop): the limit is restarted with $need
+	 * seconds where the host allows it, and then, or without a limit, it is
+	 * no bound (INF); else what is left of it since the request started.
+	 */
+	public static function left( int $need ): float {
+		$limit = (int) ini_get( 'max_execution_time' );
+		if ( $limit <= 0 || ( self::can_extend() && @set_time_limit( $need ) ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors,Squiz.PHP.DiscouragedFunctions.Discouraged -- as in fit()
+			return INF;
+		}
+		$start = isset( $_SERVER['REQUEST_TIME_FLOAT'] ) ? (float) $_SERVER['REQUEST_TIME_FLOAT'] : microtime( true );
+		return $limit - ( microtime( true ) - $start );
+	}
+
+	/**
 	 * Whether set_time_limit() may be called (not disabled by the host).
 	 */
 	public static function can_extend(): bool {

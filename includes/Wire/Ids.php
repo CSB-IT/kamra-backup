@@ -34,6 +34,16 @@ final class Ids {
 		return self::is_lower_hex( $s, 64 );
 	}
 
+	/** A work tick's id or a site's instance: 32 lowercase hex characters (Go siteproto/work.go). */
+	public static function is_hex32( string $s ): bool {
+		return self::is_lower_hex( $s, 32 );
+	}
+
+	/** A pairing challenge (Go PairChallengeHexLen). */
+	public static function is_challenge( string $s ): bool {
+		return self::is_lower_hex( $s, 64 );
+	}
+
 	/** A run, job, request or snapshot id (Go ValidRunID). */
 	public static function is_run_id( string $s ): bool {
 		return self::is_token( $s, Wire::MAX_RUN_ID_LEN );

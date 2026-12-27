@@ -101,7 +101,7 @@ final class TableImporter {
 	 *
 	 * @param array{name:string,ord:int,tx:bool,label:string} $t the snapshot's table, its order, whether it is transactional, its name in messages
 	 * @param string                                          $what the chunk's name in messages
-	 * @param callable(int):Iterator<int,string>             $lines the chunk's lines from a byte offset, each with its "\n"
+	 * @param callable(int):Iterator<int,string>             $lines the chunk's lines from a byte offset, each with its "\n"; one longer than LargeInsert::PIECE in pieces of at most that size
 	 * @param callable(int):bool                              $committed
 	 * @param callable():void|null                            $last
 	 * @return bool whether the chunk is complete
@@ -116,21 +116,18 @@ final class TableImporter {
 		while ( $it->valid() ) {
 			$raw = (string) $it->current();
 			$it->next();
-			$pending += strlen( $raw );
-			$off     += strlen( $raw );
-			$line     = rtrim( $raw, "\n" );
-			$header   = Sql::header_line( $line );
-			if ( null !== $header ) {
-				if ( '' !== $header ) {
-					$this->db->query( $header );
-				}
-				continue;
+			while ( "\n" !== substr( $raw, -1 ) && $it->valid() && ! isset( $raw[ LargeInsert::WHOLE - 1 ] ) ) {
+				$raw .= $it->current();
+				$it->next();
 			}
-			$ins = Sql::parse_insert( $line, $t['name'], $temp );
-			if ( null === $ins ) {
-				throw new ImportError( ImportError::STATEMENT, 'unexpected statement in ' . $what . ': ' . substr( $line, 0, 60 ) );
+			if ( "\n" !== substr( $raw, -1 ) && $it->valid() ) {
+				$n = $this->large( $t, $temp, $what, $raw, $it );
+			} else {
+				$n = strlen( $raw );
+				$this->line( $t, $temp, $what, rtrim( $raw, "\n" ) );
 			}
-			$this->insert( $t, $temp, $ins );
+			$pending += $n;
+			$off     += $n;
 			if ( $pending >= self::COMMIT_BYTES && $it->valid() ) {
 				$this->p->put( $key, $off );
 				$this->db->query( 'COMMIT' );
@@ -151,14 +148,67 @@ final class TableImporter {
 	}
 
 	/**
-	 * Run one INSERT; count the rows skipped for a duplicate UNIQUE value.
+	 * Run one line of a chunk: a header line or an INSERT.
 	 *
 	 * @param array{name:string,ord:int,tx:bool,label:string} $t
-	 * @param array{head:string,rows:string[]}                $ins
+	 * @throws ImportError When it is neither.
+	 */
+	private function line( array $t, string $temp, string $what, string $line ): void {
+		$header = Sql::header_line( $line );
+		if ( null !== $header ) {
+			if ( '' !== $header ) {
+				$this->db->query( $header );
+			}
+			return;
+		}
+		$ins = Sql::parse_insert( $line, $t['name'], $temp );
+		if ( null === $ins ) {
+			throw self::unexpected( $what, $line );
+		}
+		$this->skipped( $t, Sql::insert_rows( $this->db, $temp, $ins, $t['tx'] ) );
+	}
+
+	/**
+	 * Run one INSERT too large to be held whole (GitLab #539), of which
+	 * $first is read; returns the bytes of its line.
+	 *
+	 * @param array{name:string,ord:int,tx:bool,label:string} $t
+	 * @param Iterator<int,string>                            $it
+	 * @throws ImportError When it is no INSERT, or the server does not take a value of its size.
+	 */
+	private function large( array $t, string $temp, string $what, string $first, Iterator $it ): int {
+		$ins     = new LargeInsert(
+			$this->db,
+			$t['name'],
+			$temp,
+			static function () use ( $it ): string {
+				if ( ! $it->valid() ) {
+					return '';
+				}
+				$piece = (string) $it->current();
+				$it->next();
+				return $piece;
+			}
+		);
+		$skipped = $ins->run( $first );
+		if ( null === $skipped ) {
+			throw self::unexpected( $what, $first );
+		}
+		$this->skipped( $t, $skipped );
+		return $ins->bytes();
+	}
+
+	private static function unexpected( string $what, string $line ): ImportError {
+		return new ImportError( ImportError::STATEMENT, 'unexpected statement in ' . $what . ': ' . substr( $line, 0, 60 ) );
+	}
+
+	/**
+	 * Count the rows an INSERT skipped for a duplicate UNIQUE value.
+	 *
+	 * @param array{name:string,ord:int,tx:bool,label:string} $t
 	 * @throws ImportError When the snapshot holds a primary key twice.
 	 */
-	private function insert( array $t, string $temp, array $ins ): void {
-		$skipped = Sql::insert_rows( $this->db, $temp, $ins, $t['tx'] );
+	private function skipped( array $t, int $skipped ): void {
 		if ( Sql::PRIMARY_TWICE === $skipped ) {
 			throw new ImportError( ImportError::PRIMARY_TWICE, 'table ' . $t['label'] . ': the snapshot holds a primary key twice' );
 		}

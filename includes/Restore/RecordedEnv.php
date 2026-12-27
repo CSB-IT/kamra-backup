@@ -101,6 +101,22 @@ final class RecordedEnv implements Environment {
 		throw self::needs_wordpress();
 	}
 
+	public function network_id(): int {
+		throw self::needs_wordpress();
+	}
+
+	public function network(): ?array {
+		throw self::needs_wordpress();
+	}
+
+	public function network_plugins(): array {
+		throw self::needs_wordpress();
+	}
+
+	public function set_network_plugins( array $plugins ): void {
+		throw self::needs_wordpress();
+	}
+
 	public function upgrade_database(): array {
 		throw self::needs_wordpress();
 	}

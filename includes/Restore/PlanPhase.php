@@ -7,12 +7,16 @@
  * lists the snapshot's database files. Only what differs is downloaded
  * later.
  *
- * Steps (cursor "step"): info → files (paged by the listing cursor) → walk
+ * Steps (cursor "step"): info → failed (what the snapshot's backup could
+ * not take up, paged) → files (paged by the listing cursor) → walk
  * (the restore_walk queue) → db (paged) → done. Every step checkpoints its
  * rows with the cursor. A restore onto a fresh WordPress (WP 2.2,
  * Restore\Fresh) adds compat (the snapshot's plugin and theme headers,
  * Extensions) and decide (wait for the administrator's core mode; "keep
  * current core" turns every core entry into keep) before done.
+ *
+ * A directory of the snapshot that is a link on the site is restored as a
+ * directory, all below it downloaded (LinkedDirs, GitLab #1273).
  *
  * Never planned: wp-config.php (it holds this host's database credentials;
  * a warning says when the snapshot's differs), excluded paths, the state
@@ -28,6 +32,7 @@ namespace KamraBackup\Restore;
 use KamraBackup\Job\Context;
 use KamraBackup\Job\Deadline;
 use KamraBackup\Job\Failure;
+use KamraBackup\Job\Host;
 use KamraBackup\Job\Job;
 use KamraBackup\Job\Phase;
 use KamraBackup\Store\RestoreState as RS;
@@ -53,11 +58,18 @@ final class PlanPhase implements Phase {
 	}
 
 	public function step( Job $job, Deadline $deadline ): bool {
+		if ( 'info' === $job->cursor( 'step', 'info' ) && ! OpenSwap::finish( $this->ctx, $deadline, $job ) ) {
+			return false; // a restore before this one ended between two batches of its switch (GitLab #1233)
+		}
 		$fs = Setup::fs( $this->ctx, $job );
 		while ( ! $deadline->expired() ) {
 			switch ( $job->cursor( 'step', 'info' ) ) {
 				case 'info':
 					$this->info( $job );
+					$fs = Setup::fs( $this->ctx, $job ); // the snapshot's excludes are known now
+					break;
+				case 'failed':
+					$this->failed( $job );
 					break;
 				case 'files':
 					$this->files( $job, $fs, $deadline );
@@ -100,12 +112,33 @@ final class PlanPhase implements Phase {
 		$job->set_run( 'scope', RestoreScope::to_run( $info['scope'] ) );
 		$job->set_run( 'snapshot', SnapshotFacts::to_run( $info['snapshot'] ) );
 		$job->set_run( 'tok', Names::new_token() );
+		$job->set_run( LinkedDirs::MARKS, 1 );
 		$fresh = Fresh::recorded( $this->ctx->kv() );
 		// nothing is written yet: the target refuses what it must not restore
 		RestoreTarget::start( $job, null !== $fresh && $fresh['job_id'] === $job->id() )->check( $this->ctx, $job, $info );
 		$scope = $info['scope'];
+		Subsites::refuse_later( $this->ctx->env, $scope['tables'], $info['snapshot_time'] );
 		$files = Wire::SCOPE_ALL === $scope['kind'] || Wire::SCOPE_FILES === $scope['kind'] || $scope['paths'];
-		$job->set_cursor( 'step', $files ? 'files' : 'db' );
+		$job->set_cursor( 'step', $files ? 'failed' : 'db' );
+	}
+
+	/**
+	 * One page of what the snapshot's backup could not take up (GitLab
+	 * #1264). A service before 1.4.0 does not tell: what PHP can read now is
+	 * all that the walk goes by then (Unbacked::why).
+	 */
+	private function failed( Job $job ): void {
+		$page = $this->ctx->client()->restore_failed( (string) $job->cursor( 'next', '' ), $job->id() );
+		foreach ( null === $page ? array() : $page['items'] as $rel ) {
+			$this->rs->add_failed( $rel );
+		}
+		$job->work();
+		if ( null === $page || '' === $page['next'] ) {
+			$job->set_cursor( 'next', null );
+			$job->set_cursor( 'step', 'files' );
+			return;
+		}
+		$job->set_cursor( 'next', $page['next'] );
 	}
 
 	/**
@@ -139,28 +172,81 @@ final class PlanPhase implements Phase {
 				}
 				continue;
 			}
-			if ( Wire::TYPE_DIR === $it['type'] && Setup::is_unit( $content, $rel ) ) {
-				$unit = $this->rs->add_unit( $rel );
+			$link = $fs->link_above( $rel );
+			$kept = false;
+			if ( '' !== $link ) {
+				$above = $this->rs->item( Wire::AREA_FILES, $link );
+				if ( null === $above ) {
+					throw LinkedDirs::refuse_below( $fs, $rel, $link );
+				}
+				$kept = RS::KEEP === $above['action'];
+			} elseif ( Wire::TYPE_DIR === $it['type'] && $fs->is_link( $rel ) ) {
+				LinkedDirs::note( $job, $fs, $rel );
+				$it['target'] = LinkedDirs::target( $fs->abs( $rel ) );
+				$kept         = $this->rs->under_failed( $rel ); // the snapshot does not tell what was in it (#1264)
+				if ( $kept ) {
+					$job->warn( 'restore_unreadable_dir', $rel, Unbacked::FAILED );
+					$this->file_by_file( $content, $rel );
+				} elseif ( '' !== $fs->own_behind( $rel ) ) {
+					throw LinkedDirs::refuse_own( $fs, $rel, $this->ctx->env->state_dir() );
+				}
+			}
+			if ( $kept ) {
+				$this->rs->add( Wire::AREA_FILES, $it, RS::KEEP );
+				continue;
+			}
+			if ( '' === $link && Wire::TYPE_DIR === $it['type'] && Setup::is_unit( $content, $rel ) ) {
+				// what is below a directory that the backup could not list stays (#1264): never switched as a whole
+				$unit = $this->rs->under_failed( $rel ) ? null : $this->rs->add_unit( $rel );
 			} else {
 				$owner = Setup::unit_of( $content, $rel );
 				$unit  = null === $owner ? null : $this->rs->unit_id( $owner );
 			}
-			$action = $this->action( $job, $fs, $it, $deadline, $i );
+			$action = '' === $link ? $this->action( $job, $fs, $it, $deadline, $i ) : LinkedDirs::action( $it );
 			if ( null === $action ) {
 				$job->set_cursor( 'at', $i ); // its hash begins the next tick
 				return;
+			}
+			if ( RS::LINK === $action && ! Host::can_link() ) {
+				MissingLinks::plan( $job, $it );
+				$action = RS::KEEP; // what stands there stays
+				MissingLinks::core( $job, $rel );
 			}
 			$this->rs->add( Wire::AREA_FILES, $it, $action, $unit );
 		}
 		$job->set_cursor( 'at', null );
 		$job->set_cursor( 'hash_deferred', null );
 		if ( '' === $page['next'] ) {
+			MissingLinks::planned( $job );
+			if ( ! Fresh::is_fresh( $job ) ) { // else once the core mode is chosen
+				LinkedDirs::settle( $job, $this->rs, $fs );
+				$this->check_core_link( $job );
+			}
 			$this->walk_roots( $job, $scope, $fs );
 			$job->set_cursor( 'next', null );
 			$job->set_cursor( 'step', 'walk' );
 			return;
 		}
 		$job->set_cursor( 'next', $page['next'] );
+	}
+
+	/**
+	 * WordPress itself is a link in the snapshot (a core that sites share)
+	 * which cannot be made here (MissingLinks, or LinkedDirs::settle): what stands in its place stays, and that
+	 * must be the snapshot's version, or the restore would leave two
+	 * versions mixed.
+	 *
+	 * @throws Failure When it is another version.
+	 */
+	private function check_core_link( Job $job ): void {
+		$rel  = (string) $job->run( 'core_link', '' );
+		$snap = SnapshotFacts::of( $job )->wp_version;
+		$here = $this->ctx->env->wp_version();
+		if ( '' === $rel || '' === $snap || $snap === $here ) {
+			return;
+		}
+		$or = Fresh::is_fresh( $job ) ? '; restore with "keep current core"' : '';
+		throw new Failure( Failure::RESTORE_FILES, 'this attempt changed nothing: ' . $rel . ' is a symbolic link in the snapshot, and ' . ( Host::can_link() ? 'the directory here holds files that no restore deletes' : MissingLinks::WHY ) . '; without it WordPress ' . $snap . ' and ' . $here . ' would be mixed' . $or );
 	}
 
 	/**
@@ -194,7 +280,9 @@ final class PlanPhase implements Phase {
 	}
 
 	/**
-	 * What to do with a listed entry. A local file of the snapshot's size
+	 * What to do with a listed entry. A file that PHP cannot read is
+	 * downloaded, as it is not known to be the snapshot's and has lost its
+	 * mode (GitLab #1265). A local file of the snapshot's size
 	 * but another mtime is hashed within the deadline (FileHash): one the
 	 * deadline cuts is left to the next tick (null; "hash_deferred" notes
 	 * the page index $i) unless it began with more than half of the tick
@@ -210,13 +298,17 @@ final class PlanPhase implements Phase {
 			case Wire::TYPE_DIR:
 				return RS::DIR;
 			case Wire::TYPE_SYMLINK:
-				return Wire::TYPE_SYMLINK === $t && @readlink( $abs ) === $it['target'] ? RS::SAME : RS::LINK; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				return Wire::TYPE_SYMLINK === $t && Host::link_target( $abs ) === $it['target'] ? RS::SAME : RS::LINK;
 		}
 		if ( Wire::TYPE_FILE !== $t || $st['size'] !== $it['size'] ) {
 			return RS::FETCH;
 		}
+		if ( ! Unbacked::readable( $abs ) ) {
+			return RS::FETCH; // neither compared nor copied into a directory switched as a whole (#1265)
+		}
 		if ( $st['mtime'] === $it['mtime'] ) {
-			return RS::SAME;
+			// another mode is put back (LocalFs::meta), also where no directory is switched as a whole (#1269)
+			return $it['mode'] > 0 && ( $st['mode'] & 0777 ) !== LocalFs::file_mode( $it['mode'] ) ? RS::META : RS::SAME;
 		}
 		$whole = $deadline->fresh() || $i === $job->cursor( 'hash_deferred' );
 		$sha   = FileHash::sha256( $abs, $deadline );
@@ -234,7 +326,10 @@ final class PlanPhase implements Phase {
 	/**
 	 * Walk the site for entries the snapshot lacks: they are deleted.
 	 * Directories the snapshot has are descended into; one it lacks is
-	 * deleted whole later (sparing anything untouchable below it).
+	 * deleted whole later (sparing anything untouchable below it). What no
+	 * backup can take up here stays (Unbacked, #1258), and so does what the
+	 * snapshot's backup reported as failed (#1264) and all that is in a
+	 * directory that cannot be read or that the backup could not read.
 	 *
 	 * Like the backup's scan, the cursor ("walk") holds the directory being
 	 * listed and the last name visited in it, names sorted bytewise, so a
@@ -245,7 +340,8 @@ final class PlanPhase implements Phase {
 	 */
 	private function walk( Job $job, LocalFs $fs, Deadline $deadline ): void {
 		$n       = 0;
-		$content = null;
+		$content = Setup::content_rel( $fs->roots() );
+		$fs->spare( LinkedDirs::targets( $job ) );
 		while ( true ) {
 			$cur = $job->cursor( 'walk' );
 			if ( null === $cur ) {
@@ -254,6 +350,7 @@ final class PlanPhase implements Phase {
 				}
 				$dir = $this->rs->pop_dir();
 				if ( null === $dir ) {
+					Unbacked::planned( $job );
 					$job->set_cursor( 'step', RestoreScope::of( $job )->db ? 'db' : 'done' );
 					return;
 				}
@@ -267,10 +364,13 @@ final class PlanPhase implements Phase {
 			}
 			$dir   = (string) base64_decode( (string) $cur['dir'] );
 			$after = null === $cur['after'] ? null : (string) base64_decode( (string) $cur['after'] );
+			if ( null === $after && $this->rs->under_failed( $dir ) ) {
+				$this->leave_dir( $job, $content, $dir, Unbacked::FAILED );
+				continue;
+			}
 			$names = @scandir( $fs->abs( $dir ), SCANDIR_SORT_NONE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 			if ( false === $names ) {
-				$job->warn( 'restore_unreadable_dir', $dir );
-				$job->set_cursor( 'walk', null );
+				$this->leave_dir( $job, $content, $dir );
 				continue;
 			}
 			sort( $names, SORT_STRING ); // bytewise: "after" is the same order in every tick
@@ -295,7 +395,11 @@ final class PlanPhase implements Phase {
 				if ( ! Paths::validate_rel( $rel ) || $fs->untouchable( $rel ) ) {
 					continue;
 				}
-				$st   = LocalFs::lstat( $fs->abs( $rel ) );
+				$st = LocalFs::lstat( $fs->abs( $rel ) );
+				if ( null === $st && '/' === DIRECTORY_SEPARATOR && ! @is_executable( $fs->abs( $dir ) ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- listed, but not to be searched: no entry's type can be told. Asked only now, as in ScanPhase::stat_failed: it goes by the user the process was started as (GitLab #1271)
+					$this->leave_dir( $job, $content, $dir );
+					continue 2;
+				}
 				$t    = LocalFs::type_of( $st );
 				$item = $this->rs->item( Wire::AREA_FILES, $rel );
 				if ( null !== $item ) {
@@ -304,13 +408,42 @@ final class PlanPhase implements Phase {
 					}
 					continue;
 				}
-				if ( null === $content ) {
-					$content = Setup::content_rel( $fs->roots() );
+				if ( $fs->spared( $rel ) ) {
+					continue; // nor is a unit that holds it switched whole (LocalFs::holds_untouchable)
+				}
+				$why = $this->rs->is_failed( $rel ) ? Unbacked::FAILED : Unbacked::why( $fs->abs( $rel ) );
+				if ( '' !== $why ) {
+					Unbacked::keep( $job, $rel, $why );
+					$this->file_by_file( $content, $rel );
+					continue;
 				}
 				$owner = Setup::unit_of( $content, $rel );
 				$this->rs->add( Wire::AREA_FILES, Setup::bare( $rel, $t ), RS::DELETE, null === $owner ? null : $this->rs->unit_id( $owner ) );
 			}
 			$job->set_cursor( 'walk', null );
+		}
+	}
+
+	/**
+	 * The walk leaves all that is in $dir: nobody can tell, now or when the
+	 * backup ran, what the snapshot lacks of it.
+	 */
+	private function leave_dir( Job $job, string $content, string $dir, string $why = '' ): void {
+		$job->warn( 'restore_unreadable_dir', $dir, $why );
+		$this->file_by_file( $content, $dir );
+		$job->set_cursor( 'walk', null );
+	}
+
+	/**
+	 * Something at or below $rel stays although the snapshot does not tell
+	 * of it: the plugin, theme or core directory it is in is switched file
+	 * by file, as a new one put in its place whole would lack it (GitLab
+	 * #1258).
+	 */
+	private function file_by_file( string $content, string $rel ): void {
+		$unit = $this->rs->unit_id( Setup::is_unit( $content, $rel ) ? $rel : (string) Setup::unit_of( $content, $rel ) );
+		if ( null !== $unit ) {
+			$this->rs->dissolve_unit( $unit );
 		}
 	}
 
@@ -413,13 +546,17 @@ final class PlanPhase implements Phase {
 	/**
 	 * A full database restore must bring this site's own core tables (its
 	 * prefix's options and users): otherwise the swap would leave WordPress
-	 * without them (H1).
+	 * without them (H1). That of one site of a network must bring the site's
+	 * (GitLab #1235).
 	 *
 	 * @throws Failure When they are missing.
 	 */
 	private function check_tables( RestoreTarget $target, RestoreScope $scope ): void {
 		$names = array_column( $this->rs->tables(), 'name' );
 		$target->check_tables( $names );
+		if ( $scope->tables ) {
+			Subsites::refuse_absent( $scope->tables, $names, $this->ctx->env->table_prefix() );
+		}
 		if ( $scope->tables || ! $names ) {
 			return;
 		}
@@ -457,7 +594,7 @@ final class PlanPhase implements Phase {
 			} elseif ( $this->ctx->now() - (int) $job->run( 'waiting_since', 0 ) > Fresh::DECISION_TIMEOUT ) {
 				// end cleanly before the service's stall limit (30 minutes without progress)
 				$job->set_run( 'waiting', null );
-				throw new Failure( Failure::RESTORE_UNDECIDED, 'no restore mode was chosen in time; nothing was changed' );
+				throw new Failure( Failure::RESTORE_UNDECIDED, 'no restore mode was chosen in time; this attempt changed nothing' );
 			}
 			return false;
 		}
@@ -472,6 +609,10 @@ final class PlanPhase implements Phase {
 		}
 		if ( Fresh::KEEP === $core ) {
 			$this->keep_current_core( $job, Setup::fs( $this->ctx, $job ) );
+		}
+		LinkedDirs::settle( $job, $this->rs, Setup::fs( $this->ctx, $job ) );
+		if ( Fresh::EXACT === $core ) {
+			$this->check_core_link( $job );
 		}
 		$job->set_cursor( 'step', 'done' );
 		return true;

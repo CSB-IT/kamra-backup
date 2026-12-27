@@ -15,6 +15,7 @@
 
 namespace KamraBackup\Restore;
 
+use KamraBackup\Db\Connection;
 use KamraBackup\Job\Context;
 use KamraBackup\Job\Failure;
 use KamraBackup\Job\Job;
@@ -123,6 +124,28 @@ abstract class RestoreTarget {
 	 * $dst before the swap.
 	 */
 	abstract public function adapt_plugins( ActivePlugins $plugins, Job $job, string $dst ): void;
+
+	/**
+	 * Adjust the imported list of the plugins that a multisite network has
+	 * active on every site, before adapt_plugins(). $live and $dst: the
+	 * network's sitemeta table, as it is and as imported (null: not
+	 * replaced).
+	 */
+	abstract public function adapt_network_plugins( ActivePlugins $plugins, Job $job, string $live, ?string $dst ): void;
+
+	/**
+	 * Before the first table is switched. True when it stored something, which
+	 * the caller commits first.
+	 *
+	 * @param string|null $blogs the imported blogs table of a network, quoted; null: not restored
+	 * @param string[]    $names the final names of the restored tables
+	 */
+	abstract public function switching( Context $ctx, Connection $db, string $tok, ?string $blogs, array $names ): bool;
+
+	/**
+	 * Every table is switched.
+	 */
+	abstract public function switched( Context $ctx, string $tok ): void;
 
 	/**
 	 * Whether the imported tables are adapted to this site before the

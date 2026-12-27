@@ -18,7 +18,8 @@
  *     ones copied from the site) and swapped with two renames (the old one
  *     moved aside, the new one into place), so a plugin never runs half
  *     old, half new. Possible only when the temp directory is on the same
- *     file system and nothing untouchable lies inside; otherwise the
+ *     file system, nothing untouchable lies inside and every unchanged
+ *     file can be read; otherwise the
  *     directory goes through the per-file steps (a probe rename tells). A kill between the two
  *     renames is finished by the next tick (unit state "swapping").
  *  2. items in path order (parents first): directories created, files
@@ -26,6 +27,9 @@
  *     A file whose temp copy is gone was placed by a tick that died before
  *     its checkpoint: it is accepted when the site's file has the
  *     snapshot's content.
+ *     What is below a directory that is a link on the site goes into a new
+ *     directory beside the link, which then takes the link's place (step
+ *     "links"; in core paths a part of step 4): LinkedDirs, GitLab #1273.
  *  3. deletions, children first (a directory only when nothing
  *     untouchable remains in it).
  *  4. WordPress core (wp-admin, wp-includes, the root PHP files) in one
@@ -81,6 +85,7 @@ use KamraBackup\Job\Context;
 use KamraBackup\Job\CoreObserver;
 use KamraBackup\Job\Deadline;
 use KamraBackup\Job\Failure;
+use KamraBackup\Job\Host;
 use KamraBackup\Job\Job;
 use KamraBackup\Job\Phase;
 use KamraBackup\Job\Runner;
@@ -93,6 +98,9 @@ use KamraBackup\Wire\Paths;
  * The file swap phase.
  */
 final class FileSwapPhase implements Phase {
+
+	/** The warning, and the counter, of files that PHP can neither read nor replace. */
+	const LEFT = 'restore_unreadable_left';
 
 	/** @var Context */
 	private $ctx;
@@ -122,6 +130,7 @@ final class FileSwapPhase implements Phase {
 		}
 		$this->fs = Setup::fs( $this->ctx, $job );
 		$rs       = $this->rs;
+		$this->fs->spare( LinkedDirs::targets( $job ) );
 		$this->fs->opens_restored_dirs(
 			static function ( string $rel ) use ( $rs ): bool {
 				$it = $rs->item( Wire::AREA_FILES, $rel );
@@ -153,9 +162,14 @@ final class FileSwapPhase implements Phase {
 					}
 					break;
 				case 'items':
+					$this->fs->build_at( LinkedDirs::unfinished( $job, $rs, $this->fs ) );
 					if ( $this->items( $job, $deadline, false ) ) {
-						$job->set_cursor( 'step', 'deletes' );
+						$job->set_cursor( 'step', 'links' );
 					}
+					break;
+				case 'links':
+					$this->replace_links( $job, false );
+					$job->set_cursor( 'step', 'deletes' );
 					break;
 				case 'deletes':
 					if ( $this->items( $job, $deadline, true ) ) {
@@ -172,9 +186,10 @@ final class FileSwapPhase implements Phase {
 					break;
 				case 'root':
 					$this->root_settings( $job );
-					$job->set_cursor( 'step', 'dirs' );
+					$this->placed( $job );
 					break;
 				case 'dirs':
+					LinkedDirs::tidy( $this->ctx, $job, $this->fs ); // before the directories get their times
 					if ( $this->dirs( $job, $deadline ) ) {
 						$job->set_cursor( 'step', 'done' );
 					}
@@ -196,6 +211,12 @@ final class FileSwapPhase implements Phase {
 		// loaded, though the guard turned such a line off before
 		$this->ctx->checkpoint( $job );
 		$this->root_settings( $job );
+		$this->placed( $job );
+	}
+
+	/** Everything is in its place: from here on nothing is put back (#1282). */
+	private function placed( Job $job ): void {
+		$job->set_run( LinkedDirs::PLACED, 1 );
 		$job->set_cursor( 'step', 'dirs' );
 	}
 
@@ -231,6 +252,10 @@ final class FileSwapPhase implements Phase {
 				$this->rs->finish_unit( $u['id'] ); // nothing to do (its metadata: step 6)
 				return;
 			}
+			if ( ! $this->new_content( $u['id'] ) ) {
+				$this->rs->dissolve_unit( $u['id'] );
+				return;
+			}
 			if ( ! Paths::is_core_path( $rel ) && $this->fs->opens( dirname( $rel ) ) ) {
 				// the probe renames into the parent (plugins/, themes/): opened
 				// first when it lacks its owner's rwx, such as 0555 (GitLab #814),
@@ -240,7 +265,7 @@ final class FileSwapPhase implements Phase {
 				$this->changing( $job );
 				$this->fs->open( dirname( $rel ) );
 			}
-			if ( ! $this->swappable( $rel, $abs ) ) {
+			if ( $this->rs->unit_keeps_links( $u['id'], ! Host::can_link() ) || ! $this->copyable( $u['id'] ) || ! $this->swappable( $rel, $abs ) ) {
 				$this->rs->dissolve_unit( $u['id'] ); // core ones: their items go to the core step
 				return;
 			}
@@ -288,23 +313,82 @@ final class FileSwapPhase implements Phase {
 			$this->rs->set_unit_state( $u['id'], 'swapping' );
 			$this->ctx->checkpoint( $job );
 		}
-		if ( file_exists( $build ) ) {
-			$this->fs->parents( $rel );
-			$t = LocalFs::type_of( LocalFs::lstat( $abs ) );
-			if ( Wire::TYPE_DIR === $t && ! file_exists( $trash ) ) {
+		if ( LinkedDirs::unit_in( $this->ctx, $job, $u, $abs ) ) {
+			return; // killed after it
+		}
+		if ( ! is_dir( $build ) ) {
+			throw self::gone( $rel );
+		}
+		$this->fs->parents( $rel );
+		$aside = LinkedDirs::beside( $job, $this->fs, $rel ) . LinkedDirs::ASIDE;
+		if ( '' === $this->rs->item( Wire::AREA_FILES, $rel )['target'] ) { // no link here
+			$aside = $trash;
+			$t     = file_exists( $trash ) ? '' : LocalFs::type_of( LocalFs::lstat( $abs ) );
+			if ( Wire::TYPE_SYMLINK === $t ) {
+				throw LocalFs::became_link( $rel );
+			}
+			if ( Wire::TYPE_DIR === $t ) {
 				Opcache::invalidate_tree( $abs ); // the old files, while their paths still resolve
 				$this->fs->open( $rel ); // moved to another parent: needs write on it (GitLab #814)
-			}
-			if ( Wire::TYPE_DIR === $t && ! file_exists( $trash ) && ! @rename( $abs, $trash ) ) {
-				throw new RuntimeException( 'restore: cannot move ' . Paths::display_path( $rel ) . ' aside' );
-			}
-			if ( '' !== LocalFs::type_of( LocalFs::lstat( $abs ) ) ) {
-				$this->fs->remove_tree( $rel ); // a file or link where the directory goes
-			}
-			if ( ! @rename( $build, $abs ) ) {
-				throw new RuntimeException( 'restore: cannot move ' . Paths::display_path( $rel ) . ' into place' );
+				if ( ! @rename( $abs, $trash ) ) {
+					throw new RuntimeException( 'restore: cannot move ' . Paths::display_path( $rel ) . ' aside' );
+				}
+			} elseif ( Wire::TYPE_FILE === $t ) {
+				$this->fs->remove_tree( $rel ); // where the directory goes
 			}
 		}
+		$this->put( $job, $build, $rel, $aside );
+	}
+
+	/** A directory that was made for $rel is not there any more, and not in its place. */
+	private static function gone( string $rel ): Failure {
+		return new Failure( Failure::RESTORE_FILES, 'the new directory ' . Paths::display_path( $rel ) . ' is gone before it was in its place' );
+	}
+
+	/**
+	 * @throws RuntimeException When the directory $made does not get into the place of $rel.
+	 */
+	private function put( Job $job, string $made, string $rel, string $aside ): void {
+		$found = LinkedDirs::found( $job, $rel );
+		$told  = function ( string $name ) use ( $job, $found ): void {
+			$found( $name );
+			$this->ctx->checkpoint( $job ); // it is there, whatever comes next
+		};
+		if ( ! Place::put( $made, $this->fs->roots()->abs( $rel ), $aside, LinkedDirs::mark( $job ), $told ) ) {
+			throw new RuntimeException( 'restore: cannot move ' . Paths::display_path( $rel ) . ' into place' );
+		}
+	}
+
+	/**
+	 * Put the directories that were made beside a link (LinkedDirs) in the
+	 * link's place, now that they have all they get: those in core paths, or
+	 * the others. One that something else removed meanwhile would come back
+	 * without its files: the link stays then.
+	 *
+	 * @throws Failure When a directory that was made is not there any more.
+	 */
+	private function replace_links( Job $job, bool $core ): void {
+		$this->fs->build_at( LinkedDirs::unfinished( $job, $this->rs, $this->fs ) );
+		foreach ( LinkedDirs::outside_units( $job, $this->rs ) as $it ) {
+			$rel = $it['path'];
+			if ( Paths::is_core_path( $rel ) !== $core ) {
+				continue;
+			}
+			$abs  = $this->fs->roots()->abs( $rel );
+			$made = LinkedDirs::beside( $job, $this->fs, $rel );
+			if ( ! Place::holds( $abs, LinkedDirs::mark( $job ) ) ) { // else killed after it
+				if ( ! $it['done'] ) {
+					$this->apply( $job, $it ); // wp-admin and wp-includes themselves come after what is in them
+				}
+				if ( ! is_dir( $made ) ) {
+					throw self::gone( $rel );
+				}
+				$this->put( $job, $made, $rel, $made . LinkedDirs::ASIDE );
+			}
+			Opcache::invalidate_tree( $abs ); // else PHP may go on with what was behind the link under these paths
+			$job->work();
+		}
+		$this->fs->build_at( array() );
 	}
 
 	/**
@@ -379,7 +463,11 @@ final class FileSwapPhase implements Phase {
 				$this->notify( 'unit', $u['path'] );
 			}
 			$n = 0;
+			$this->fs->build_at( LinkedDirs::unfinished( $job, $this->rs, $this->fs ) );
 			foreach ( array( 0, 1, 2 ) as $group ) {
+				if ( 2 === $group ) {
+					$this->replace_links( $job, true );
+				}
 				while ( true ) {
 					$batch = $this->rs->pending_core( false, $group, 500, $last );
 					if ( ! $batch ) {
@@ -500,6 +588,7 @@ final class FileSwapPhase implements Phase {
 	 * When even that fails, the next request tries again (SwitchRequest).
 	 */
 	private function give_up_stand_in( StandIn $stand ): void {
+		$this->fs->build_at( array() ); // what WordPress loads, not what was made beside it
 		try {
 			$it  = $this->rs->item( Wire::AREA_FILES, StandIn::FILE );
 			$ver = $this->rs->item( Wire::AREA_FILES, 'wp-includes/version.php' );
@@ -674,7 +763,7 @@ final class FileSwapPhase implements Phase {
 					break;
 				case RS::LINK:
 					@unlink( $dest );
-					if ( ! @symlink( $it['target'], $dest ) ) {
+					if ( ! Host::link( $it['target'], $dest ) ) {
 						throw new RuntimeException( 'restore: cannot assemble the link ' . Paths::display_path( $it['path'] ) );
 					}
 					break;
@@ -691,6 +780,26 @@ final class FileSwapPhase implements Phase {
 				@touch( $dest, $it['mtime'] );
 			}
 		}
+	}
+
+	/**
+	 * Whether this process can read every file of the unit that stays as it
+	 * is and so is copied: the plan downloads what it cannot read, but the
+	 * rights may have changed since, or the plan ran as another user (WP-CLI
+	 * beside the web server's PHP). File by file such a file is left alone
+	 * (GitLab #1265).
+	 */
+	private function copyable( int $id ): bool {
+		foreach ( $this->rs->unit_items( $id ) as $it ) {
+			if ( Wire::TYPE_FILE !== $it['type'] || ! in_array( $it['action'], array( RS::SAME, RS::META ), true ) ) {
+				continue;
+			}
+			$abs = $this->fs->abs( $it['path'] );
+			if ( ! Unbacked::readable( $abs ) && null !== LocalFs::lstat( $abs ) ) {
+				return false; // (one that is gone fails the assembly: the restore would miss it)
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -753,6 +862,12 @@ final class FileSwapPhase implements Phase {
 				$this->fs->dir( $rel, $it['mode'] );
 				return;
 			case RS::LINK:
+				if ( ! Host::can_link() ) {
+					if ( Host::link_target( $this->fs->abs( $rel ) ) !== $it['target'] ) {
+						MissingLinks::leave_out( $job, $it );
+					}
+					return;
+				}
 				Opcache::invalidate_tree( $this->fs->abs( $rel ) );
 				$this->fs->link( $rel, $it['target'] );
 				Opcache::invalidate( $this->fs->abs( $rel ) );
@@ -774,11 +889,65 @@ final class FileSwapPhase implements Phase {
 					}
 					throw new Failure( Failure::RESTORE_FILES, 'the downloaded copy of ' . Paths::display_path( $rel ) . ' is gone' );
 				}
-				$this->fs->place( $src, $rel, $it['mode'], $it['mtime'] );
+				$this->place( $job, $it, $src );
 				Opcache::invalidate( $this->fs->abs( $rel ) );
-				$job->count( 'restore_files_written' );
 				return;
 		}
+	}
+
+	/**
+	 * Put the downloaded file $src in its place. When that cannot be done and
+	 * the site's file was downloaded only for its rights (as_recorded), that
+	 * one stays: with its mode put back when PHP may do that and the content
+	 * is the snapshot's, else with a warning (GitLab #1270).
+	 *
+	 * @param array<string,mixed> $it
+	 */
+	private function place( Job $job, array $it, string $src ): void {
+		$rel  = $it['path'];
+		$same = $this->as_recorded( $it );
+		try {
+			$this->fs->place( $src, $rel, $it['mode'], $it['mtime'] );
+			$job->count( 'restore_files_written' );
+		} catch ( RuntimeException $e ) {
+			if ( ! $same ) {
+				throw $e;
+			}
+			$this->fs->meta( $rel, $it['mode'], $it['mtime'] );
+			if ( ! $this->fs->same_content( $rel, $it['size'], $it['sha256'] ) ) {
+				$job->count( self::LEFT );
+				$job->warn( self::LEFT, $rel );
+			}
+		}
+	}
+
+	/**
+	 * Whether the site's file has $it's size and time: the plan then
+	 * downloaded it only because PHP could not read it (GitLab #1265).
+	 *
+	 * @param array<string,mixed> $it
+	 */
+	private function as_recorded( array $it ): bool {
+		$st = LocalFs::lstat( $this->fs->abs( $it['path'] ) );
+		return Wire::TYPE_FILE === LocalFs::type_of( $st ) && $st['size'] === $it['size'] && $st['mtime'] === $it['mtime'];
+	}
+
+	/**
+	 * Whether anything of a unit gets other content or goes. Files that only
+	 * lack their recorded mode or time, or that PHP cannot read, are seen to
+	 * one by one: the directory may be another user's, which PHP cannot move
+	 * aside, and then they stay as they are (GitLab #1270).
+	 */
+	private function new_content( int $id ): bool {
+		foreach ( $this->rs->unit_items( $id ) as $it ) {
+			if ( in_array( $it['action'], array( RS::LINK, RS::DELETE ), true )
+				|| ( RS::FETCH === $it['action'] && ! $this->as_recorded( $it ) )
+				|| ( RS::DIR === $it['action'] && Wire::TYPE_DIR !== LocalFs::type_of( LocalFs::lstat( $this->fs->abs( $it['path'] ) ) ) ) // a link: what is behind it looks unchanged
+			) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -803,6 +972,9 @@ final class FileSwapPhase implements Phase {
 
 	/** The marker's author of a settings line the restore turned off. */
 	const OFF_BY = 'Kamra Backup restore';
+
+	/** Why the guard turned a line off. */
+	const OFF_GUARD = 'this restore removes this file';
 
 	/** @var int|null the guard's wait in tests (null: user_ini_ttl's rule) */
 	private static $guard_wait = null;
@@ -872,7 +1044,7 @@ final class FileSwapPhase implements Phase {
 				return $this->restore_removes( $f );
 			};
 			foreach ( self::root_settings_names() as $rel ) {
-				$this->settings_off( $job, $rel, 'guard', $removes, 'this restore removes this file' );
+				$this->settings_off( $job, $rel, 'guard', $removes, self::OFF_GUARD );
 			}
 			$job->set_cursor( 'guarded', 1 );
 			$this->ctx->checkpoint( $job );
@@ -920,59 +1092,88 @@ final class FileSwapPhase implements Phase {
 		if ( $wait > 0 ) {
 			$job->set_cursor( 'guard_until', max( (int) $job->cursor( 'guard_until', 0 ), time() + $wait ) );
 		}
+		if ( 'guard' === $key ) {
+			$job->set_cursor( 'guard_off', array( $rel => $off ) + (array) $job->cursor( 'guard_off', array() ) );
+		}
 		$this->root_warn( $job, $key . ':' . $rel, $rel, 'restore_root_conf_line_off', implode( ', ', $off ) );
+		$this->write_settings( $rel, $new, (int) $st['mode'] );
+	}
+
+	/** A root settings file written anew. */
+	private function write_settings( string $rel, string $body, int $mode ): void {
+		$abs = $this->fs->abs( $rel );
 		$tmp = $abs . '.kbtmp';
-		if ( false === @file_put_contents( $tmp, $new ) || ! @chmod( $tmp, (int) $st['mode'] & 07777 ) || ! @rename( $tmp, $abs ) ) {
+		if ( false === @file_put_contents( $tmp, $body ) || ! @chmod( $tmp, $mode & 07777 ) || ! @rename( $tmp, $abs ) ) {
 			@unlink( $tmp );
 			throw new RuntimeException( 'restore: cannot write ' . Paths::display_path( $rel ) );
 		}
 	}
 
 	/**
+	 * Turn the lines of the root settings file $rel that this restore's
+	 * guard turned off on again when the file they load is there after all
+	 * (GitLab #1293): the snapshot has a file where the site had a link to
+	 * one that this restore removed. Not those of an earlier restore
+	 * (cursor guard_off: file => what its lines loaded). Warned before the
+	 * change.
+	 */
+	private function settings_on( Job $job, string $rel ): void {
+		$off = ( (array) $job->cursor( 'guard_off', array() ) )[ $rel ] ?? array();
+		$abs = $this->fs->abs( $rel );
+		$st  = LocalFs::lstat( $abs );
+		if ( ! $off || Wire::TYPE_FILE !== LocalFs::type_of( $st ) || (int) $st['size'] > self::ROOT_SETTINGS_MAX ) {
+			return;
+		}
+		$on   = array();
+		$body = (string) @file_get_contents( $abs );
+		$new  = RootSettings::back_on( $body, '.htaccess' === $rel, $off, $on, self::OFF_BY, self::OFF_GUARD );
+		if ( ! $on ) {
+			return;
+		}
+		$this->changing( $job );
+		$this->root_warn( $job, 'on:' . $rel, $rel, 'restore_root_conf_line_on', implode( ', ', $on ) );
+		$this->write_settings( $rel, $new, (int) $st['mode'] );
+	}
+
+
+	/**
 	 * Whether this restore removes the file $f (an absolute path, as a
 	 * settings file names it) of the site: its entry, or one of its parent
 	 * directories', is deleted or becomes something other than what it is
-	 * (a file a directory or a link; a directory a file or a link). A path
-	 * outside the site's roots is never removed by it.
+	 * (a file a directory or a link; a directory a file or a link), or the
+	 * snapshot lacks it and it is behind a link that a directory replaces
+	 * (LinkedDirs). Where links lead to $f, the same for each path below
+	 * the site's roots by which it is reached (RootSettings::below). A path
+	 * outside the roots is never removed by it.
 	 */
 	private function restore_removes( string $f ): bool {
-		$rel = $this->site_rel( $f );
-		if ( null === $rel ) {
-			return false;
+		$roots = array( '' => $this->fs->abs( '' ) );
+		foreach ( $this->fs->roots()->extra_names() as $name ) {
+			$roots[ $name ] = $this->fs->abs( $name );
 		}
+		foreach ( RootSettings::below( $f, $roots ) as list( $name, $rest ) ) {
+			if ( $this->entry_goes( '' === $name ? $rest : $name . '/' . $rest ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** restore_removes() for the file at the files-area path $rel. */
+	private function entry_goes( string $rel ): bool {
 		$type = Wire::TYPE_FILE;
 		for ( $p = $rel; '' !== $p && '.' !== $p; $p = dirname( $p ) ) {
 			$it = $this->rs->item( Wire::AREA_FILES, $p );
 			if ( null !== $it && ( RS::DELETE === $it['action'] || ( $type !== $it['type'] && ! in_array( $it['action'], array( RS::SAME, RS::KEEP, RS::META ), true ) ) ) ) {
 				return true;
 			}
+			if ( null !== $it && Wire::TYPE_DIR === $it['type'] && '' !== $it['target'] && RS::DIR === $it['action'] ) {
+				$own = $this->rs->item( Wire::AREA_FILES, $rel );
+				return null === $own || RS::KEEP === $own['action'];
+			}
 			$type = Wire::TYPE_DIR;
 		}
 		return false;
-	}
-
-	/**
-	 * The files-area path of the absolute path $f (also through links, as
-	 * realpath resolves it), or null outside the site's roots.
-	 */
-	private function site_rel( string $f ): ?string {
-		$roots = array( '' => $this->fs->abs( '' ) );
-		foreach ( $this->fs->roots()->extra_names() as $name ) {
-			$roots[ $name ] = $this->fs->abs( $name );
-		}
-		$real = @realpath( $f );
-		foreach ( array_unique( array_filter( array( $f, false === $real ? '' : $real ) ) ) as $path ) {
-			foreach ( $roots as $name => $root ) {
-				$rreal = @realpath( $root );
-				foreach ( array_unique( array_filter( array( rtrim( $root, '/' ), false === $rreal ? '' : $rreal ) ) ) as $r ) {
-					if ( 0 === strpos( $path, $r . '/' ) ) {
-						$rest = substr( $path, strlen( $r ) + 1 );
-						return '' === (string) $name ? $rest : $name . '/' . $rest;
-					}
-				}
-			}
-		}
-		return null;
 	}
 
 	/**
@@ -989,9 +1190,11 @@ final class FileSwapPhase implements Phase {
 	 * copy that is gone was placed or removed by such a tick (a placed one
 	 * without a warning has the snapshot's content; otherwise the restore
 	 * fails, as the items step does). Then the root settings files left on
-	 * disk, the site's own ones among them, have their lines that load a
-	 * missing file by an absolute path turned off (#1137; warning
-	 * restore_root_conf_line_off), so no request runs under one.
+	 * disk, the site's own ones among them, have the lines that the guard
+	 * turned off turned on again when their file is there (settings_on),
+	 * and their lines that load a missing file by an absolute path turned
+	 * off (#1137; warning restore_root_conf_line_off), so no request runs
+	 * under one.
 	 */
 	private function root_settings( Job $job ): void {
 		foreach ( self::root_settings_names() as $rel ) {
@@ -1028,13 +1231,14 @@ final class FileSwapPhase implements Phase {
 					continue;
 				}
 			}
-			$this->fs->place( $src, $rel, $it['mode'], $it['mtime'] );
-			$job->count( 'restore_files_written' );
+			$this->place( $job, $it, $src );
 		}
 		foreach ( self::root_settings_names() as $rel ) {
+			$this->settings_on( $job, $rel );
 			$this->settings_off( $job, $rel, 'left', array( RootSettings::class, 'missing' ), RootSettings::MISSING );
 		}
 		$job->set_cursor( 'root_warned', null );
+		$job->set_cursor( 'guard_off', null );
 	}
 
 	/** A root settings file left out: warned and counted, then its downloaded copy removed. */

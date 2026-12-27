@@ -10,6 +10,7 @@ namespace KamraBackup\Restore;
 
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are never output raw; admin screens escape them.
 
+use KamraBackup\Db\Connection;
 use KamraBackup\Job\Context;
 use KamraBackup\Job\Failure;
 use KamraBackup\Job\Job;
@@ -89,6 +90,21 @@ final class InPlaceTarget extends RestoreTarget {
 	 */
 	public function adapt_plugins( ActivePlugins $plugins, Job $job, string $dst ): void {
 		$plugins->keep_active( $job, $dst );
+	}
+
+	public function adapt_network_plugins( ActivePlugins $plugins, Job $job, string $live, ?string $dst ): void {
+		$plugins->keep_network_active( $job, $live, $dst );
+	}
+
+	public function switching( Context $ctx, Connection $db, string $tok, ?string $blogs, array $names ): bool {
+		return false;
+	}
+
+	/**
+	 * What a fresh restore left here is no longer what it brought (GitLab #1232).
+	 */
+	public function switched( Context $ctx, string $tok ): void {
+		FreshSwitch::forget( $ctx->kv() );
 	}
 
 	public function adapts(): bool {

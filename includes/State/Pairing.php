@@ -11,7 +11,14 @@
  * <endpoint>/?rest_route=/kamra-backup/v1/pair-proof&challenge=<hex>; proof()
  * answers with a signature by the pending key (its own "WPK2-PAIR" string,
  * so the endpoint is not a general signing oracle), and only for a short
- * time after pair() started.
+ * time after pair() started. Later the service fetches the same proof, by
+ * the site's own key, to see whether it reaches a site that asks for its
+ * steps (GitLab #122): proof() answers that one challenge which the service
+ * named in its signed answer a moment before.
+ *
+ * A site that the service cannot reach is connected without the proof
+ * (pair() with $unchecked, the route pair/poll) when the administrator says
+ * so; with a connect key only.
  *
  * WordPress is needed for the options and the HTTP request; the key file
  * logic is plain PHP.
@@ -25,9 +32,11 @@ namespace KamraBackup\State;
 
 use RuntimeException;
 use KamraBackup\Crypto;
+use KamraBackup\Job\PollState;
 use KamraBackup\Protocol\Client;
 use KamraBackup\Protocol\Transport;
 use KamraBackup\Store\NonceStore;
+use KamraBackup\Wire;
 use KamraBackup\Wire\Ids;
 use KamraBackup\Wire\Json;
 
@@ -47,6 +56,19 @@ final class Pairing {
 	const KEY_FILE     = 'site.key';
 	const PENDING_FILE = 'pair-pending.json';
 	const PENDING_TTL  = 120;
+
+	/** The connect key of a refused connection, kept for a while for the button that connects without the check. */
+	const OFFER_FILE = 'pair-offer.json';
+	const OFFER_TTL  = 900;
+
+	/**
+	 * How the service's refusals begin that mean it did not reach the site
+	 * (Go internal/ingest/pair.go; pinned by its tests), with their codes.
+	 */
+	const UNREACHABLE = array(
+		Wire::E_FORBIDDEN => 'the endpoint proof failed',
+		Wire::E_BUSY      => 'sites of this account were connected too often',
+	);
 
 	/** @var string */
 	private $dir;
@@ -127,15 +149,62 @@ final class Pairing {
 	 * Pair with the service: a fresh keypair as a pending pairing (TTL
 	 * 120 s), the pair request (the server fetches the proof from us while
 	 * it waits), then the key and the facts stored. Returns the site id.
+	 * $unchecked: the service does not fetch the proof (pair/poll).
 	 *
+	 * @throws UnreachableSite  When the service could not reach the site: it may be connected with $unchecked.
 	 * @throws RuntimeException With a message for the administrator.
 	 */
-	public function pair( Transport $transport, string $server_url, string $connect_key ): string {
+	public function pair( Transport $transport, string $server_url, string $connect_key, bool $unchecked = false ): string {
 		$connect_key = trim( $connect_key );
 		if ( '' === $connect_key || strlen( $connect_key ) > 256 ) {
 			throw new RuntimeException( __( 'Enter the connect key.', 'kamra-backup' ) );
 		}
-		return (string) $this->register( $transport, $server_url, array( 'connect_key' => $connect_key ) )['site_id'];
+		$this->drop_offer();
+		return (string) $this->register( $transport, $server_url, array( 'connect_key' => $connect_key ), null, $unchecked ? Wire::ENDPOINT_PAIR_POLL : 'pair' )['site_id'];
+	}
+
+	/**
+	 * Keep what pair() was called with, for the button that connects the
+	 * site without the check of its address. In a private file, as every
+	 * key: never in the database.
+	 */
+	public function offer( string $server_url, string $connect_key ): void {
+		StateDir::write_private(
+			$this->dir . '/' . self::OFFER_FILE,
+			Json::encode(
+				array(
+					'server'  => $server_url,
+					'key'     => $connect_key,
+					'expires' => time() + self::OFFER_TTL,
+				)
+			)
+		);
+	}
+
+	/**
+	 * What offer() kept, null when there is nothing or it is too old.
+	 *
+	 * @return array{server:string,key:string}|null
+	 */
+	public function offered(): ?array {
+		$file = $this->dir . '/' . self::OFFER_FILE;
+		$raw  = is_file( $file ) ? @file_get_contents( $file ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		$o    = false === $raw ? null : json_decode( $raw, true );
+		if ( ! is_array( $o ) || ! isset( $o['server'], $o['key'], $o['expires'] ) || ! is_string( $o['server'] ) || ! is_string( $o['key'] )
+			|| (int) $o['expires'] < time() ) {
+			if ( false !== $raw ) {
+				$this->drop_offer();
+			}
+			return null;
+		}
+		return array(
+			'server' => $o['server'],
+			'key'    => $o['key'],
+		);
+	}
+
+	private function drop_offer(): void {
+		@unlink( $this->dir . '/' . self::OFFER_FILE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions
 	}
 
 	/**
@@ -143,27 +212,31 @@ final class Pairing {
 	 * WP 2.2): the same proof and storage as pair(); the key decides
 	 * whether this site takes over the key's site (repair: its site id, the
 	 * old installation's key stops working) or becomes a new site (clone).
-	 * Returns the site id and what to restore.
+	 * Returns the site id and what to restore. $network: this WordPress is
+	 * an empty multisite network, onto which a network's snapshot is restored
+	 * (FreshFlow::network, GitLab #126); a service before 1.4.0 refuses it.
 	 *
+	 * @param array{subdomain:bool,sites:int}|null $network
 	 * @return array{site_id:string,restore:array{mode:string,snapshot_id:string,snapshot_time:int,wp_version:string,php_version:string,source_site_id:string}}
 	 * @throws RuntimeException With a message for the administrator.
 	 */
-	public function pair_restore( Transport $transport, string $server_url, string $restore_key ): array {
+	public function pair_restore( Transport $transport, string $server_url, string $restore_key, ?array $network = null ): array {
 		$restore_key = trim( $restore_key );
 		if ( 1 !== preg_match( '/^wpkr_[A-Za-z0-9_-]{1,250}$/D', $restore_key ) ) {
 			throw new RuntimeException( __( 'Enter the restore key (it starts with wpkr_).', 'kamra-backup' ) );
 		}
-		$data = $this->register(
-			$transport,
-			$server_url,
-			array( 'restore_key' => $restore_key ),
-			static function ( array $data ): bool {
-				$r = isset( $data['restore'] ) && is_array( $data['restore'] ) ? $data['restore'] : null;
-				return null !== $r && isset( $r['mode'], $r['snapshot_id'], $r['source_site_id'] ) && in_array( $r['mode'], array( 'repair', 'clone' ), true )
-					&& is_string( $r['snapshot_id'] ) && Ids::is_run_id( $r['snapshot_id'] ) && is_string( $r['source_site_id'] ) && Crypto::is_key_id( $r['source_site_id'] );
-			}
-		);
-		$r    = $data['restore'];
+		$valid = static function ( array $data ): bool {
+			$r = isset( $data['restore'] ) && is_array( $data['restore'] ) ? $data['restore'] : null;
+			return null !== $r && isset( $r['mode'], $r['snapshot_id'], $r['source_site_id'] ) && in_array( $r['mode'], array( 'repair', 'clone' ), true )
+				&& is_string( $r['snapshot_id'] ) && Ids::is_run_id( $r['snapshot_id'] ) && is_string( $r['source_site_id'] ) && Crypto::is_key_id( $r['source_site_id'] );
+		};
+		$key   = array( 'restore_key' => $restore_key ) + ( null === $network ? array() : array( 'network' => $network ) );
+		try {
+			$data = $this->register( $transport, $server_url, $key, $valid );
+		} catch ( UnreachableSite $e ) {
+			throw new RuntimeException( rtrim( $e->getMessage(), '.' ) . '. ' . __( 'A restore key works only for a site that the service can reach. Remove what keeps the service out and try again, or restore the site with the standalone restorer.', 'kamra-backup' ) );
+		}
+		$r = $data['restore'];
 		return array(
 			'site_id' => (string) $data['site_id'],
 			'restore' => array(
@@ -180,12 +253,14 @@ final class Pairing {
 	/**
 	 * The pairing exchange shared by pair() and pair_restore().
 	 *
-	 * @param array<string,string> $key   connect_key or restore_key
-	 * @param callable|null        $valid extra check of the decoded answer
+	 * @param array<string,mixed> $key   connect_key or restore_key (with network)
+	 * @param callable|null       $valid extra check of the decoded answer
+	 * @param string              $route pair, or Wire::ENDPOINT_PAIR_POLL
 	 * @return array<string,mixed> the decoded answer
+	 * @throws UnreachableSite  When the service could not reach the site.
 	 * @throws RuntimeException With a message for the administrator.
 	 */
-	private function register( Transport $transport, string $server_url, array $key, ?callable $valid = null ): array {
+	private function register( Transport $transport, string $server_url, array $key, ?callable $valid = null, string $route = 'pair' ): array {
 		$server_url = untrailingslashit( trim( $server_url ) );
 		try {
 			list( $origin, $base ) = Client::split_url( $server_url, self::allow_http() );
@@ -219,7 +294,7 @@ final class Pairing {
 		try {
 			$r = $transport->send(
 				'POST',
-				$origin . $base . Client::PREFIX . 'pair',
+				$origin . $base . Client::PREFIX . $route,
 				array(
 					'Content-Type' => 'application/json',
 					'Accept'       => 'application/json',
@@ -244,8 +319,16 @@ final class Pairing {
 			$data = null;
 		}
 		if ( 200 !== $r['status'] || ! is_array( $data ) ) {
-			$msg = is_array( $data ) && isset( $data['message'] ) && is_string( $data['message'] ) ? $data['message'] : 'HTTP ' . $r['status'];
-			throw new RuntimeException( sprintf( /* translators: %s: reason given by the service */ __( 'The wpKamra service refused the connection: %s', 'kamra-backup' ), sanitize_text_field( $msg ) ) );
+			$msg  = is_array( $data ) && isset( $data['message'] ) && is_string( $data['message'] ) ? $data['message'] : 'HTTP ' . $r['status'];
+			$code = is_array( $data ) && isset( $data['code'] ) && is_string( $data['code'] ) ? $data['code'] : '';
+			if ( 404 === $r['status'] && 'pair' !== $route ) {
+				throw new RuntimeException( __( 'This wpKamra service cannot connect a site without checking its address yet. Ask your provider to update it, or remove what keeps the service out of this site.', 'kamra-backup' ) );
+			}
+			$text = sprintf( /* translators: %s: reason given by the service */ __( 'The wpKamra service refused the connection: %s', 'kamra-backup' ), sanitize_text_field( $msg ) );
+			if ( 'pair' === $route && isset( self::UNREACHABLE[ $code ] ) && 0 === strpos( $msg, self::UNREACHABLE[ $code ] ) ) {
+				throw new UnreachableSite( $text );
+			}
+			throw new RuntimeException( $text );
 		}
 		$site_id = isset( $data['site_id'] ) && is_string( $data['site_id'] ) ? $data['site_id'] : '';
 		$spk     = isset( $data['server_public_key'] ) && is_string( $data['server_public_key'] ) ? base64_decode( $data['server_public_key'], true ) : false;
@@ -286,7 +369,8 @@ final class Pairing {
 	}
 
 	/**
-	 * Answer a pairing challenge, only while a pairing is pending.
+	 * Answer a challenge, only while a pairing is pending or when the service
+	 * named it a moment ago (its probe).
 	 *
 	 * @return string|null base64 signature
 	 */
@@ -298,13 +382,24 @@ final class Pairing {
 		$raw  = is_file( $file ) ? @file_get_contents( $file ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors
 		$p    = false === $raw ? null : json_decode( $raw, true );
 		if ( ! is_array( $p ) || ! isset( $p['sk'], $p['pk'], $p['endpoint'], $p['expires'] ) || (int) $p['expires'] < time() ) {
-			return null;
+			return $this->probe_proof( $challenge );
 		}
 		$sk = base64_decode( (string) $p['sk'], true );
 		if ( false === $sk || 64 !== strlen( $sk ) ) {
 			return null;
 		}
 		return Crypto::sign_pair( $sk, $challenge, (string) $p['endpoint'], (string) $p['pk'] );
+	}
+
+	/**
+	 * The proof for the service's probe: by the site's key, over the address
+	 * the site was connected with.
+	 */
+	private function probe_proof( string $challenge ): ?string {
+		if ( ! $this->is_paired() || ! ( new PollState( $this->dir, $this->site_id() ) )->announced( $challenge, time() ) ) {
+			return null;
+		}
+		return Crypto::sign_pair( $this->secret_key(), $challenge, (string) get_option( self::OPT_ENDPOINT, '' ), (string) get_option( self::OPT_SITE_PK, '' ) );
 	}
 
 	/**

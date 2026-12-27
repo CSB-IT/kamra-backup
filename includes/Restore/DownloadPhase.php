@@ -33,6 +33,7 @@ use RuntimeException;
 use KamraBackup\Job\Context;
 use KamraBackup\Job\Deadline;
 use KamraBackup\Job\Failure;
+use KamraBackup\Job\Host;
 use KamraBackup\Job\Job;
 use KamraBackup\Job\Phase;
 use KamraBackup\Store\RestoreState;
@@ -84,9 +85,15 @@ final class DownloadPhase implements Phase {
 		if ( ! $job->cursor( 'space_checked' ) ) {
 			// downloads plus the unchanged files copied into whole-directory swaps (L4)
 			$need = $this->rs->fetch_bytes() + $this->rs->unit_copy_bytes();
-			$free = @disk_free_space( $this->ctx->tmp( 'restore' ) );
-			if ( false !== $free && $free < $need * 1.1 + 64 * 1024 * 1024 ) {
+			$free = Host::free_space( $this->ctx->tmp( 'restore' ) );
+			if ( null !== $free && $free < $need * 1.1 + 64 * 1024 * 1024 ) {
 				throw new Failure( Failure::RESTORE_NO_SPACE, sprintf( 'the restore needs %d bytes of temp space, %d are free', $need, (int) $free ) );
+			}
+			foreach ( LinkedDirs::bytes_elsewhere( $job, $this->rs, Setup::fs( $this->ctx, $job ), $this->ctx->tmp( 'restore' ) ) as $need ) {
+				$free = Host::free_space( $need['dir'] );
+				if ( null !== $free && $free < $need['bytes'] * 1.1 ) {
+					throw new Failure( Failure::RESTORE_NO_SPACE, sprintf( 'the restore needs %d bytes in the directory %s, %d are free', $need['bytes'], $need['dir'], (int) $free ) );
+				}
 			}
 			$job->set_cursor( 'space_checked', true );
 		}

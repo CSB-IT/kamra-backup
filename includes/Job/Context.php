@@ -90,10 +90,54 @@ final class Context {
 	}
 
 	/**
-	 * Remove every temp file (job start, end, reset).
+	 * Remove every temp file (job start, end, reset), also what end_tmp()
+	 * left of a job whose process was killed.
 	 */
 	public function clean_tmp(): void {
+		$names = @scandir( dirname( $this->tmp ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		foreach ( false === $names ? array() : $names as $n ) {
+			if ( 0 === strpos( $n, basename( $this->tmp ) . '-' ) ) {
+				StateDir::remove( dirname( $this->tmp ) . '/' . $n );
+			}
+		}
 		StateDir::remove( $this->tmp );
+	}
+
+	/**
+	 * Remove $job's temp files before its end is saved, which may need their
+	 * room. A restore's get another name first, in one rename, with the
+	 * reason of its end among them: while a directory of that name is there
+	 * (ended; until the next clean_tmp()) the restore does not go on, as it
+	 * would take what a killed removal left for the whole (GitLab #1286).
+	 */
+	public function end_tmp( Job $job ): void {
+		$end = $this->end_dir( $job );
+		if ( '' !== $end ) {
+			// phpcs:disable WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions -- the plugin's own directory; a full disk has no room for the reason
+			@file_put_contents( $this->tmp . '/why', $job->error_code() . "\n" . $job->error_message() );
+			@rename( $this->tmp, $end );
+			// phpcs:enable
+			foreach ( array( 'restore', 'units', 'trash' ) as $sub ) {
+				StateDir::remove( $end . '/' . $sub );
+			}
+		}
+		StateDir::remove( $this->tmp );
+	}
+
+	/** Why $job, which runs, has ended: the removal of its temp files began. Null when it did not. */
+	public function ended( Job $job ): ?Failure {
+		$end = $this->end_dir( $job );
+		if ( '' === $end || ! is_dir( $end ) ) {
+			return null;
+		}
+		$why = explode( "\n", (string) @file_get_contents( $end . '/why' ), 2 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions -- a local file
+		return '' !== $why[0] && isset( $why[1] ) ? new Failure( $why[0], $why[1] )
+			: new Failure( Failure::RESTORE_FILES, 'the restore had ended, and its process was stopped before it could say so: what it had downloaded and made is gone' );
+	}
+
+	/** The name of a restore's temp directory once the restore ends; '' before its plan began, and for a backup. */
+	private function end_dir( Job $job ): string {
+		return null === $job->run( 'tok' ) ? '' : $this->tmp . '-' . $job->run( 'tok' );
 	}
 
 	/**

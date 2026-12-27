@@ -31,46 +31,67 @@ final class BatchUploader {
 
 	const MODE = 0644;
 
-	/** @var array<int,array{local:string,rel:string}> */
-	private $pending;
+	/** @var array<int,array{local:string,rel:string,size:int}> size: when it was queued */
+	private $pending = array();
 	/** @var array<string,mixed>|null */
 	private $session;
-	/** @var array<string,int> the queued files' sizes by path, as far as pending_bytes() read them */
-	private $sizes = array();
 
 	/**
-	 * @param array<int,array{local:string,rel:string}> $pending
-	 * @param array<string,mixed>|null                  $session
+	 * @param array<int,array{local:string,rel:string,size?:int}> $pending without sizes when an older plugin queued it
+	 * @param array<string,mixed>|null                            $session
 	 */
 	public function __construct( array $pending, ?array $session ) {
-		$this->pending = array_values( $pending );
+		foreach ( $pending as $p ) {
+			$this->pending[] = $p + array( 'size' => (int) self::size( $p['local'] ) );
+		}
 		$this->session = $session;
 	}
 
 	/**
-	 * Queue a file; a file already queued under $rel is replaced.
+	 * Queue a finished file; one already queued under $rel is replaced.
 	 */
 	public function add( string $local, string $rel ): void {
 		$this->drop( $rel );
 		$this->pending[] = array(
 			'local' => $local,
 			'rel'   => $rel,
+			'size'  => (int) self::size( $local ),
 		);
 	}
 
+	/** @return int|false */
+	private static function size( string $local ) {
+		clearstatcache( true, $local );
+		return @filesize( $local ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	}
+
 	/**
-	 * Remove (and delete) queued files whose path starts with $prefix.
+	 * Take the files whose path starts with $prefix off the batch. The caller
+	 * deletes them once that is checkpointed: a job that goes back to the
+	 * checkpoint before still needs them (GitLab #1200).
+	 *
+	 * @return string[] their temp files
 	 */
-	public function drop( string $prefix ): void {
+	public function drop( string $prefix ): array {
+		$gone = array();
 		foreach ( $this->pending as $i => $p ) {
 			if ( 0 === strpos( $p['rel'], $prefix ) ) {
-				if ( $p['rel'] !== $prefix ) {
-					@unlink( $p['local'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions
-				}
-				unset( $this->pending[ $i ], $this->sizes[ $p['rel'] ] );
+				$gone[] = $p['local'];
+				unset( $this->pending[ $i ] );
 			}
 		}
 		$this->pending = array_values( $this->pending );
+		return $gone;
+	}
+
+	/** Whether a queued file whose path starts with $prefix is gone or has another size than when it was queued. */
+	public function lost( string $prefix ): bool {
+		foreach ( $this->pending as $p ) {
+			if ( 0 === strpos( $p['rel'], $prefix ) && self::size( $p['local'] ) !== $p['size'] ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public function is_empty(): bool {
@@ -83,23 +104,14 @@ final class BatchUploader {
 	}
 
 	/**
-	 * The size of the queued files. Each is read once: the dump asks for it
-	 * at every table and chunk, and a file does not change while it waits.
+	 * The size of the queued files.
 	 */
 	public function pending_bytes(): int {
-		$n = 0;
-		foreach ( $this->pending as $p ) {
-			if ( ! isset( $this->sizes[ $p['rel'] ] ) ) {
-				clearstatcache( true, $p['local'] );
-				$this->sizes[ $p['rel'] ] = (int) @filesize( $p['local'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-			}
-			$n += $this->sizes[ $p['rel'] ];
-		}
-		return $n;
+		return array_sum( array_column( $this->pending, 'size' ) );
 	}
 
 	/**
-	 * @return array<int,array{local:string,rel:string}>
+	 * @return array<int,array{local:string,rel:string,size:int}>
 	 */
 	public function pending(): array {
 		return $this->pending;
@@ -130,11 +142,13 @@ final class BatchUploader {
 		$entries = array();
 		$meta    = array();
 		foreach ( $this->pending as $i => $p ) {
-			clearstatcache( true, $p['local'] );
-			$size = @filesize( $p['local'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			$size = self::size( $p['local'] );
 			$sha  = @hash_file( 'sha256', $p['local'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 			if ( false === $size || false === $sha ) {
 				throw new Transient( 'database temp file missing: ' . $p['rel'] );
+			}
+			if ( $size !== $p['size'] ) {
+				throw new Transient( "database temp file of {$size} instead of {$p['size']} bytes: {$p['rel']}" );
 			}
 			$meta[ $i ] = array(
 				'area'   => Wire::AREA_DATABASE,

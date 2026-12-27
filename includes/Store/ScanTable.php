@@ -125,6 +125,19 @@ final class ScanTable {
 	}
 
 	/**
+	 * A link that PHP cannot read (GitLab #1264): it is there, and a version
+	 * of it that the manifest holds stays there and on the server, but this
+	 * run cannot send it.
+	 */
+	public function put_unread_link( string $rel ): void {
+		if ( null !== $this->f ) {
+			$this->f->put_unread_link( $rel );
+			return;
+		}
+		$this->pdo->prepare( "INSERT OR REPLACE INTO scan (path, type, size, mtime, mode, state, hashed, done) VALUES (?, 'l', 0, 0, 0, 0, 1, -1)" )->execute( array( $rel ) );
+	}
+
+	/**
 	 * Rolling audit: mark unchanged files for re-hashing, least recently
 	 * audited first, until $budget bytes are picked.
 	 *
@@ -307,7 +320,8 @@ final class ScanTable {
 	 * Files-area paths that could not be read: unreadable files and the
 	 * directories that failed to list (GitLab #541). The commit sends them
 	 * so the service keeps what it holds at or below them; a full listing
-	 * would otherwise drop the contents of an unlistable directory.
+	 * would otherwise drop the contents of an unlistable directory. The
+	 * links are not among them (unread_links).
 	 *
 	 * @return string[]
 	 */
@@ -317,7 +331,30 @@ final class ScanTable {
 		}
 		return array_map(
 			'strval',
-			$this->pdo->query( 'SELECT path FROM scan WHERE done = -1 UNION SELECT path FROM scan_failed WHERE length(path) > 0 ORDER BY path LIMIT ' . (int) $limit )->fetchAll( \PDO::FETCH_COLUMN ) // phpcs:ignore WordPress.DB.RestrictedClasses.mysql__PDO -- the plugin's own SQLite state store, not the WordPress database
+			$this->pdo->query( 'SELECT path FROM scan WHERE done = -1 AND type <> \'l\' UNION SELECT path FROM scan_failed WHERE length(path) > 0 ORDER BY path LIMIT ' . (int) $limit )->fetchAll( \PDO::FETCH_COLUMN ) // phpcs:ignore WordPress.DB.RestrictedClasses.mysql__PDO -- the plugin's own SQLite state store, not the WordPress database
+		);
+	}
+
+	/** How many failed_paths there are. */
+	public function failed_count(): int {
+		if ( null !== $this->f ) {
+			return $this->f->failed_count();
+		}
+		return (int) $this->pdo->query( "SELECT COUNT(*) FROM (SELECT path FROM scan WHERE done = -1 AND type <> 'l' UNION SELECT path FROM scan_failed WHERE length(path) > 0)" )->fetchColumn();
+	}
+
+	/**
+	 * The links that PHP could not read (put_unread_link), in path order.
+	 *
+	 * @return string[]
+	 */
+	public function unread_links( int $limit ): array {
+		if ( null !== $this->f ) {
+			return $this->f->unread_links( $limit );
+		}
+		return array_map(
+			'strval',
+			$this->pdo->query( "SELECT path FROM scan WHERE done = -1 AND type = 'l' ORDER BY path LIMIT " . (int) $limit )->fetchAll( \PDO::FETCH_COLUMN ) // phpcs:ignore WordPress.DB.RestrictedClasses.mysql__PDO -- the plugin's own SQLite state store, not the WordPress database
 		);
 	}
 

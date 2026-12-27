@@ -77,6 +77,14 @@ final class Tick {
 	}
 
 	/**
+	 * Whether a raw (signed) tick query says that the site is to ask for its
+	 * steps from now on (Go siteproto.TickAskParam, GitLab #122).
+	 */
+	public static function asks( string $query ): bool {
+		return in_array( Wire::TICK_ASK_PARAM . '=1', explode( '&', $query ), true );
+	}
+
+	/**
 	 * Tick response body (Go siteproto.TickResponse) in wire key order;
 	 * empty optional fields are omitted. $progress is null or
 	 * array('done' => int, 'total' => int) with total 0 meaning unknown.

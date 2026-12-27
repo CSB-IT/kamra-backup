@@ -10,6 +10,9 @@
  *  - a match must end at a boundary: not followed by a host or path
  *    character, so http://wp never touches http://wpdb or
  *    http://wp.example.com (a sentence-ending dot is fine);
+ *  - of a multisite network whose sites are subdomains, the hosts of its
+ *    sites in the same forms (GitLab #126): one expression for "a name below
+ *    the old domain" and a lookup, not a pair for each of thousands;
  *  - a value that is PHP-serialized is parsed byte by byte: each string
  *    inside (array values and object properties, recursively, including
  *    strings that are themselves serialized or JSON) is replaced and its
@@ -40,11 +43,21 @@ final class Replacer {
 	private $needles = array();
 	/** @var int values left untouched because they did not parse */
 	public $broken = 0;
+	/** @var array<string,string> hosts of a network's subdomains, old => new */
+	private $sites = array();
+	/** @var string the scheme their URLs get, with its colon */
+	private $scheme = '';
+	/** @var int bytes of a string that decide on a match (reach()) */
+	private $reach = 0;
 
 	/**
-	 * @param array<int,array{0:string,1:string}> $pairs old URL => new URL
+	 * @param array<int,array{0:string,1:string}>                                                  $pairs old URL => new URL
+	 * @param array{base:string,hosts:array<string,string>,names?:array<string,string>}|null $sites a network's (NetworkAddress::hosts): its subdomains, which get the scheme of the first pair's new URL, and further pairs
 	 */
-	public function __construct( array $pairs ) {
+	public function __construct( array $pairs, ?array $sites = null ) {
+		foreach ( $sites['names'] ?? array() as $from => $to ) {
+			$pairs[] = array( $from, $to );
+		}
 		foreach ( $pairs as $p ) {
 			$old = rtrim( $p[0], '/' );
 			$new = rtrim( $p[1], '/' );
@@ -74,12 +87,21 @@ final class Replacer {
 					return strlen( (string) $b ) - strlen( (string) $a );
 				}
 			);
-			$q           = array_map(
+			$q = array_map(
 				static function ( $f ) {
 					return preg_quote( (string) $f, '~' );
 				},
 				$froms
 			);
+			if ( null !== $sites && $sites['hosts'] ) {
+				$this->sites                     = $sites['hosts'];
+				$this->scheme                    = 0 === strpos( $pairs[0][1], 'https:' ) ? 'https:' : 'http:';
+				$this->needles[ $sites['base'] ] = true;
+				// the scheme or none, the slashes in the form's spelling, the host
+				$q[] = '(?:(https?)(:|%3A))?(//|\\\\/\\\\/|%2F%2F)((?:[A-Za-z0-9_\-]+\.)+' . preg_quote( $sites['base'], '~' ) . ')';
+			}
+			// a site's host is at most 253 bytes (a longer one is no site's, whatever ends it)
+			$this->reach = max( strlen( (string) $froms[0] ), $this->sites ? 1024 : 0 ) + 2;
 			$this->regex = '~(?:' . implode( '|', $q ) . ')(?![A-Za-z0-9_\-]|\.[A-Za-z0-9])~';
 		}
 	}
@@ -108,15 +130,53 @@ final class Replacer {
 		if ( '' === $this->regex || ! $this->may_match( $s ) ) {
 			return $s;
 		}
-		$map = $this->map;
 		$out = preg_replace_callback(
 			$this->regex,
-			static function ( $m ) use ( $map ) {
-				return $map[ $m[0] ];
+			function ( $m ) {
+				return $this->map[ $m[0] ] ?? $this->site( $m );
 			},
 			$s
 		);
 		return null === $out ? $s : $out;
+	}
+
+	/**
+	 * The URL of a host below the old domain: moved when it is one of the
+	 * network's sites, else as it is.
+	 *
+	 * @param string[] $m the match: all, the scheme, its colon, the slashes, the host
+	 */
+	private function site( array $m ): string {
+		$to = $this->sites[ strtolower( $m[4] ) ] ?? null;
+		if ( null === $to ) {
+			return $m[0];
+		}
+		return ( '' === $m[1] ? '' : rtrim( $this->scheme, ':' ) . $m[2] ) . $m[3] . $to;
+	}
+
+	/** At most this many bytes from where a match begins tell whether it is one: its longest form and what must not follow. */
+	public function reach(): int {
+		return $this->reach;
+	}
+
+	/** Whether value() looks further than the old hosts in $s. */
+	public function mentions( string $s ): bool {
+		return '' !== $this->regex && $this->may_match( $s );
+	}
+
+	/**
+	 * The matches of plain() in a part of a larger string that begin before
+	 * $limit, in order; returns where the last one ends (0: there is none).
+	 *
+	 * @param callable(int,string,string):void $on where it begins, the old text, the new one
+	 */
+	public function find( string $s, int $limit, callable $on ): int {
+		$end = 0;
+		while ( 1 === preg_match( $this->regex, $s, $m, PREG_OFFSET_CAPTURE, $end ) && $m[0][1] < $limit ) {
+			$end = $m[0][1] + strlen( $m[0][0] );
+			$on( $m[0][1], $m[0][0], $this->map[ $m[0][0] ] ?? $this->site( array_column( $m, 0 ) ) );
+		}
+		return $end;
 	}
 
 	private function may_match( string $s ): bool {
@@ -246,11 +306,16 @@ final class Replacer {
 					throw new RuntimeException( 'bad custom object' );
 				}
 				$start = $i;
-				$i    += strlen( $m[0] ) + (int) $m[1];
-				if ( 1 !== preg_match( '/\G":([0-9]+):\{/', $s, $m2, 0, $i ) ) {
+				$i    += strlen( $m[0] );
+				// a length past the end is refused before it is added (GitLab #1250: the sum may be no integer)
+				if ( (int) $m[1] > strlen( $s ) - $i || 1 !== preg_match( '/\G":([0-9]+):\{/', $s, $m2, 0, $i + (int) $m[1] ) ) {
 					throw new RuntimeException( 'bad custom object' );
 				}
-				$i += strlen( $m2[0] ) + (int) $m2[1];
+				$i += (int) $m[1] + strlen( $m2[0] );
+				if ( (int) $m2[1] > strlen( $s ) - $i ) {
+					throw new RuntimeException( 'bad custom object' );
+				}
+				$i += (int) $m2[1];
 				if ( '}' !== ( $s[ $i ] ?? '' ) ) {
 					throw new RuntimeException( 'bad custom object' );
 				}

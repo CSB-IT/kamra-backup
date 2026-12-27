@@ -27,9 +27,12 @@
  *    changed and the table was not emptied since; only for InnoDB tables
  *    without partitions on MySQL >= 8.0 or MariaDB (times()), and only
  *    after a self-check showed that UNIX_TIMESTAMP(UPDATE_TIME) does not
- *    depend on the session time zone; otherwise every table is dumped. A
- *    full dump runs at least every db_full_interval.
- *  - A column change between ticks restarts the table (M4); chunk indexes
+ *    depend on the session time zone; otherwise every table is dumped. The
+ *    first table whose time decides anything is the one checked
+ *    (times_hold()), so no query looks at every table. A full dump runs at
+ *    least every db_full_interval.
+ *  - A column change between ticks restarts the table (M4), and so do temp
+ *    files of it that are gone or cut (GitLab #1200); chunk indexes
  *    already placed in this run and not produced again are overwritten with
  *    header-only files, so no stale INSERTs survive.
  *
@@ -79,6 +82,8 @@ final class DbPhase implements Phase {
 	 * milliseconds, more than a small table's dump takes.
 	 */
 	const CHECKPOINT_EVERY = 1.0;
+	/** A table whose temp files are lost starts over at most this often; then the ticks fail. */
+	const MAX_LOST = 3;
 
 	/** @var Context */
 	private $ctx;
@@ -147,7 +152,9 @@ final class DbPhase implements Phase {
 			$ti = (int) $job->cursor( 'ti', 0 );
 			$tc = $job->cursor( 't' );
 			$t  = is_array( $tc ) ? TableCursor::from_array( $tc ) : null;
-			if ( $this->flush_due( null === $t, $begins, $ti >= count( $tables ), $deadline ) ) {
+			// what an earlier tick queued, looked at before any of it is sent
+			$lost = $begins && null !== $t && ( $this->batch->lost( self::data_dir( $t->name ) ) || $this->batch->lost( Paths::db_schema_path( $t->name ) ) );
+			if ( ! $lost && $this->flush_due( null === $t, $begins, $ti >= count( $tables ), $deadline ) ) {
 				if ( ! $this->flush( $deadline ) ) {
 					return false;
 				}
@@ -159,6 +166,9 @@ final class DbPhase implements Phase {
 				return false;
 			}
 			if ( $ti >= count( $tables ) ) {
+				if ( true !== $this->facts->db_times_hold() ) {
+					$this->facts->set_db_full(); // no time was trusted, so every table was dumped
+				}
 				return true;
 			}
 			$name = (string) $tables[ $ti ];
@@ -175,6 +185,10 @@ final class DbPhase implements Phase {
 				if ( $info->signature() !== $t->sig ) {
 					$job->warn( 'db_schema_changed', $name, 'the table restarts' );
 					$this->restart( $t, $info );
+					continue;
+				}
+				if ( $lost ) {
+					$this->dump_again( $t, $info );
 					continue;
 				}
 				if ( TableCursor::POLICY_OFFSET === $t->policy && TableCursor::ORDER_EXACT !== $t->order ) {
@@ -195,6 +209,10 @@ final class DbPhase implements Phase {
 				$out    = $this->dumper->dump( $this->db, $info, $t, $policy, $this->batch, $deadline, $this->checkpointer( $t ) );
 				$job->work( (int) ceil( ( $t->rows - $rows0 ) / 1000 ) );
 				$job->count( 'db_rows', $t->rows - $rows0 );
+				if ( TableDumper::LOST === $out ) {
+					$this->dump_again( $t, $info );
+					continue;
+				}
 				if ( TableDumper::DONE === $out ) {
 					$this->finish_table( $t, $info );
 					continue;
@@ -420,9 +438,7 @@ final class DbPhase implements Phase {
 			$job->warn( 'db_tables_left_out', '', self::left_out_detail( $list['skipped'], $this->ctx->env->table_prefix(), $this->ctx->config->bool( 'db_other_tables' ), $this->db->case_insensitive_names() ) );
 		}
 		$this->objects( $list['tables'] );
-		$verified = $this->update_time_verified();
-		$full     = ! $verified || ! $this->skip_allowed();
-		$this->facts->set_db( $full, $verified, $this->db->server_info() );
+		$this->facts->set_db( ! $this->skip_allowed(), $this->knows_times() ? null : false, $this->db->server_info() );
 		$this->ctx->tables()->clear_run();
 		$this->ctx->ranges()->retain( $list['tables'] );
 		$job->set_cursor( 'tables', $list['tables'] );
@@ -431,29 +447,43 @@ final class DbPhase implements Phase {
 	}
 
 	/**
-	 * Whether UPDATE_TIME can be trusted here: MySQL >= 8.0 or MariaDB, and
-	 * an InnoDB table's UNIX_TIMESTAMP(UPDATE_TIME) is the same under two
-	 * session time zones (the value is converted, not a wall-clock string)
-	 * and not in the future. Without such a table nothing can be verified
-	 * and nothing is skipped.
+	 * Whether the server keeps UPDATE_TIME for InnoDB tables: MySQL >= 8.0 or
+	 * MariaDB.
 	 */
-	private function update_time_verified(): bool {
+	private function knows_times(): bool {
 		$version = (string) $this->db->scalar( 'SELECT VERSION()' );
-		if ( false === stripos( $version, 'mariadb' ) && version_compare( $version, '8.0', '<' ) ) {
-			return false;
+		return false !== stripos( $version, 'mariadb' ) || version_compare( $version, '8.0', '>=' );
+	}
+
+	/**
+	 * Whether UPDATE_TIME can be trusted here: UNIX_TIMESTAMP(UPDATE_TIME)
+	 * is the same under two session time zones (the value is converted, not
+	 * a wall-clock string) and not in the future. That is a property of the
+	 * server, so one table shows it for the whole run: $table, the first
+	 * whose known time (times(): InnoDB, without partitions) decides
+	 * something. A run without such a table trusts nothing and skips
+	 * nothing. To look for a table instead, the newest of all, makes
+	 * MariaDB open every one, a minute for 49,000 (GitLab #1245).
+	 */
+	private function times_hold( string $table ): bool {
+		$known = $this->facts->db_times_hold();
+		if ( null !== $known ) {
+			return $known;
 		}
-		$table = $this->db->scalar(
-			"SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND ENGINE = 'InnoDB' AND UPDATE_TIME IS NOT NULL ORDER BY UPDATE_TIME DESC LIMIT 1"
-		);
-		if ( null === $table ) {
-			return false;
-		}
-		$q = 'SELECT UNIX_TIMESTAMP(UPDATE_TIME), UNIX_TIMESTAMP() FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ' . $this->db->quote( (string) $table );
+		$q = 'SELECT UNIX_TIMESTAMP(UPDATE_TIME), UNIX_TIMESTAMP() FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ' . $this->db->quote( $table );
 		$a = $this->db->query( $q )->fetch_row();
 		$this->db->query( "SET SESSION time_zone = '+05:30'" );
 		$b = $this->db->query( $q )->fetch_row();
 		$this->db->query( "SET SESSION time_zone = '" . Connection::TIME_ZONE . "'" );
-		return null !== $a[0] && (string) $a[0] === (string) $b[0] && (int) $a[0] <= (int) $a[1] + 1;
+		if ( ! isset( $a[0], $b[0] ) ) {
+			return false; // InnoDB forgot it meanwhile (times()): this table is dumped, the next one is asked
+		}
+		$holds = (string) $a[0] === (string) $b[0] && (int) $a[0] <= (int) $a[1] + 1;
+		$this->facts->set_db_times_hold( $holds );
+		if ( ! $holds ) {
+			$this->facts->set_db_full(); // nothing was skipped yet, and nothing will be
+		}
+		return $holds;
 	}
 
 	private function skip_allowed(): bool {
@@ -476,6 +506,8 @@ final class DbPhase implements Phase {
 	 * server's clock can be set back. So the times must be the very ones the
 	 * dump saw, whichever way they moved. MariaDB's TRUNCATE moves neither;
 	 * what it leaves is an empty table, and rows added since have their time.
+	 * While the server's clock is behind the dump's, a change could get the
+	 * very second of the old one again: then the table is dumped.
 	 *
 	 * @param array{created:?int,changed:?int} $times times() of the table now
 	 */
@@ -487,11 +519,11 @@ final class DbPhase implements Phase {
 		if ( null === $prev || 0 !== strpos( $prev['sig'], $info->signature() . ':' ) ) {
 			return null;
 		}
-		if ( null === $times['changed'] || $times['changed'] >= $prev['dumped_at'] ) {
+		if ( null === $times['changed'] || $times['changed'] >= $prev['dumped_at'] || $prev['dumped_at'] > $this->snap_at ) {
 			return null;
 		}
 		$schema = TableDumper::schema_signature( TableDumper::create_table( $this->db, $info->name ) );
-		if ( self::table_sig( $info->signature(), $schema, self::stamp( $times ) ) !== $prev['sig'] ) {
+		if ( self::table_sig( $info->signature(), $schema, self::stamp( $times ) ) !== $prev['sig'] || ! $this->times_hold( $info->name ) ) {
 			return null;
 		}
 		return 0 === $prev['rows'] || $this->has_rows( $info->name ) ? $prev : null;
@@ -690,11 +722,11 @@ final class DbPhase implements Phase {
 	 * self-check), the last change is known and it is older.
 	 */
 	private function changed_since( string $table, int $since ): bool {
-		if ( $since <= 0 || ! $this->facts->db_skip_verified() ) {
+		if ( $since <= 0 || false === $this->facts->db_times_hold() ) {
 			return true;
 		}
 		$at = $this->times( $table )['changed'];
-		return null === $at || $at >= $since;
+		return null === $at || $at >= $since || ! $this->times_hold( $table );
 	}
 
 	private function data_length( string $table ): int {
@@ -702,16 +734,41 @@ final class DbPhase implements Phase {
 	}
 
 	/**
+	 * Start $t over: temp files of it are gone or cut (GitLab #1200), by a
+	 * cleaner of the host or a crash of the server. The ticks fail when that
+	 * happens again and again, and the runner ends the job.
+	 */
+	private function dump_again( TableCursor $t, TableInfo $info ): void {
+		if ( ++$t->lost > self::MAX_LOST ) {
+			throw new \RuntimeException( 'temp files of the table ' . $t->name . ' were lost ' . $t->lost . ' times during its dump' );
+		}
+		$this->restart( $t, $info );
+	}
+
+	/** Where the chunks of table $name are in the database area. */
+	private static function data_dir( string $name ): string {
+		return 'data/' . Paths::encode_table_name( $name ) . '/';
+	}
+
+	/** @param string[] $files temp files no checkpoint names any more */
+	private static function delete( array $files ): void {
+		foreach ( $files as $f ) {
+			@unlink( $f ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions
+		}
+	}
+
+	/**
 	 * Start $t over with the current schema.
 	 */
 	private function restart( TableCursor $t, TableInfo $info ): void {
-		@unlink( $this->dumper->local( Paths::db_chunk_path( $t->name, $t->idx ) ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions
-		$enc = Paths::encode_table_name( $t->name );
-		$this->batch->drop( 'data/' . $enc . '/' );
+		$gone   = $this->batch->drop( self::data_dir( $t->name ) );
+		$gone[] = $this->dumper->local( Paths::db_chunk_path( $t->name, $t->idx ) );
 		$t->restart( $info->signature() );
 		$this->job->count( 'db_tables_restarted' );
 		$this->begin_table( $t, $info, $this->times( $info->name ) );
-		$this->checkpoint(); // the last one may still queue the files dropped above
+		// not soon: the last one goes on with the files (GitLab #1196)
+		$this->checkpoint();
+		self::delete( $gone );
 	}
 
 	private function finish_table( TableCursor $t, TableInfo $info ): void {
@@ -739,14 +796,14 @@ final class DbPhase implements Phase {
 	private function vanished( string $name, $t ): void {
 		// Dropped while the job ran: not in this dump.
 		$this->job->warn( 'db_table_vanished', $name );
-		if ( null !== $t ) {
-			$this->batch->drop( 'data/' . Paths::encode_table_name( $name ) . '/' );
-			$this->batch->drop( Paths::db_schema_path( $name ) );
-		}
+		$gone = null === $t ? array() : array_merge( $this->batch->drop( self::data_dir( $name ) ), $this->batch->drop( Paths::db_schema_path( $name ) ) );
 		$this->next_table();
 		if ( null !== $t && $this->unsaved ) {
-			$this->checkpoint(); // the last one may still queue the files dropped above
+			// not soon: the last one goes on with the files, and with the old
+			// table's rows in a new one of the name (GitLab #1196)
+			$this->checkpoint();
 		}
+		self::delete( $gone );
 	}
 
 	private function flush( Deadline $deadline ): bool {

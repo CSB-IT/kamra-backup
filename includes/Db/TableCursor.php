@@ -80,6 +80,8 @@ final class TableCursor {
 	public $stale = array();
 	/** @var bool an offset-policy table changed between its snapshots (warned) */
 	public $shifted = false;
+	/** @var int times the table started over because temp files of it were lost (GitLab #1200) */
+	public $lost = 0;
 	/**
 	 * @var int ORDER_* the offset pages are counted in; 0 (the default, and
 	 * a cursor saved by 1.0.0) is 1.0.0's order by the columns' collations
@@ -130,8 +132,8 @@ final class TableCursor {
 	}
 
 	/**
-	 * Start the table over (the schema changed): every index placed so far
-	 * becomes stale.
+	 * Start the table over (the schema changed, or temp files were lost):
+	 * every index placed so far becomes stale.
 	 */
 	public function restart( string $sig ): void {
 		$this->stale      = array_values( array_unique( array_merge( $this->stale, $this->placed ) ) );

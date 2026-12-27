@@ -77,10 +77,38 @@ interface Environment {
 	// -- after a restore onto a fresh WordPress (WP 2.2, Restore\RecoverPhase) --
 
 	/**
-	 * Whether this WordPress is a multisite network (a restore onto a fresh
-	 * WordPress refuses one: it would replace the whole network's tables).
+	 * Whether this WordPress is a multisite network.
 	 */
 	public function is_multisite(): bool;
+
+	/**
+	 * The id of the main network, whose sitemeta rows list the plugins
+	 * active on all its sites; 0 on a single site.
+	 */
+	public function network_id(): int;
+
+	/**
+	 * What a restore onto this WordPress has to know of the multisite
+	 * network it is (Restore\FreshNetwork); null on a single site. sites:
+	 * all of them, archived and deleted ones too. home: the main site's
+	 * address. sunrise: whether wp-config.php lets sunrise.php load.
+	 *
+	 * @return array{id:int,main_site:int,sites:int,subdomain:bool,domain:string,path:string,home:string,sunrise:bool}|null
+	 */
+	public function network(): ?array;
+
+	/**
+	 * The plugins the network has active on all its sites: file => time;
+	 * none on a single site.
+	 *
+	 * @return array<string,int>
+	 */
+	public function network_plugins(): array;
+
+	/**
+	 * @param array<string,int> $plugins
+	 */
+	public function set_network_plugins( array $plugins ): void;
 
 	/**
 	 * Run WordPress's database upgrade (wp_upgrade()) when the database is

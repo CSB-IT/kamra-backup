@@ -182,6 +182,19 @@ final class Client {
 	}
 
 	/**
+	 * Ask for the site's next step (GitLab #122): $request is made by
+	 * Wire\Work::request(). The answer is left as it is, a refusal too:
+	 * Job\PollLoop decides on its code. A service before 1.4.0 has no such
+	 * route: its unsigned not_found is a TransportError with that status.
+	 *
+	 * @param array<string,mixed> $request
+	 * @throws TransportError When the server cannot be reached or the answer is not authentic.
+	 */
+	public function work( array $request, int $timeout ): Response {
+		return $this->post( Wire::ENDPOINT_WORK, $request, '', $timeout );
+	}
+
+	/**
 	 * One page of the site's snapshots, newest first.
 	 *
 	 * @return array{items:array<int,array<string,mixed>>,next:string}
@@ -290,6 +303,22 @@ final class Client {
 	}
 
 	/**
+	 * One page of what the backup of the prepared restore's snapshot could
+	 * not take up (GitLab #1264), or null when the service has no such list:
+	 * one before 1.4.0 refuses the name as an unknown area.
+	 *
+	 * @return array{items:string[],next:string}|null
+	 * @throws \RuntimeException On failure.
+	 */
+	public function restore_failed( string $cursor, string $job_id ): ?array {
+		$r = $this->get( 'restore/list', Queries::restore_list_query( Wire::LIST_FAILED, $cursor, $job_id ) );
+		if ( Wire::E_BAD_REQUEST === $r->code() && 'area' === $r->detail( 'field' ) ) {
+			return null;
+		}
+		return $this->decoded( $r, 'restore/list', array( Responses::class, 'decode_restore_failed' ) );
+	}
+
+	/**
 	 * Up to $len bytes at $off of a file of a prepared restore. The answer
 	 * is signed over exactly these bytes (checked here); the caller checks
 	 * the assembled file against the listing's sha256.
@@ -327,7 +356,7 @@ final class Client {
 		try {
 			$env = Crypto::parse_response_envelope( $r['headers'] );
 		} catch ( \RuntimeException $e ) {
-			throw new TransportError( "{$what}: unsigned answer (HTTP {$r['status']})" );
+			throw new TransportError( "{$what}: unsigned answer (HTTP {$r['status']})", $r['status'] );
 		}
 		if ( self::SERVER_KEY_ID !== $env['key_id'] || ! Crypto::verify_bound_response( $env, $digest, $r['status'], $this->server_pk )
 			|| ! Crypto::check_body( $r['body'], $env['body_sha256'] ) ) {

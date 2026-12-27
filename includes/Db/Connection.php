@@ -141,6 +141,41 @@ final class Connection {
 	}
 
 	/**
+	 * Run $sql with its one "?" given in pieces, so that a large value is
+	 * never held whole: the server takes it as a binary string of up to its
+	 * max_allowed_packet.
+	 *
+	 * @param iterable<string> $pieces at least one
+	 * @throws SqlError On an SQL error.
+	 */
+	public function long_value( string $sql, iterable $pieces ): void {
+		$st = null;
+		try {
+			$st   = $this->db->prepare( $sql );
+			$none = null;
+			$ok   = false !== $st && $st->bind_param( 'b', $none );
+			if ( $ok ) {
+				foreach ( $pieces as $piece ) {
+					if ( ! @$st->send_long_data( 0, $piece ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a lost connection is reported below
+						$ok = false;
+						break;
+					}
+				}
+			}
+			if ( ! $ok || ! $st->execute() ) {
+				$errno = $st ? $st->errno : 0;
+				throw new SqlError( 'SQL error ' . ( $errno ? $errno : $this->db->errno ) . ': ' . ( $errno ? $st->error : $this->db->error ), (int) ( $errno ? $errno : $this->db->errno ) );
+			}
+		} catch ( \mysqli_sql_exception $e ) {
+			throw new SqlError( 'SQL error ' . $e->getCode() . ': ' . $e->getMessage(), (int) $e->getCode() );
+		} finally {
+			if ( $st ) {
+				$st->close();
+			}
+		}
+	}
+
+	/**
 	 * A statement whose failure is acceptable (a variable only one server
 	 * flavour knows).
 	 */
@@ -160,6 +195,43 @@ final class Connection {
 		$res  = $this->query( $sql );
 		$rows = $res->fetch_all( MYSQLI_ASSOC );
 		$res->free();
+		return $rows;
+	}
+
+	/**
+	 * The first rows of $sql, up to the one that reaches $bytes in all, so
+	 * that PHP never holds more; $cut: there may be further rows.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 * @throws SqlError On an SQL error.
+	 */
+	public function some( string $sql, int $bytes, ?bool &$cut = null ): array {
+		$res  = $this->query( $sql, MYSQLI_USE_RESULT );
+		$rows = array();
+		$cut  = false;
+		try {
+			while ( ! $cut ) {
+				$row = $res->fetch_assoc();
+				if ( ! $row ) {
+					break;
+				}
+				$rows[] = $row;
+				foreach ( $row as $v ) {
+					$bytes -= strlen( (string) $v );
+				}
+				$cut = $bytes <= 0;
+			}
+			$errno = $this->db->errno;
+			$error = $this->db->error;
+		} catch ( \mysqli_sql_exception $e ) {
+			$errno = (int) $e->getCode();
+			$error = $e->getMessage();
+		} finally {
+			$res->free(); // passes what was not read
+		}
+		if ( $errno ) {
+			throw new SqlError( "SQL error {$errno}: {$error}", $errno );
+		}
 		return $rows;
 	}
 

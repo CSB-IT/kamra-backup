@@ -6,7 +6,7 @@
  * JSON), Wire\Text (UTF-8), Wire\Ids (identifiers), Wire\Paths (paths and
  * table names), Wire\Entries (FileMeta, delta entries, restore items, pack
  * frames), Wire\Queries, Wire\Scope, Wire\Requests, Wire\Responses,
- * Wire\Tick and Wire\Errors. Every constant and encoding is checked against
+ * Wire\Tick, Wire\Work and Wire\Errors. Every constant and encoding is checked against
  * internal/siteproto/testdata/vectors.json by tests/vectors-test.php; change
  * the Go side first, regenerate the vectors, then follow here.
  *
@@ -34,6 +34,10 @@ final class Wire {
 	const AREA_FILES    = 'files';
 	const AREA_DATABASE = 'database';
 	const AREAS         = array( self::AREA_FILES, self::AREA_DATABASE );
+
+	// The restore listing of what the snapshot's backup could not take up
+	// (Go siteproto.ListFailed, GitLab #1264): a list, no area.
+	const LIST_FAILED = 'failed';
 
 	// Tree entry types.
 	const TYPE_FILE    = 'f';
@@ -182,10 +186,34 @@ final class Wire {
 	 */
 	const TICK_VERSION_PARAM      = 'tick_version';
 	const TICK_VERSION            = 3;
+	const TICK_ASK_PARAM          = 'ask';
 	const JOB_ID_TICK_VERSION     = 2;
 	const DB_OBJECTS_TICK_VERSION = 3;
 	const TICK_QUERY_V2           = self::TICK_QUERY . '&' . self::TICK_VERSION_PARAM . '=2';
 	const TICK_QUERY_V3           = self::TICK_QUERY . '&' . self::TICK_VERSION_PARAM . '=3';
+
+	/*
+	 * Work requests: a site the service cannot reach asks for its ticks
+	 * (Go siteproto/work.go, GitLab #122).
+	 */
+	const ENDPOINT_WORK      = 'work';
+	const ENDPOINT_PAIR_POLL = 'pair/poll';
+	const WORK_VERSION       = 1;
+	const MAX_VERSION        = 999;
+	const MAX_WORK_WAIT      = 20;
+	const MAX_WORK_NEXT      = 86400;
+	const DRIVE_PUSH         = 'push';
+	const DRIVE_POLL         = 'poll';
+	const DRIVES             = array( self::DRIVE_PUSH, self::DRIVE_POLL );
+	const WORK_VIA_CRON      = 'cron';
+	const WORK_VIA_LOOPBACK  = 'loopback';
+	const WORK_VIA_CLI       = 'cli';
+	const WORK_VIA_ADMIN     = 'admin';
+	const WORK_VIAS          = array( self::WORK_VIA_CRON, self::WORK_VIA_LOOPBACK, self::WORK_VIA_CLI, self::WORK_VIA_ADMIN );
+
+	/** Two copies of the site ask: this one gets the steps, or the other one. */
+	const COPY_DRIVEN = 'driven';
+	const COPY_OTHER  = 'other';
 
 	const JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
 

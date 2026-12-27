@@ -65,6 +65,18 @@ final class DbTables {
 	}
 
 	/**
+	 * The tables of the last commit.
+	 *
+	 * @return string[]
+	 */
+	public function names(): array {
+		if ( null !== $this->f ) {
+			return array_map( 'strval', array_keys( $this->f->rows( 'db_tables' ) ) );
+		}
+		return array_map( 'strval', array_column( $this->pdo->query( 'SELECT tbl FROM db_tables' )->fetchAll(), 'tbl' ) );
+	}
+
+	/**
 	 * Forget everything (a new pairing: the server holds nothing yet).
 	 */
 	public function clear(): void {

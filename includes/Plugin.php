@@ -14,9 +14,12 @@ namespace KamraBackup;
 use RuntimeException;
 use KamraBackup\Backup\WpEnvironment;
 use KamraBackup\Job\Context;
+use KamraBackup\Job\Deadline;
+use KamraBackup\Job\Host;
 use KamraBackup\Job\PhaseRegistry;
 use KamraBackup\Job\Runner;
 use KamraBackup\Job\TickLock;
+use KamraBackup\Job\TimeBudget;
 use KamraBackup\Protocol\WpTransport;
 use KamraBackup\Rest\TickHandler;
 use KamraBackup\State\Pairing;
@@ -51,6 +54,8 @@ final class Plugin {
 	private $move_error = '';
 	/** @var Backup\PreUpdateHook|null */
 	private $pre_update;
+	/** @var Job\PollHook|null */
+	private $asking;
 
 	public function __construct( string $file ) {
 		$this->file = $file;
@@ -65,6 +70,8 @@ final class Plugin {
 		$this->pre_update()->register();
 		add_action( 'rest_api_init', array( new Rest\Routes( $this ), 'register' ) );
 		if ( self::site_supported() ) {
+			$this->asking()->register();
+			( new Admin\PageSteps( $this ) )->register();
 			add_filter( 'site_status_tests', array( new Admin\SiteHealth( $this ), 'register' ) );
 		}
 		if ( is_admin() ) {
@@ -85,11 +92,22 @@ final class Plugin {
 	 * Activation: refuse 32-bit PHP; create the state directory the first
 	 * time. A recorded directory that went missing is not re-created here
 	 * (fail closed: the admin notice offers a repair).
+	 *
+	 * On a network WordPress activates the plugin for all sites (the
+	 * plugin's Network header) and runs this once, on the site of the
+	 * request: with WP-CLI's --url that can be a subsite, and the state
+	 * directory is still the main site's (GitLab #126).
+	 *
+	 * @param bool $network_wide Whether the whole network got the plugin (WordPress's activation hook).
 	 */
-	public function activate(): void {
+	public function activate( $network_wide = false ): void {
 		if ( PHP_INT_SIZE < 8 ) {
 			deactivate_plugins( plugin_basename( $this->file ) );
 			wp_die( esc_html__( 'Kamra Backup requires a 64-bit PHP build. Ask your host to switch to 64-bit PHP.', 'kamra-backup' ) );
+		}
+		$switched = $network_wide && is_multisite() && is_main_network() && ! is_main_site();
+		if ( $switched ) {
+			switch_to_blog( get_main_site_id() );
 		}
 		if ( self::site_supported() && StateDir::NONE === $this->state_status() ) {
 			try {
@@ -97,6 +115,28 @@ final class Plugin {
 			} catch ( RuntimeException $e ) {
 				unset( $e ); // the admin notice reports it
 			}
+		}
+		if ( $switched ) {
+			restore_current_blog();
+		}
+	}
+
+	/**
+	 * Deactivation: the event of the asking for work goes (GitLab #122); an
+	 * event nobody answers would stay in the cron list. As activate(), for
+	 * the main site when the whole network's plugin is switched off from a
+	 * subsite.
+	 *
+	 * @param bool $network_wide Whether the plugin goes for the whole network (WordPress's deactivation hook).
+	 */
+	public function deactivate( $network_wide = false ): void {
+		$switched = $network_wide && is_multisite() && is_main_network() && ! is_main_site();
+		if ( $switched ) {
+			switch_to_blog( get_main_site_id() );
+		}
+		Job\PollHook::unschedule();
+		if ( $switched ) {
+			restore_current_blog();
 		}
 	}
 
@@ -107,13 +147,24 @@ final class Plugin {
 	 * holds the whole installation: every site's tables under the base
 	 * prefix and every file, wp-config.php among them; a restore writes them
 	 * all. So on a multisite network only the main site of the main network
-	 * has a state directory, a pairing, backups and restores (for super
-	 * admins, Admin::cap()); on every other site the plugin does nothing:
-	 * no screens, no state directory, ticks refused. Network-wide pairing is
-	 * not designed yet.
+	 * has a state directory, a pairing, backups and restores; its screens
+	 * are in the Network Admin, which runs as that site (for super admins,
+	 * Admin::cap(), GitLab #126). On every other site the plugin does
+	 * nothing: no screens, no state directory, ticks refused.
 	 */
 	public static function site_supported(): bool {
 		return ! is_multisite() || ( is_main_site() && is_main_network() );
+	}
+
+	/**
+	 * WordPress's memory limit for wp-admin, as far as the host allows it.
+	 * WordPress calls ini_set() without looking whether it is there
+	 * (GitLab #1226).
+	 */
+	public static function raise_memory(): void {
+		if ( function_exists( 'ini_set' ) ) {
+			wp_raise_memory_limit( 'kamra_backup' );
+		}
 	}
 
 	public function state_dir(): string {
@@ -267,6 +318,7 @@ final class Plugin {
 			$this->drop_restore_tables( $old );
 			StateDir::remove( $old );
 		}
+		Job\PollHook::unschedule();
 		$this->create_state_dir();
 		return $dropped;
 	}
@@ -346,6 +398,7 @@ final class Plugin {
 			$this->drop_restore_tables( $dir );
 			StateDir::remove( $dir );
 		}
+		Job\PollHook::unschedule();
 		foreach ( self::OPTIONS as $o ) {
 			delete_option( $o );
 		}
@@ -378,13 +431,14 @@ final class Plugin {
 	/**
 	 * Whether this request may move a file store to SQLite: the site's own
 	 * PHP (web requests: the admin screens, the service's ticks), not
-	 * WP-CLI by default, whose PHP may have pdo_sqlite where the site's
-	 * has not (a SQLite store would then be blocked for the site). The
+	 * WP-CLI or a system cron job by default, whose PHP may have
+	 * pdo_sqlite where the site's has not (a SQLite store would then be
+	 * blocked for the site). The
 	 * filter kamra_backup_move_store changes it (true lets WP-CLI move it
 	 * where its PHP is the site's).
 	 */
 	private static function moves_stores(): bool {
-		return (bool) apply_filters( 'kamra_backup_move_store', 'cli' !== PHP_SAPI );
+		return (bool) apply_filters( 'kamra_backup_move_store', Job\Sapi::web() );
 	}
 
 	/**
@@ -465,15 +519,26 @@ final class Plugin {
 	}
 
 	/**
-	 * Pair the site with a connect key (Settings → Connect).
+	 * Pair the site with a connect key (Settings → Connect). $unchecked: the
+	 * service does not check the site's address; the site then asks for its
+	 * steps, also when it was set never to ask before (GitLab #122).
 	 *
-	 * @throws RuntimeException With a message for the administrator.
+	 * @throws State\UnreachableSite When the service could not reach the site.
+	 * @throws RuntimeException      With a message for the administrator.
 	 */
-	public function pair( string $server_url, string $connect_key ): void {
+	public function pair( string $server_url, string $connect_key, bool $unchecked = false ): void {
 		$this->open_store_to_pair();
-		$this->pairing()->pair( new WpTransport(), $server_url, $connect_key );
+		$this->pairing()->pair( new WpTransport(), $server_url, $connect_key, $unchecked );
 		$this->forget_remote_state();
 		$this->forget_pairing_records();
+		if ( ! $unchecked ) {
+			$this->asking()->schedule();
+			return;
+		}
+		if ( $this->settings()['never_ask'] ) {
+			update_option( self::OPT_SETTINGS, array( 'never_ask' => false ) + $this->settings() );
+		}
+		$this->asking()->begin();
 	}
 
 	/**
@@ -498,9 +563,10 @@ final class Plugin {
 
 	/**
 	 * The settings; pre_update (a backup before automatic updates) is on
-	 * until it is switched off.
+	 * until it is switched off. never_ask: the site never asks the service
+	 * for work (Job\PollHook).
 	 *
-	 * @return array{excludes:string,other_tables:bool,pre_update:bool}
+	 * @return array{excludes:string,other_tables:bool,pre_update:bool,never_ask:bool}
 	 */
 	public function settings(): array {
 		$s = get_option( self::OPT_SETTINGS, array() );
@@ -509,6 +575,7 @@ final class Plugin {
 			'excludes'     => isset( $s['excludes'] ) ? (string) $s['excludes'] : '',
 			'other_tables' => ! empty( $s['other_tables'] ),
 			'pre_update'   => ! array_key_exists( 'pre_update', $s ) || ! empty( $s['pre_update'] ),
+			'never_ask'    => ! empty( $s['never_ask'] ),
 		);
 	}
 
@@ -562,6 +629,7 @@ final class Plugin {
 	 */
 	public function request_backup(): array {
 		$r = $this->client()->request_backup( wp_generate_uuid4() );
+		$this->asking()->soon();
 		return array(
 			'job_id'     => (string) $r['job_id'],
 			'after_pull' => (bool) $r['after_pull'],
@@ -606,7 +674,8 @@ final class Plugin {
 				return $this->client();
 			},
 			! $this->store()->is_files(),
-			$this->restores_unavailable_message()
+			$this->restores_unavailable_message(),
+			array( $this->asking(), 'soon' )
 		);
 	}
 
@@ -621,9 +690,25 @@ final class Plugin {
 	}
 
 	/**
+	 * The restore of one site of the network (Restore\Subsites::choose(),
+	 * GitLab #126); refused while the restore of the whole network from the
+	 * snapshot is not completed, as a request would start that again.
+	 *
+	 * @return array{address:string,tables:string,scope:array{kind:string,tables:string[],paths:string[]}}
+	 * @throws RuntimeException With a message for the administrator.
+	 */
+	public function choose_subsite( string $which, string $snapshot ): array {
+		if ( $this->fresh()->routes( $snapshot ) ) {
+			throw new RuntimeException( __( 'The restore of the whole network from this snapshot is not completed yet. One of its sites can be restored after that.', 'kamra-backup' ) );
+		}
+		return Restore\Subsites::choose( $this->context(), $which, $snapshot );
+	}
+
+	/**
 	 * Forget what belongs to the pairing that ends (GitLab #658): the
 	 * restore this site asked for, the restore of an existing site with its
-	 * decision and report, and the backup before automatic updates. The
+	 * decision and report, the backup before automatic updates, and who
+	 * drives the site with the answer to its last step (GitLab #122). The
 	 * service of a new pairing knows none of their jobs (another site id):
 	 * the Restore screen would wait for the old restore for good, or offer
 	 * to start the old site's restore again.
@@ -632,13 +717,14 @@ final class Plugin {
 	 */
 	public function forget_pairing_records(): void {
 		$kv = new Kv( $this->store() );
-		foreach ( array( Restore\Requests::KV, Restore\Fresh::KV_JOB, Restore\Fresh::KV_DECISION, Restore\Fresh::KV_REPORT, Kv::SERVICE_TICK_VERSION ) as $key ) {
+		foreach ( array( Restore\Requests::KV, Restore\Fresh::KV_JOB, Restore\Fresh::KV_DECISION, Restore\Fresh::KV_REPORT, Restore\FreshSwitch::KV, Kv::SERVICE_TICK_VERSION ) as $key ) {
 			$kv->delete( $key );
 		}
 		$file = $this->require_state() . '/' . Backup\PreUpdate::FILE;
 		if ( file_exists( $file ) ) {
 			wp_delete_file( $file );
 		}
+		Job\PollState::forget( $this->require_state() );
 	}
 
 	/**
@@ -654,6 +740,7 @@ final class Plugin {
 		$pairing = $this->pairing();
 		$told    = $this->tell_disconnect( $pairing, self::DISCONNECT_TIMEOUT );
 		$pairing->disconnect();
+		Job\PollHook::unschedule();
 		try {
 			$this->forget_pairing_records();
 		} catch ( \Throwable $e ) {
@@ -715,9 +802,6 @@ final class Plugin {
 	 * @throws RuntimeException With a message for the administrator.
 	 */
 	public function restore_existing_site( string $server_url, string $restore_key ): string {
-		if ( is_multisite() ) {
-			throw new RuntimeException( __( 'A site cannot be restored onto a multisite network. Install a single WordPress site for it.', 'kamra-backup' ) );
-		}
 		if ( $this->pairing()->is_paired() ) {
 			throw new RuntimeException( __( 'This site is already connected to wpKamra. Disconnect it first to restore another site onto it.', 'kamra-backup' ) );
 		}
@@ -726,9 +810,15 @@ final class Plugin {
 			// before the restore key is used up on the service (GitLab #120)
 			throw new RuntimeException( $this->restores_unavailable_message() );
 		}
-		$r = $this->pairing()->pair_restore( new WpTransport(), $server_url, $restore_key );
+		$env     = new WpEnvironment( $this->state_dir() );
+		$problem = Restore\FreshFlow::problem( $env );
+		if ( '' !== $problem ) {
+			throw new RuntimeException( $problem );
+		}
+		$r = $this->pairing()->pair_restore( new WpTransport(), $server_url, $restore_key, Restore\FreshFlow::network( $env ) );
 		$this->forget_remote_state();
 		$this->forget_pairing_records();
+		$this->asking()->schedule();
 		return $this->fresh()->begin( $r['restore'] );
 	}
 
@@ -748,6 +838,34 @@ final class Plugin {
 		);
 	}
 
+	/**
+	 * A visit that found the switch of a very large network's tables stopped
+	 * between two batches (Restore\SwapGate, GitLab #1233; called by
+	 * includes/db-swap.php before WordPress loads the site's plugins): it goes
+	 * on with it (Restore\SwapVisit), as far as a step's time goes, and gets a
+	 * 503. It never goes on into the site. Nothing of the request is read.
+	 */
+	public function finish_swap(): void {
+		Host::outlive_client();
+		$away = is_multisite() && is_main_network() && ! is_main_site();
+		if ( $away ) {
+			switch_to_blog( get_main_site_id() );
+		}
+		( new Restore\SwapVisit( new WpEnvironment( $this->state_dir() ) ) )->run(
+			function (): string {
+				return $this->require_state();
+			},
+			function (): Context {
+				return $this->context();
+			},
+			new Deadline( max( 1.0, TimeBudget::fit( (float) Wire::MAX_TICK_BUDGET ) - 0.5 ) )
+		);
+		if ( $away ) {
+			restore_current_blog();
+		}
+		Restore\SwitchRequest::turn_away( 10 );
+	}
+
 	public function tick_handler(): TickHandler {
 		$dir = $this->state_ok() ? $this->state_dir() : '';
 		return new TickHandler(
@@ -762,14 +880,41 @@ final class Plugin {
 			},
 			new TickLock( ( '' === $dir ? sys_get_temp_dir() : $dir ) . '/tick.lock' ),
 			function () {
-				return new Runner( $this->context(), PhaseRegistry::standard() );
+				return $this->runner();
 			},
-			function ( int $version ) {
-				$kv = new Kv( $this->store() );
-				if ( $kv->int( Kv::SERVICE_TICK_VERSION ) !== $version ) {
-					$kv->set( Kv::SERVICE_TICK_VERSION, (string) $version );
-				}
+			function ( int $version, bool $ask ) {
+				( new Job\PollState( $this->state_dir(), $this->pairing()->site_id() ) )->tick_seen( time(), $ask );
+				$this->note_service( $version );
 			}
 		);
+	}
+
+	/**
+	 * Runs the steps of a backup or restore, whichever way they come: a tick
+	 * of the service, or a step the site asked for.
+	 */
+	public function runner(): Runner {
+		return new Runner( $this->context(), PhaseRegistry::standard() );
+	}
+
+	/**
+	 * The tick version of the service that sent a step (archives_served()).
+	 */
+	public function note_service( int $version ): void {
+		$kv = new Kv( $this->store() );
+		if ( $kv->int( Kv::SERVICE_TICK_VERSION ) !== $version ) {
+			$kv->set( Kv::SERVICE_TICK_VERSION, (string) $version );
+		}
+	}
+
+	/**
+	 * The asking for work of a site that the service cannot reach (GitLab
+	 * #122), one per request.
+	 */
+	public function asking(): Job\PollHook {
+		if ( null === $this->asking ) {
+			$this->asking = new Job\PollHook( $this );
+		}
+		return $this->asking;
 	}
 }

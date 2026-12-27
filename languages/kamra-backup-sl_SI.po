@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Kamra Backup 1.3.2\n"
+"Project-Id-Version: Kamra Backup 1.4.0\n"
 "PO-Revision-Date: 2026-12-02 12:00+0100\n"
 "Last-Translator: CSB IT Bt.\n"
 "Language-Team: Slovenian\n"
@@ -13,180 +13,205 @@ msgstr ""
 "X-Domain: kamra-backup\n"
 "Plural-Forms: nplurals=4; plural=(n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3);\n"
 
-#: includes/Admin/Admin.php:100 includes/Admin/DashboardWidget.php:28
-#: includes/Admin/SiteHealth.php:33
+#: includes/Admin/Admin.php:110 includes/Admin/DashboardWidget.php:28
+#: includes/Admin/SiteHealth.php:37
 msgid "Kamra Backup"
 msgstr "Kamra Backup"
 
-#: includes/Admin/Admin.php:101 includes/Admin/BackupsPage.php:36
-#: includes/Admin/SiteHealth.php:47
+#: includes/Admin/Admin.php:111 includes/Admin/BackupsPage.php:36
+#: includes/Admin/SiteHealth.php:65 includes/Admin/SiteHealth.php:113
 msgid "Backups"
 msgstr "Varnostne kopije"
 
-#: includes/Admin/Admin.php:102 includes/Admin/RestorePage.php:64
+#: includes/Admin/Admin.php:112 includes/Admin/RestorePage.php:72
 #: includes/Admin/Status.php:37
 msgid "Restore"
 msgstr "Obnovitev"
 
-#: includes/Admin/Admin.php:103 includes/Admin/SettingsPage.php:114
+#: includes/Admin/Admin.php:113 includes/Admin/SettingsPage.php:195
+#: includes/Admin/SiteHealth.php:59
 msgid "Kamra Backup settings"
 msgstr "Nastavitve Kamra Backup"
 
-#: includes/Admin/Admin.php:103 includes/Admin/Admin.php:125
+#: includes/Admin/Admin.php:113 includes/Admin/Admin.php:150
 msgid "Settings"
 msgstr "Nastavitve"
 
-#: includes/Admin/Admin.php:145
+#: includes/Admin/Admin.php:202
+msgid "Open Kamra Backup in the Network Admin"
+msgstr "Odpri Kamra Backup v razdelku Skrbnik omrežja"
+
+#: includes/Admin/Admin.php:205
+msgid "Activate it for the network in the Network Admin"
+msgstr "Omogoči ga za celotno omrežje v razdelku Skrbnik omrežja"
+
+#: includes/Admin/Admin.php:207
+msgid "Kamra Backup works for the whole network, not for one site: it does nothing here and can be deactivated on this site."
+msgstr "Kamra Backup deluje za celotno omrežje, ne za posamezno spletno mesto: tu ne naredi ničesar, zato ga lahko na tem spletnem mestu onemogočiš."
+
+#: includes/Admin/Admin.php:220
 msgid "Kamra Backup cannot run: the PHP extension pdo_sqlite is missing. Ask your host to enable it."
 msgstr "Vtičnik Kamra Backup ne more delovati: manjka razširitev PHP pdo_sqlite. Prosi ponudnika gostovanja, naj jo omogoči."
 
-#: includes/Admin/Admin.php:152
+#: includes/Admin/Admin.php:227
 msgid "Kamra Backup could not create its private state directory. Make the uploads directory writable, then repair."
 msgstr "Vtičnik Kamra Backup ni mogel ustvariti svoje zasebne mape stanja. Omogoči pisanje v mapo uploads, nato klikni »Popravi«."
 
-#: includes/Admin/Admin.php:154
+#: includes/Admin/Admin.php:229
 msgid "The Kamra Backup state directory is not writable. Backups are stopped until it is fixed or repaired."
 msgstr "V mapo stanja vtičnika Kamra Backup ni mogoče pisati. Varnostno kopiranje je ustavljeno, dokler težave ne odpraviš ali mape ne popraviš."
 
-#: includes/Admin/Admin.php:156
+#: includes/Admin/Admin.php:231
 msgid "The Kamra Backup state directory is missing. Backups are stopped. Repairing creates a new one; the site then has to be connected again."
 msgstr "Mapa stanja vtičnika Kamra Backup manjka. Varnostno kopiranje je ustavljeno. Popravilo ustvari novo mapo, nato pa moraš spletno mesto znova povezati."
 
-#: includes/Admin/Admin.php:163
+#: includes/Admin/Admin.php:238
 msgid "Repair"
 msgstr "Popravi"
 
-#: includes/Admin/Admin.php:229
+#: includes/Admin/Admin.php:304
 msgid "You are not allowed to do this."
 msgstr "Za to nimaš dovoljenja."
 
-#: includes/Admin/Admin.php:241 includes/Cli/Command.php:239
+#: includes/Admin/Admin.php:316 includes/Cli/Command.php:322
 msgid "Check the selection: the table names and paths must be exact, without wildcards, and “Selected tables and folders” needs at least one."
 msgstr "Preveri izbiro: imena tabel in poti morajo biti natančna, brez nadomestnih znakov, pri možnosti »Izbrane tabele in mape« pa moraš navesti vsaj eno tabelo ali pot."
 
-#: includes/Admin/Admin.php:264 includes/Cli/Command.php:101
+#: includes/Admin/Admin.php:339 includes/Cli/Command.php:113
 msgid "The backup could not be requested:"
 msgstr "Varnostnega kopiranja ni bilo mogoče zahtevati:"
 
-#: includes/Admin/Admin.php:266 includes/Cli/Command.php:248
-#: includes/Cli/Command.php:265
+#: includes/Admin/Admin.php:341 includes/Cli/Command.php:331
+#: includes/Cli/Command.php:351 includes/Cli/Command.php:465
 msgid "The restore could not be requested:"
 msgstr "Obnovitve ni bilo mogoče zahtevati:"
 
-#: includes/Admin/Admin.php:268
+#: includes/Admin/Admin.php:343
 msgid "The download could not be requested:"
 msgstr "Prenosa ni bilo mogoče zahtevati:"
 
-#: includes/Admin/Admin.php:270 includes/Cli/Command.php:383
+#: includes/Admin/Admin.php:345 includes/Cli/Command.php:500
 msgid "The state directory is not usable; repair it first."
 msgstr "Mapa stanja ni uporabna; najprej jo popravi."
 
-#: includes/Admin/Admin.php:272
+#: includes/Admin/Admin.php:347
 msgid "No writable place was found for the state directory."
 msgstr "Za mapo stanja ni bilo mogoče najti mesta, kamor bi bilo mogoče pisati."
 
-#: includes/Admin/Admin.php:293 includes/Cli/Command.php:82
+#: includes/Admin/Admin.php:373 includes/Cli/Command.php:94
 msgid "The site is connected to wpKamra."
 msgstr "Spletno mesto je povezano s storitvijo wpKamra."
 
-#: includes/Admin/Admin.php:302
+#: includes/Admin/Admin.php:385
+msgid "Too much time has passed. Enter the connect key again."
+msgstr "Minilo je preveč časa. Znova vnesi ključ za povezavo."
+
+#: includes/Admin/Admin.php:388
+msgid "The site is connected to wpKamra without a check of its address. It asks the service for work every few minutes."
+msgstr "Spletno mesto je povezano s storitvijo wpKamra brez preverjanja naslova. Storitev vsakih nekaj minut vpraša za delo."
+
+#: includes/Admin/Admin.php:397
 msgid "The site is disconnected. Backups already on the wpKamra service are kept."
 msgstr "Povezava spletnega mesta je prekinjena. Varnostne kopije, ki so že v storitvi wpKamra, se ohranijo."
 
-#: includes/Admin/Admin.php:305
+#: includes/Admin/Admin.php:400
 msgid "The site is disconnected, also on the wpKamra service, where it no longer counts against the account’s sites. Backups already on the service are kept."
 msgstr "Povezava spletnega mesta je prekinjena, tudi v storitvi wpKamra, kjer se ne šteje več med spletna mesta računa. Varnostne kopije, ki so že v storitvi, se ohranijo."
 
-#: includes/Admin/Admin.php:310
+#: includes/Admin/Admin.php:405
 msgid "The site is disconnected. Backups already on the wpKamra service are kept. Disconnect the site in the wpKamra dashboard too, so that it no longer counts against the account’s sites."
 msgstr "Povezava spletnega mesta je prekinjena. Varnostne kopije, ki so že v storitvi wpKamra, se ohranijo. Prekini povezavo spletnega mesta tudi na nadzorni plošči wpKamra, da se ne bo več štelo med spletna mesta računa."
 
 #. translators: %s: technical reason, e.g. "disconnect: unsigned answer (HTTP 502)"
-#: includes/Admin/Admin.php:313
+#: includes/Admin/Admin.php:408
 #, php-format
 msgid "The site is disconnected here, but the wpKamra service could not be told (%s). Disconnect the site in the wpKamra dashboard too, so that it no longer counts against the account’s sites. Backups already on the service are kept."
 msgstr "Povezava spletnega mesta je tukaj prekinjena, a storitve wpKamra ni bilo mogoče obvestiti (%s). Prekini povezavo spletnega mesta tudi na nadzorni plošči wpKamra, da se ne bo več štelo med spletna mesta računa. Varnostne kopije, ki so že v storitvi, se ohranijo."
 
-#: includes/Admin/Admin.php:321
+#: includes/Admin/Admin.php:416
 msgid "A new state directory was created. Connect the site again. Its earlier connection stays on the wpKamra service: disconnect it in the wpKamra dashboard, so that the site does not count twice against the account’s sites."
 msgstr "Ustvarjena je bila nova mapa stanja. Znova poveži spletno mesto. Prejšnja povezava spletnega mesta ostane v storitvi wpKamra: prekini jo na nadzorni plošči wpKamra, da se spletno mesto ne bo dvakrat štelo med spletna mesta računa."
 
-#: includes/Admin/Admin.php:323
+#: includes/Admin/Admin.php:418
 msgid "A new state directory was created. Connect the site again."
 msgstr "Ustvarjena je bila nova mapa stanja. Znova poveži spletno mesto."
 
-#: includes/Admin/Admin.php:336 includes/Cli/Command.php:105
+#: includes/Admin/Admin.php:431 includes/Cli/Command.php:117
 msgid "The backup is queued. The wpKamra service first fetches the large files from this site’s server; then the backup starts and appears in the list of runs."
 msgstr "Varnostno kopiranje je v čakalni vrsti. Storitev wpKamra najprej prevzame velike datoteke s strežnika tega spletnega mesta, nato se začne varnostno kopiranje, ki se prikaže na seznamu izvajanj."
 
-#: includes/Admin/Admin.php:338 includes/Cli/Command.php:107
+#: includes/Admin/Admin.php:433 includes/Cli/Command.php:119
 msgid "The backup is queued. Once it starts, it appears in the list of runs."
 msgstr "Varnostno kopiranje je v čakalni vrsti. Ko se začne, se prikaže na seznamu izvajanj."
 
-#: includes/Admin/Admin.php:377
+#: includes/Admin/Admin.php:473
 msgid "Confirm that the site will be overwritten."
 msgstr "Potrdi, da bo spletno mesto prepisano."
 
-#: includes/Admin/Admin.php:380
+#: includes/Admin/Admin.php:476
 msgid "A table name or path in the selection contains “<”, a percent sign followed by two hexadecimal digits (such as %20) or an invalid character, so it cannot be selected here. Select the folder that holds it, or restore the whole database or everything instead."
 msgstr "V izbiri je ime tabele ali pot, ki vsebuje »<«, znak za odstotek, ki mu sledita dve šestnajstiški števki (npr. %20), ali neveljaven znak; takega imena tukaj ni mogoče izbrati. Namesto tega izberi mapo, v kateri je, ali obnovi celotno bazo podatkov ali vse."
 
-#: includes/Admin/Admin.php:386 includes/Cli/Command.php:260
+#: includes/Admin/Admin.php:482
+msgid "You chose a site of the network, but not “One site of the network” under “What to restore”. Nothing was started. Choose “One site of the network”, or no site."
+msgstr "Izbrano je spletno mesto omrežja, pod »Kaj obnoviti« pa ni izbrana možnost »Eno spletno mesto omrežja«. Nič se ni začelo. Izberi »Eno spletno mesto omrežja« ali pa ne izberi nobenega spletnega mesta."
+
+#: includes/Admin/Admin.php:488 includes/Cli/Command.php:346
 msgid "This is the snapshot this site is being restored from, so it is restored as an existing site: everything, with the addresses and table prefix adapted. The restore is queued."
 msgstr "To je posnetek, iz katerega se obnavlja to spletno mesto, zato se obnovi kot obstoječe spletno mesto: v celoti, s prilagojenimi naslovi in predpono tabel. Obnovitev je v čakalni vrsti."
 
-#: includes/Admin/Admin.php:389 includes/Admin/Admin.php:491
-#: includes/Cli/Command.php:268
+#: includes/Admin/Admin.php:491 includes/Admin/Admin.php:593
+#: includes/Cli/Command.php:354
 msgid "The restore is queued."
 msgstr "Obnovitev je v čakalni vrsti."
 
-#: includes/Admin/Admin.php:420
+#: includes/Admin/Admin.php:522
 msgid "Choose what to download and its format."
 msgstr "Izberi, kaj želiš prenesti in v kateri obliki."
 
-#: includes/Admin/Admin.php:424
+#: includes/Admin/Admin.php:526
 msgid "The part of the snapshot contains “<”, a percent sign followed by two hexadecimal digits (such as %20) or an invalid character, so it cannot be downloaded by itself. Download the folder that holds it or the whole snapshot instead."
 msgstr "Del posnetka vsebuje »<«, znak za odstotek, ki mu sledita dve šestnajstiški števki (npr. %20), ali neveljaven znak, zato ga ni mogoče prenesti posamično. Namesto tega prenesi mapo, v kateri je, ali celoten posnetek."
 
-#: includes/Admin/Admin.php:427
+#: includes/Admin/Admin.php:529
 msgid "The part of the snapshot is too long."
 msgstr "Navedeni del posnetka je predolg."
 
-#: includes/Admin/Admin.php:431
+#: includes/Admin/Admin.php:533
 msgid "The service is building the archive."
 msgstr "Storitev pripravlja arhiv."
 
-#: includes/Admin/Admin.php:460 includes/Admin/Admin.php:478
+#: includes/Admin/Admin.php:562 includes/Admin/Admin.php:580
 msgid "Confirm that this WordPress will be replaced."
 msgstr "Potrdi, da bo ta namestitev WordPressa zamenjana."
 
-#: includes/Admin/Admin.php:463
+#: includes/Admin/Admin.php:565
 msgid "The site is connected and the restore is queued. The service prepares the snapshot; then you choose how WordPress itself is restored."
 msgstr "Spletno mesto je povezano in obnovitev je v čakalni vrsti. Storitev pripravi posnetek, nato izbereš, kako naj se obnovi sam WordPress."
 
-#: includes/Admin/Admin.php:481
+#: includes/Admin/Admin.php:583
 msgid "The restore continues."
 msgstr "Obnovitev se nadaljuje."
 
-#: includes/Admin/Admin.php:502
+#: includes/Admin/Admin.php:604
 msgid "Back up now"
 msgstr "Varnostno kopiraj zdaj"
 
-#: includes/Admin/BackupsPage.php:50 includes/Admin/RestorePage.php:109
+#: includes/Admin/BackupsPage.php:50 includes/Admin/RestorePage.php:115
 msgid "The local backup state cannot be read."
 msgstr "Lokalnega stanja varnostnega kopiranja ni mogoče prebrati."
 
-#: includes/Admin/BackupsPage.php:52 includes/Admin/RestorePage.php:68
+#: includes/Admin/BackupsPage.php:52 includes/Admin/RestorePage.php:76
 msgid "Connect it in the settings."
 msgstr "Poveži ga v nastavitvah."
 
 #: includes/Admin/BackupsPage.php:52 includes/Admin/DashboardWidget.php:51
-#: includes/Admin/RestorePage.php:68
+#: includes/Admin/RestorePage.php:76
 msgid "This site is not connected to wpKamra yet."
 msgstr "To spletno mesto še ni povezano s storitvijo wpKamra."
 
 #: includes/Admin/BackupsPage.php:55 includes/Admin/BackupsPage.php:99
-#: includes/Admin/RunsTable.php:47 includes/Admin/SettingsPage.php:138
+#: includes/Admin/RunsTable.php:47 includes/Admin/SettingsPage.php:221
 msgid "Status"
 msgstr "Stanje"
 
@@ -224,7 +249,7 @@ msgstr "Tega izvajanja ni mogoče najti."
 msgid "Run %s"
 msgstr "Izvajanje %s"
 
-#: includes/Admin/BackupsPage.php:98 includes/Admin/RestorePage.php:334
+#: includes/Admin/BackupsPage.php:98 includes/Admin/RestorePage.php:412
 #: includes/Admin/RunsTable.php:46
 msgid "Type"
 msgstr "Vrsta"
@@ -264,7 +289,7 @@ msgid "%s imported"
 msgstr "Uvoženih: %s"
 
 #: includes/Admin/BackupsPage.php:114 includes/Admin/BackupsPage.php:120
-#: includes/Admin/RestorePage.php:255 includes/Admin/RunsTable.php:50
+#: includes/Admin/RestorePage.php:273 includes/Admin/RunsTable.php:50
 msgid "Database tables"
 msgstr "Tabele baze podatkov"
 
@@ -432,20 +457,24 @@ msgstr "Samo pri surovem prenosu; prazno za vse. Mapa ali datoteka: files/ in nj
 msgid "Request the download"
 msgstr "Zahtevaj prenos"
 
-#: includes/Admin/RestorePage.php:70
+#: includes/Admin/PageSteps.php:75
+msgid "This site cannot start the next step of a backup or restore by itself, so this page does it. Keep the page open until the backup or restore has finished."
+msgstr "Spletno mesto naslednjega koraka varnostnega kopiranja ali obnovitve ne more začeti samo, zato ga začne ta stran. Pusti jo odprto, dokler se varnostno kopiranje ali obnovitev ne konča."
+
+#: includes/Admin/RestorePage.php:77
 msgid "Is this a fresh WordPress for a site that wpKamra backed up?"
 msgstr "Je to nova namestitev WordPressa za spletno mesto, ki ga je varnostno kopirala storitev wpKamra?"
 
-#: includes/Admin/RestorePage.php:70 includes/Admin/SettingsPage.php:192
+#: includes/Admin/RestorePage.php:77 includes/Admin/SettingsPage.php:277
 msgid "Restore an existing site"
 msgstr "Obnovitev obstoječega spletnega mesta"
 
-#: includes/Admin/RestorePage.php:124
+#: includes/Admin/RestorePage.php:130
 msgid "See the restore run"
 msgstr "Oglej si izvajanje obnovitve"
 
 #. translators: %s: number of warnings
-#: includes/Admin/RestorePage.php:129
+#: includes/Admin/RestorePage.php:135
 #, php-format
 msgid "There was %s warning."
 msgid_plural "There were %s warnings."
@@ -454,186 +483,240 @@ msgstr[1] "Pojavili sta se %s opozorili."
 msgstr[2] "Pojavila so se %s opozorila."
 msgstr[3] "Pojavilo se je %s opozoril."
 
-#: includes/Admin/RestorePage.php:138
+#: includes/Admin/RestorePage.php:144
 msgid "Rows with a duplicate value in a unique column were skipped:"
 msgstr "Preskočene so bile vrstice s podvojeno vrednostjo v enoličnem stolpcu:"
 
 #. translators: %s: reason
-#: includes/Admin/RestorePage.php:145
+#: includes/Admin/RestorePage.php:151
 #, php-format
 msgid "The restore failed: %s."
 msgstr "Obnovitev ni uspela: %s."
 
-#: includes/Admin/RestorePage.php:163
+#: includes/Admin/RestorePage.php:170
+msgid "This site asks the service for each step of the restore, so it goes on only while somebody visits the site or its scheduled tasks run. You can leave this screen."
+msgstr "To spletno mesto vpraša storitev za vsak korak obnovitve, zato ta napreduje le, ko kdo obišče spletno mesto ali ko se izvedejo njegova načrtovana opravila. Ta zaslon lahko zapustiš."
+
+#: includes/Admin/RestorePage.php:171
+msgid "The service drives the restore; you can leave this screen."
+msgstr "Obnovitev vodi storitev; ta zaslon lahko zapustiš."
+
+#: includes/Admin/RestorePage.php:176
 msgid "Restore in progress"
 msgstr "Obnovitev poteka"
 
-#: includes/Admin/RestorePage.php:167
-msgid "The service drives the restore; you can leave this screen. The site may be slow or briefly show old and new content mixed while the files are written back; the database is switched in one step at the end."
-msgstr "Obnovitev vodi storitev; ta zaslon lahko zapustiš. Med zapisovanjem datotek je spletno mesto lahko počasno ali za kratek čas prikazuje mešanico stare in nove vsebine; baza podatkov se zamenja v enem koraku na koncu."
+#: includes/Admin/RestorePage.php:180
+msgid "The site may be slow or briefly show old and new content mixed while the files are written back; the database is switched in one step at the end."
+msgstr "Med zapisovanjem datotek je spletno mesto lahko počasno ali za kratek čas prikazuje mešanico stare in nove vsebine; baza podatkov se zamenja v enem koraku na koncu."
 
 #. translators: 1: WordPress version of the snapshot, 2: WordPress version of the site
-#: includes/Admin/RestorePage.php:182
+#: includes/Admin/RestorePage.php:195
 #, php-format
 msgid "The snapshot was taken on WordPress %1$s; this site runs WordPress %2$s."
 msgstr "Posnetek je bil narejen v WordPressu %1$s; to spletno mesto uporablja WordPress %2$s."
 
-#: includes/Admin/RestorePage.php:183
+#: includes/Admin/RestorePage.php:196
 msgid "Restoring everything, the files, or the wp-admin or wp-includes folder replaces WordPress itself with the snapshot’s version. The site’s PHP must support that WordPress version."
 msgstr "Obnovitev vsega, datotek ali mape wp-admin oziroma wp-includes zamenja sam WordPress z različico iz posnetka. PHP spletnega mesta mora podpirati to različico WordPressa."
 
-#: includes/Admin/RestorePage.php:185
+#: includes/Admin/RestorePage.php:198
 msgid "Restoring only the database under the newer WordPress: WordPress will ask for a database update afterwards."
 msgstr "Obnovitev samo baze podatkov v novejšem WordPressu: WordPress bo nato zahteval posodobitev baze podatkov."
 
-#: includes/Admin/RestorePage.php:186
+#: includes/Admin/RestorePage.php:199
 msgid "Restoring only the files puts the older WordPress over a database a newer WordPress has updated; restore the database too."
 msgstr "Obnovitev samo datotek postavi starejši WordPress na bazo podatkov, ki jo je že posodobil novejši WordPress; zato obnovi tudi bazo podatkov."
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/Admin/RestorePage.php:191
+#: includes/Admin/RestorePage.php:204
 #, php-format
 msgid "WordPress %1$s does not run on this server’s PHP %2$s: a restore that includes the core files will be refused. Restore the database and the wp-content folder only (selected tables and folders); keeping the current WordPress core in a full restore comes with “restore onto a fresh WordPress”."
 msgstr "WordPress %1$s ne deluje na PHP %2$s tega strežnika: obnovitev, ki vključuje datoteke jedra, bo zavrnjena. Obnovi samo bazo podatkov in mapo wp-content (izbrane tabele in mape); ohranitev trenutnega jedra WordPressa pri popolni obnovitvi omogoča »obnovitev na novo namestitev WordPressa«."
 
 #. translators: %s: WordPress version
-#: includes/Admin/RestorePage.php:193
+#: includes/Admin/RestorePage.php:206
 #, php-format
 msgid "Replace WordPress itself with version %s where the restore includes core files."
 msgstr "Zamenjaj sam WordPress z različico %s, če obnovitev vključuje datoteke jedra."
 
-#: includes/Admin/RestorePage.php:198
+#: includes/Admin/RestorePage.php:211
 msgid "Choose the snapshot to restore. Only what differs from the site is downloaded."
 msgstr "Izberi posnetek, ki ga želiš obnoviti. Prenese se samo tisto, kar se razlikuje od spletnega mesta."
 
-#: includes/Admin/RestorePage.php:202 includes/Cli/Command.php:158
+#: includes/Admin/RestorePage.php:215 includes/Cli/Command.php:232
 msgid "The snapshots could not be loaded from the wpKamra service:"
 msgstr "Posnetkov ni bilo mogoče naložiti iz storitve wpKamra:"
 
-#: includes/Admin/RestorePage.php:210
+#: includes/Admin/RestorePage.php:223
 msgid "Newest snapshots"
 msgstr "Najnovejši posnetki"
 
-#: includes/Admin/RestorePage.php:213
+#: includes/Admin/RestorePage.php:226
 msgid "Older snapshots"
 msgstr "Starejši posnetki"
 
-#: includes/Admin/RestorePage.php:223
+#: includes/Admin/RestorePage.php:236
 msgid "← All snapshots"
 msgstr "← Vsi posnetki"
 
 #. translators: %s: date and time of the snapshot
-#: includes/Admin/RestorePage.php:241 includes/Admin/SnapshotsTable.php:79
+#: includes/Admin/RestorePage.php:255 includes/Admin/SnapshotsTable.php:79
 #, php-format
 msgid "Restore the snapshot of %s"
 msgstr "Obnovi posnetek z dne %s"
 
-#: includes/Admin/RestorePage.php:243 includes/Admin/RestorePage.php:244
+#: includes/Admin/RestorePage.php:257 includes/Admin/RestorePage.php:258
 msgid "What to restore"
 msgstr "Kaj obnoviti"
 
-#: includes/Admin/RestorePage.php:246
+#: includes/Admin/RestorePage.php:260
 msgid "Everything (files and database)"
 msgstr "Vse (datoteke in baza podatkov)"
 
-#: includes/Admin/RestorePage.php:247
+#: includes/Admin/RestorePage.php:261
 msgid "Files only"
 msgstr "Samo datoteke"
 
-#: includes/Admin/RestorePage.php:248
+#: includes/Admin/RestorePage.php:262
 msgid "Database only"
 msgstr "Samo baza podatkov"
 
-#: includes/Admin/RestorePage.php:249
+#: includes/Admin/RestorePage.php:263
 msgid "Selected tables and folders"
 msgstr "Izbrane tabele in mape"
 
-#: includes/Admin/RestorePage.php:257
+#: includes/Admin/RestorePage.php:266
+msgid "One site of the network"
+msgstr "Eno spletno mesto omrežja"
+
+#: includes/Admin/RestorePage.php:275
 msgid "A table whose name contains “<” or a percent sign followed by two hexadecimal digits (such as %20) cannot be selected by itself; restore the whole database instead."
 msgstr "Tabele, katere ime vsebuje »<« ali znak za odstotek, ki mu sledita dve šestnajstiški števki (npr. %20), ni mogoče izbrati posamično; namesto tega obnovi celotno bazo podatkov."
 
-#: includes/Admin/RestorePage.php:257
+#: includes/Admin/RestorePage.php:275
 msgid "With “Selected tables and folders”: one table name per line, e.g. wp_posts."
 msgstr "Pri možnosti »Izbrane tabele in mape«: eno ime tabele v vsaki vrstici, npr. wp_posts."
 
-#: includes/Admin/RestorePage.php:258
+#: includes/Admin/RestorePage.php:276
 msgid "Folders and files"
 msgstr "Mape in datoteke"
 
-#: includes/Admin/RestorePage.php:260
+#: includes/Admin/RestorePage.php:278
 msgid "A file or folder whose name contains “<” or a percent sign followed by two hexadecimal digits (such as %20) cannot be selected by itself; select the folder that holds it instead."
 msgstr "Datoteke ali mape, katere ime vsebuje »<« ali znak za odstotek, ki mu sledita dve šestnajstiški števki (npr. %20), ni mogoče izbrati posamično; namesto tega izberi mapo, v kateri je."
 
-#: includes/Admin/RestorePage.php:260
+#: includes/Admin/RestorePage.php:278
 msgid "With “Selected tables and folders”: one path per line, relative to the WordPress folder, e.g. wp-content/uploads."
 msgstr "Pri možnosti »Izbrane tabele in mape«: ena pot v vsaki vrstici, relativno glede na mapo WordPressa, npr. wp-content/uploads."
 
-#: includes/Admin/RestorePage.php:262 includes/Cli/Command.php:253
+#: includes/Admin/RestorePage.php:280 includes/Cli/Command.php:339
 msgid "The restore overwrites this site."
 msgstr "Obnovitev prepiše to spletno mesto."
 
-#: includes/Admin/RestorePage.php:263 includes/Cli/Command.php:253
+#: includes/Admin/RestorePage.php:281 includes/Cli/Command.php:339
 msgid "Files and database tables in the chosen scope are replaced with the snapshot’s content, and files added since then are deleted. wp-config.php, excluded folders and the Kamra Backup plugin with its connection are kept. Logged-in users may have to log in again."
 msgstr "Datoteke in tabele baze podatkov v izbranem obsegu se nadomestijo z vsebino posnetka, datoteke, dodane od takrat, pa se izbrišejo. Datoteka wp-config.php, izključene mape in vtičnik Kamra Backup z njegovo povezavo se ohranijo. Prijavljeni uporabniki se bodo morda morali znova prijaviti."
 
-#: includes/Admin/RestorePage.php:264
+#: includes/Admin/RestorePage.php:282
+msgid "This is a multisite network: “Everything”, “Files only” and “Database only” restore all of its sites, not just one."
+msgstr "To je omrežje več spletnih mest (multisite): »Vse«, »Samo datoteke« in »Samo baza podatkov« obnovijo vsa njegova spletna mesta, ne le enega."
+
+#: includes/Admin/RestorePage.php:283
 msgid "Below selected folders, files that are not in the snapshot are deleted; a selected folder that is not in the snapshot at all is left as it is."
 msgstr "V izbranih mapah se izbrišejo datoteke, ki jih ni v posnetku; izbrana mapa, ki je v posnetku sploh ni, ostane nespremenjena."
 
-#: includes/Admin/RestorePage.php:266
+#: includes/Admin/RestorePage.php:285
 msgid "I understand that the site’s current content will be overwritten."
 msgstr "Razumem, da bo trenutna vsebina spletnega mesta prepisana."
 
-#: includes/Admin/RestorePage.php:267
+#: includes/Admin/RestorePage.php:286
 msgid "Restore this snapshot"
 msgstr "Obnovi ta posnetek"
 
-#: includes/Admin/RestorePage.php:293
+#: includes/Admin/RestorePage.php:303
+msgid "Site of the network"
+msgstr "Spletno mesto omrežja"
+
+#: includes/Admin/RestorePage.php:307
+msgid "— Select —"
+msgstr "— Izberi —"
+
+#: includes/Admin/RestorePage.php:315
+msgid "The number or the address of the site, as in Network Admin → Sites."
+msgstr "Številka ali naslov spletnega mesta, kot je navedeno pod Skrbnik omrežja → Spletišča."
+
+#: includes/Admin/RestorePage.php:317
+msgid "With “One site of the network”: the database tables of this site and its uploads (uploads/sites/… or blogs.dir/… in wp-content) become what they were in the snapshot. The network’s other sites stay as they are. The main site and sites flagged for deletion cannot be chosen."
+msgstr "Pri možnosti »Eno spletno mesto omrežja«: tabele tega spletnega mesta v bazi podatkov in njegove naložene datoteke (uploads/sites/… ali blogs.dir/… v wp-content) bodo spet takšne, kot so bile v posnetku. Druga spletna mesta omrežja ostanejo, kot so. Glavnega spletnega mesta in spletnih mest, označenih za izbris, ni mogoče izbrati."
+
+#: includes/Admin/RestorePage.php:318
+msgid "Not restored: users and their roles, plugins and themes, the network’s settings and the site’s address"
+msgstr "Ne obnovijo se: uporabniki in njihove vloge, vtičniki in teme, nastavitve omrežja in naslov spletnega mesta"
+
+#: includes/Admin/RestorePage.php:344
 msgid "Choose how to restore WordPress"
 msgstr "Izberi, kako obnoviti WordPress"
 
-#: includes/Admin/RestorePage.php:295
-msgid "The snapshot is ready and nothing on this site has changed yet. Check what will not run on this server, then continue."
-msgstr "Posnetek je pripravljen, na tem spletnem mestu pa se še ni nič spremenilo. Preveri, kaj na tem strežniku ne bo delovalo, nato nadaljuj."
-
-#: includes/Admin/RestorePage.php:297
+#: includes/Admin/RestorePage.php:348
 msgid "The snapshot"
 msgstr "Posnetek"
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/Admin/RestorePage.php:297 includes/Admin/RestorePage.php:298
+#: includes/Admin/RestorePage.php:348 includes/Admin/RestorePage.php:349
 #, php-format
 msgid "WordPress %1$s on PHP %2$s"
 msgstr "WordPress %1$s na PHP %2$s"
 
-#: includes/Admin/RestorePage.php:298
+#: includes/Admin/RestorePage.php:349
 msgid "This server"
 msgstr "Ta strežnik"
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/Admin/RestorePage.php:301
+#: includes/Admin/RestorePage.php:352
 #, php-format
 msgid "WordPress %1$s does not run on PHP %2$s, so the snapshot’s WordPress cannot be restored here. Keep the current WordPress: the site’s content, plugins, themes and settings are restored around it and its database is updated."
 msgstr "WordPress %1$s ne deluje na PHP %2$s, zato WordPressa iz posnetka tukaj ni mogoče obnoviti. Ohrani trenutni WordPress: vsebina spletnega mesta, vtičniki, teme in nastavitve se obnovijo vanj, njegova baza podatkov pa se posodobi."
 
-#: includes/Admin/RestorePage.php:306 includes/Admin/SettingsPage.php:209
+#. translators: %s: number of symbolic links
+#: includes/Admin/RestorePage.php:356
+#, php-format
+msgid "This server does not let PHP make symbolic links (the function symlink is switched off): %s symbolic link of the snapshot will be missing after the restore. The warnings of this run name it."
+msgid_plural "This server does not let PHP make symbolic links (the function symlink is switched off): %s symbolic links of the snapshot will be missing after the restore. The warnings of this run name them."
+msgstr[0] "Ta strežnik PHP-ju ne dovoli ustvarjati simbolnih povezav (funkcija symlink je izklopljena): po obnovitvi bo manjkala %s simbolna povezava iz posnetka. Navedena je v opozorilih tega izvajanja."
+msgstr[1] "Ta strežnik PHP-ju ne dovoli ustvarjati simbolnih povezav (funkcija symlink je izklopljena): po obnovitvi bosta manjkali %s simbolni povezavi iz posnetka. Navedeni sta v opozorilih tega izvajanja."
+msgstr[2] "Ta strežnik PHP-ju ne dovoli ustvarjati simbolnih povezav (funkcija symlink je izklopljena): po obnovitvi bodo manjkale %s simbolne povezave iz posnetka. Navedene so v opozorilih tega izvajanja."
+msgstr[3] "Ta strežnik PHP-ju ne dovoli ustvarjati simbolnih povezav (funkcija symlink je izklopljena): po obnovitvi bo manjkalo %s simbolnih povezav iz posnetka. Navedene so v opozorilih tega izvajanja."
+
+#: includes/Admin/RestorePage.php:361 includes/Admin/SettingsPage.php:305
 msgid "I understand that this WordPress will be replaced."
 msgstr "Razumem, da bo ta namestitev WordPressa zamenjana."
 
-#: includes/Admin/RestorePage.php:307
+#: includes/Admin/RestorePage.php:362
 msgid "Continue the restore"
 msgstr "Nadaljuj obnovitev"
 
-#: includes/Admin/RestorePage.php:308
-msgid "Without a choice within 25 minutes the restore stops; nothing is changed and you can start it again."
-msgstr "Če v 25 minutah ne izbereš, se obnovitev ustavi; nič se ne spremeni in jo lahko znova zaženeš."
+#: includes/Admin/RestorePage.php:363
+msgid "Without a choice within 25 minutes this attempt ends without changing anything; you can start the restore again."
+msgstr "Če v 25 minutah ne izbereš, se ta poskus konča, ne da bi karkoli spremenil; obnovitev lahko znova zaženeš."
 
-#: includes/Admin/RestorePage.php:330
+#: includes/Admin/RestorePage.php:378
+msgid "The snapshot is ready. This attempt has not changed anything yet, but the files and the database of the snapshot are already in place from an earlier one that did not complete its last steps. Check what will not run on this server, then continue. The restore runs from the beginning, so what was changed on the site in the meantime is overwritten."
+msgstr "Posnetek je pripravljen. Ta poskus še ni ničesar spremenil, vendar so datoteke in baza podatkov iz posnetka že na svojem mestu po prejšnjem poskusu, ki ni dokončal zadnjih korakov. Preveri, kaj na tem strežniku ne bo delovalo, nato nadaljuj. Obnovitev se začne od začetka, zato prepiše vse, kar se je na spletnem mestu medtem spremenilo."
+
+#: includes/Admin/RestorePage.php:380
+msgid "The snapshot is ready. This attempt has not changed anything yet, but an earlier one wrote back the files of the snapshot, or some of them, and did not get to the database. Check what will not run on this server, then continue."
+msgstr "Posnetek je pripravljen. Ta poskus še ni ničesar spremenil, vendar je prejšnji že zapisal datoteke iz posnetka (vse ali nekatere), do baze podatkov pa ni prišel. Preveri, kaj na tem strežniku ne bo delovalo, nato nadaljuj."
+
+#: includes/Admin/RestorePage.php:382
+msgid "The snapshot is ready and nothing on this site has changed yet. Check what will not run on this server, then continue."
+msgstr "Posnetek je pripravljen, na tem spletnem mestu pa se še ni nič spremenilo. Preveri, kaj na tem strežniku ne bo delovalo, nato nadaljuj."
+
+#: includes/Admin/RestorePage.php:408
 msgid "Plugins and themes that will not run here"
 msgstr "Vtičniki in teme, ki tukaj ne bodo delovali"
 
 #. translators: %s: number of plugins and themes
-#: includes/Admin/RestorePage.php:332
+#: includes/Admin/RestorePage.php:410
 #, php-format
 msgid "The %s plugin or theme in the snapshot declares no requirement this server misses."
 msgid_plural "None of the %s plugins and themes in the snapshot declares a requirement this server misses."
@@ -642,151 +725,201 @@ msgstr[1] "Noben od %s vtičnikov in tem v posnetku ne navaja zahteve, ki je ta 
 msgstr[2] "Noben od %s vtičnikov in tem v posnetku ne navaja zahteve, ki je ta strežnik ne izpolnjuje."
 msgstr[3] "Noben od %s vtičnikov in tem v posnetku ne navaja zahteve, ki je ta strežnik ne izpolnjuje."
 
-#: includes/Admin/RestorePage.php:334
+#: includes/Admin/RestorePage.php:412
 msgid "Active in the snapshot"
 msgstr "Omogočeno v posnetku"
 
-#: includes/Admin/RestorePage.php:334
+#: includes/Admin/RestorePage.php:412
 msgid "Name"
 msgstr "Ime"
 
-#: includes/Admin/RestorePage.php:334
+#: includes/Admin/RestorePage.php:412
 msgid "Needs"
 msgstr "Zahteva"
 
 #. translators: %s: PHP version
-#: includes/Admin/RestorePage.php:338
+#: includes/Admin/RestorePage.php:416
 #, php-format
 msgid "PHP %s or newer"
 msgstr "PHP %s ali novejši"
 
 #. translators: %s: WordPress version
-#: includes/Admin/RestorePage.php:340
+#: includes/Admin/RestorePage.php:418
 #, php-format
 msgid "WordPress %s or newer"
 msgstr "WordPress %s ali novejši"
 
-#: includes/Admin/RestorePage.php:342 includes/Admin/RestorePage.php:429
+#: includes/Admin/RestorePage.php:420 includes/Admin/RestorePage.php:507
 msgid "Plugin"
 msgstr "Vtičnik"
 
-#: includes/Admin/RestorePage.php:342 includes/Admin/RestorePage.php:429
+#: includes/Admin/RestorePage.php:420 includes/Admin/RestorePage.php:507
 msgid "Theme"
 msgstr "Tema"
 
-#: includes/Admin/RestorePage.php:343
+#: includes/Admin/RestorePage.php:421
 msgid "No"
 msgstr "Ne"
 
-#: includes/Admin/RestorePage.php:343
+#: includes/Admin/RestorePage.php:421
 msgid "Yes"
 msgstr "Da"
 
 #. translators: 1: PHP version, 2: WordPress version
-#: includes/Admin/RestorePage.php:348
+#: includes/Admin/RestorePage.php:426
 #, php-format
 msgid "Checked against PHP %1$s and WordPress %2$s from the “Requires PHP” and “Requires at least” headers. After the restore every plugin and the theme are switched on one by one; one that stops the site from working stays switched off and is listed for you. Nothing is updated automatically."
 msgstr "Preverjeno za PHP %1$s in WordPress %2$s na podlagi glav »Requires PHP« in »Requires at least«. Po obnovitvi se vsi vtičniki in tema omogočijo drug za drugim; tisti, zaradi katerega spletno mesto preneha delovati, ostane onemogočen in je naveden na seznamu. Nič se ne posodobi samodejno."
 
-#: includes/Admin/RestorePage.php:359
+#: includes/Admin/RestorePage.php:437
 msgid "WordPress itself"
 msgstr "Sam WordPress"
 
 #. translators: %s: WordPress version
-#: includes/Admin/RestorePage.php:363
+#: includes/Admin/RestorePage.php:441
 #, php-format
 msgid "Keep the current WordPress %s"
 msgstr "Ohrani trenutni WordPress %s"
 
-#: includes/Admin/RestorePage.php:364
+#: includes/Admin/RestorePage.php:442
 msgid "wp-content, the database and the site’s other files are restored; WordPress updates the database to its version."
 msgstr "Mapa wp-content, baza podatkov in druge datoteke spletnega mesta se obnovijo; WordPress posodobi bazo podatkov na svojo različico."
 
 #. translators: %s: WordPress version
-#: includes/Admin/RestorePage.php:369
+#: includes/Admin/RestorePage.php:447
 #, php-format
 msgid "Restore WordPress %s from the snapshot"
 msgstr "Obnovi WordPress %s iz posnetka"
 
-#: includes/Admin/RestorePage.php:370
+#: includes/Admin/RestorePage.php:448
 msgid "The site is restored exactly as it was; files of the current WordPress that the snapshot does not have are removed."
 msgstr "Spletno mesto se obnovi natanko takšno, kot je bilo; datoteke trenutnega WordPressa, ki jih v posnetku ni, se odstranijo."
 
 #. translators: %s: PHP version
-#: includes/Admin/RestorePage.php:372
+#: includes/Admin/RestorePage.php:450
 #, php-format
 msgid "Not available: this WordPress version does not run on PHP %s."
 msgstr "Ni na voljo: ta različica WordPressa ne deluje na PHP %s."
 
-#: includes/Admin/RestorePage.php:381
+#: includes/Admin/RestorePage.php:459
 msgid "(recommended)"
 msgstr "(priporočeno)"
 
-#: includes/Admin/RestorePage.php:397
+#: includes/Admin/RestorePage.php:475
 msgid "Other tables in the snapshot"
 msgstr "Druge tabele v posnetku"
 
-#: includes/Admin/RestorePage.php:398
+#: includes/Admin/RestorePage.php:476
 msgid "The snapshot also holds database tables without the site’s table prefix, for example of another application:"
 msgstr "Posnetek vsebuje tudi tabele baze podatkov brez predpone tabel tega spletnega mesta, na primer tabele druge aplikacije:"
 
-#: includes/Admin/RestorePage.php:399
+#: includes/Admin/RestorePage.php:477
 msgid "Restore these tables too"
 msgstr "Obnovi tudi te tabele"
 
-#: includes/Admin/RestorePage.php:400
+#: includes/Admin/RestorePage.php:478
 msgid "They are restored under their own names. A table of the same name that already exists in this database is kept and not restored."
 msgstr "Obnovijo se pod svojimi imeni. Če tabela z enakim imenom v tej bazi podatkov že obstaja, ostane nespremenjena in se ne obnovi."
 
-#: includes/Admin/RestorePage.php:414
+#: includes/Admin/RestorePage.php:492
 msgid "The current WordPress was kept."
 msgstr "Trenutni WordPress je bil ohranjen."
 
-#: includes/Admin/RestorePage.php:414
+#: includes/Admin/RestorePage.php:492
 msgid "WordPress was restored from the snapshot."
 msgstr "WordPress je bil obnovljen iz posnetka."
 
-#: includes/Admin/RestorePage.php:416
+#: includes/Admin/RestorePage.php:494
 msgid "Its database was updated."
 msgstr "Njegova baza podatkov je bila posodobljena."
 
-#: includes/Admin/RestorePage.php:418
+#: includes/Admin/RestorePage.php:496
 msgid "Log in with the restored site’s username and password."
 msgstr "Prijavi se z uporabniškim imenom in geslom obnovljenega spletnega mesta."
 
-#: includes/Admin/RestorePage.php:421
+#: includes/Admin/RestorePage.php:499
 msgid "stopped the site from working"
 msgstr "spletno mesto je prenehalo delovati"
 
-#: includes/Admin/RestorePage.php:422
+#: includes/Admin/RestorePage.php:500
 msgid "not in the snapshot"
 msgstr "ni v posnetku"
 
-#: includes/Admin/RestorePage.php:423
+#: includes/Admin/RestorePage.php:501
 msgid "not checked: the site answers with an error even without it"
 msgstr "ni preverjeno: spletno mesto javlja napako tudi brez vtičnikov in teme iz posnetka"
 
-#: includes/Admin/RestorePage.php:427
+#: includes/Admin/RestorePage.php:505
 msgid "These plugins and themes were left switched off:"
 msgstr "Ti vtičniki in teme so ostali onemogočeni:"
 
-#: includes/Admin/RestorePage.php:432
+#: includes/Admin/RestorePage.php:510
 msgid "Update or replace them under Plugins and Appearance, then activate them again."
 msgstr "Posodobi ali zamenjaj jih v razdelkih »Vtičniki« in »Videz«, nato jih znova omogoči."
 
-#: includes/Admin/RestorePage.php:435
+#: includes/Admin/RestorePage.php:516
 msgid "The site could not request its own pages, so the plugins and the theme were switched on without a check. Open the site to see that it works."
 msgstr "Spletno mesto ni moglo naložiti lastnih strani, zato so bili vtičniki in tema omogočeni brez preverjanja. Odpri spletno mesto in preveri, ali deluje."
 
-#: includes/Admin/RestorePage.php:450
-msgid "The restore of the existing site has not finished."
-msgstr "Obnovitev obstoječega spletnega mesta ni dokončana."
+#. translators: 1: domain name, 2: the DNS entry for all its subdomains, e.g. *.example.com
+#: includes/Admin/RestorePage.php:530
+#, php-format
+msgid "The sites of the network are now subdomains of %1$s: its DNS (an entry for %2$s) and its certificate must cover them."
+msgstr "Spletna mesta omrežja so zdaj poddomene domene %1$s: pokrivati jih morata DNS (zapis za %2$s) in potrdilo."
 
-#: includes/Admin/RestorePage.php:451
+#. translators: %s: a folder, e.g. /shop/
+#: includes/Admin/RestorePage.php:534
+#, php-format
+msgid "The folder of the network changed: set RewriteBase in the file .htaccess to %s, or its other sites are not found. Network Admin → Settings → Network Setup shows the rules."
+msgstr "Mapa omrežja se je spremenila: v datoteki .htaccess nastavi RewriteBase na %s, sicer njegovih drugih spletnih mest ni mogoče najti. Pravila prikaže Skrbnik omrežja → Nastavitve → Namestitev omrežja."
+
+#. translators: %s: a line of PHP code
+#: includes/Admin/RestorePage.php:538
+#, php-format
+msgid "The backed-up network has the file wp-content/sunrise.php, which WordPress loads only if wp-config.php says so. If the network needs it, for example for its domains, add this line to wp-config.php, above the line that loads wp-settings.php: %s"
+msgstr "Varnostno kopirano omrežje ima datoteko wp-content/sunrise.php, ki jo WordPress naloži samo, če tako določa wp-config.php. Če jo omrežje potrebuje, na primer zaradi svojih domen, v wp-config.php nad vrstico, ki naloži wp-settings.php, dodaj to vrstico: %s"
+
+#: includes/Admin/RestorePage.php:541
+msgid "The database was updated for the main site only: update the other sites under Network Admin → Upgrade Network."
+msgstr "Baza podatkov je bila posodobljena samo za glavno spletno mesto: druga spletna mesta posodobi pod Skrbnik omrežja → Nadgradite omrežje."
+
+#. translators: 1: number of sites, 2: their domain names
+#: includes/Admin/RestorePage.php:547
+#, php-format
+msgid "Sites of the network with a domain of their own, which they keep: %1$s. To open them here, point their domains to this server: %2$s"
+msgstr "Spletna mesta omrežja z lastno domeno, ki jo obdržijo: %1$s. Če jih želiš odpreti tukaj, njihove domene usmeri na ta strežnik: %2$s"
+
+#. translators: %s: names of plugins
+#: includes/Admin/RestorePage.php:552
+#, php-format
+msgid "These plugins cannot run here and were switched off on the other sites of the network: %s."
+msgstr "Ti vtičniki tukaj ne morejo delovati, zato so bili na drugih spletnih mestih omrežja onemogočeni: %s."
+
+#: includes/Admin/RestorePage.php:555
+msgid "Only the main site was checked. Open the other sites of the network to see that their plugins and themes work."
+msgstr "Preverjeno je bilo samo glavno spletno mesto. Odpri še druga spletna mesta omrežja in preveri, ali njihovi vtičniki in teme delujejo."
+
+#: includes/Admin/RestorePage.php:560
+msgid "What is left to do for the network:"
+msgstr "Kaj je treba še narediti za omrežje:"
+
+#: includes/Admin/RestorePage.php:582
+msgid "The files and the database of the snapshot are in place, but the last steps of the restore are missing, such as updating the database and switching the theme and the plugins on again. Start the restore again to complete it. It runs from the beginning, so what was changed on the site in the meantime is overwritten; you choose how WordPress itself is restored before anything changes."
+msgstr "Datoteke in baza podatkov iz posnetka so že na svojem mestu, manjkajo pa zadnji koraki obnovitve, na primer posodobitev baze podatkov ter ponovna omogočitev teme in vtičnikov. Za dokončanje znova zaženi obnovitev. Ta se začne od začetka, zato prepiše vse, kar se je na spletnem mestu medtem spremenilo; preden se karkoli spremeni, izbereš, kako naj se obnovi sam WordPress."
+
+#: includes/Admin/RestorePage.php:585
+msgid "The files of the snapshot, or some of them, have been written back, but the site’s database has not been restored yet. Start the restore again; you choose how WordPress itself is restored before anything else changes."
+msgstr "Datoteke iz posnetka (vse ali nekatere) so že zapisane na spletno mesto, njegova baza podatkov pa še ni obnovljena. Znova zaženi obnovitev; preden se spremeni karkoli drugega, izbereš, kako naj se obnovi sam WordPress."
+
+#: includes/Admin/RestorePage.php:588
 msgid "This site is connected to wpKamra, but its content has not been restored yet. Start the restore again; you choose how WordPress itself is restored before anything changes."
 msgstr "To spletno mesto je povezano s storitvijo wpKamra, vendar njegova vsebina še ni obnovljena. Znova zaženi obnovitev; preden se karkoli spremeni, izbereš, kako naj se obnovi sam WordPress."
 
-#: includes/Admin/RestorePage.php:456
+#: includes/Admin/RestorePage.php:590
+msgid "The restore of the existing site has not finished."
+msgstr "Obnovitev obstoječega spletnega mesta ni dokončana."
+
+#: includes/Admin/RestorePage.php:595
 msgid "Start the restore again"
 msgstr "Znova zaženi obnovitev"
 
@@ -842,54 +975,62 @@ msgstr "Na tem spletnem mestu se še ni izvedlo nobeno varnostno kopiranje."
 msgid "Details"
 msgstr "Podrobnosti"
 
-#: includes/Admin/SettingsPage.php:40
+#: includes/Admin/SettingsPage.php:43
 msgid "What is backed up"
 msgstr "Kaj se varnostno kopira"
 
-#: includes/Admin/SettingsPage.php:41
+#: includes/Admin/SettingsPage.php:44
 msgid "Excluded paths"
 msgstr "Izključene poti"
 
-#: includes/Admin/SettingsPage.php:42 includes/Admin/SettingsPage.php:81
+#: includes/Admin/SettingsPage.php:45 includes/Admin/SettingsPage.php:87
 msgid "Other database tables"
 msgstr "Druge tabele baze podatkov"
 
-#: includes/Admin/SettingsPage.php:43
+#: includes/Admin/SettingsPage.php:46
 msgid "Automatic updates"
 msgstr "Samodejne posodobitve"
 
-#: includes/Admin/SettingsPage.php:44 includes/Admin/SettingsPage.php:95
+#: includes/Admin/SettingsPage.php:47 includes/Admin/SettingsPage.php:101
 msgid "Backup before updates"
 msgstr "Varnostna kopija pred posodobitvami"
 
-#: includes/Admin/SettingsPage.php:69
+#: includes/Admin/SettingsPage.php:48
+msgid "Asking for work"
+msgstr "Spraševanje za delo"
+
+#: includes/Admin/SettingsPage.php:49 includes/Admin/SettingsPage.php:122
+msgid "Questions to the service"
+msgstr "Vprašanja storitvi"
+
+#: includes/Admin/SettingsPage.php:75
 msgid "All files of the WordPress installation and its database tables are backed up, except caches and other backup plugins’ archives."
 msgstr "Varnostno se kopirajo vse datoteke namestitve WordPressa in njene tabele baze podatkov, razen predpomnilnikov in arhivov drugih vtičnikov za varnostno kopiranje."
 
-#: includes/Admin/SettingsPage.php:75
+#: includes/Admin/SettingsPage.php:81
 msgid "One path per line, relative to the WordPress directory, for example wp-content/uploads/videos. Always excluded:"
 msgstr "Ena pot v vsaki vrstici, relativno glede na mapo WordPressa, na primer wp-content/uploads/videos. Vedno izključeno:"
 
 #. translators: %s: table prefix, e.g. wp_
-#: includes/Admin/SettingsPage.php:84
+#: includes/Admin/SettingsPage.php:90
 #, php-format
 msgid "Also back up tables that do not start with %s"
 msgstr "Varnostno kopiraj tudi tabele brez predpone %s"
 
-#: includes/Admin/SettingsPage.php:85
+#: includes/Admin/SettingsPage.php:91
 msgid "Leave this off when several sites share the database: their tables would be backed up, and later restored, together with this site."
 msgstr "Pusti izklopljeno, če si bazo podatkov deli več spletnih mest: njihove tabele bi se sicer varnostno kopirale, pozneje pa tudi obnovile skupaj s tem spletnim mestom."
 
-#: includes/Admin/SettingsPage.php:89
+#: includes/Admin/SettingsPage.php:95
 msgid "WordPress can update its core, plugins and themes by itself. Kamra Backup can back up the site right before such an update, so you can go back if the update breaks something."
 msgstr "WordPress lahko sam posodablja svoje jedro, vtičnike in teme. Kamra Backup lahko tik pred takšno posodobitvijo varnostno kopira spletno mesto, tako da se lahko vrneš nazaj, če posodobitev kaj pokvari."
 
-#: includes/Admin/SettingsPage.php:97
+#: includes/Admin/SettingsPage.php:103
 msgid "Back up the site before an automatic core, plugin or theme update"
 msgstr "Varnostno kopiraj spletno mesto pred samodejno posodobitvijo jedra, vtičnika ali teme"
 
 #. translators: %d: minutes
-#: includes/Admin/SettingsPage.php:99
+#: includes/Admin/SettingsPage.php:105
 #, php-format
 msgid "The update waits for the backup at most %d minute. It always goes ahead: also when the backup fails, takes longer or the wpKamra service cannot be reached. Updates you start yourself are not affected."
 msgid_plural "The update waits for the backup at most %d minutes. It always goes ahead: also when the backup fails, takes longer or the wpKamra service cannot be reached. Updates you start yourself are not affected."
@@ -899,122 +1040,270 @@ msgstr[2] "Posodobitev na varnostno kopijo čaka največ %d minute. Vedno se izv
 msgstr[3] "Posodobitev na varnostno kopijo čaka največ %d minut. Vedno se izvede, tudi če varnostno kopiranje ne uspe, traja dlje ali storitev wpKamra ni dosegljiva. Na posodobitve, ki jih zaženeš sam, to ne vpliva."
 
 #. translators: 1: when (e.g. "5 minutes ago (…)"), 2: what was updated (a plugin file, a theme or a WordPress version), 3: what happened
-#: includes/Admin/SettingsPage.php:105
+#: includes/Admin/SettingsPage.php:111
 #, php-format
 msgid "Last: %1$s, before the update of %2$s. %3$s"
 msgstr "Zadnjič: %1$s, pred posodobitvijo %2$s. %3$s"
 
-#: includes/Admin/SettingsPage.php:130
+#: includes/Admin/SettingsPage.php:117
+msgid "The wpKamra service starts the backups and restores by calling this site. When it cannot reach the site, the site asks the service every few minutes whether there is work. A site that the service reaches asks only when the service tells it to, or after 26 hours without a call, once a day. No content of the site is sent with the question."
+msgstr "Storitev wpKamra začne varnostna kopiranja in obnovitve tako, da pokliče to spletno mesto. Če ga ne doseže, spletno mesto vsakih nekaj minut vpraša storitev, ali ima delo. Spletno mesto, ki ga storitev doseže, vpraša samo, če ga storitev k temu pozove, ali po 26 urah brez klica, in to enkrat na dan. Z vprašanjem se ne pošlje nobena vsebina spletnega mesta."
+
+#: includes/Admin/SettingsPage.php:124
+msgid "Never ask the service for work"
+msgstr "Storitve nikoli ne vprašaj za delo"
+
+#: includes/Admin/SettingsPage.php:125
+msgid "A site that the service cannot reach then gets no backups and no restores."
+msgstr "Spletno mesto, ki ga storitev ne doseže, potem nima ne varnostnih kopij ne obnovitev."
+
+#: includes/Admin/SettingsPage.php:138
+msgid "How backups are started"
+msgstr "Kako se začnejo varnostna kopiranja"
+
+#: includes/Admin/SettingsPage.php:140
+msgid "The wpKamra service calls this site."
+msgstr "Storitev wpKamra pokliče to spletno mesto."
+
+#: includes/Admin/SettingsPage.php:143
+msgid "This site asks the wpKamra service for work every few minutes. The service does not call it."
+msgstr "To spletno mesto vsakih nekaj minut vpraša storitev wpKamra za delo. Storitev ga ne kliče."
+
+#: includes/Admin/SettingsPage.php:147
+msgid "a request of the site to itself"
+msgstr "zahteva spletnega mesta samemu sebi"
+
+#. translators: 1: when (e.g. "5 minutes ago (…)"), 2: what started it: "WP-Cron", "WP-CLI" or "a request of the site to itself"
+#: includes/Admin/SettingsPage.php:151
+#, php-format
+msgid "Asked last: %1$s, started by %2$s."
+msgstr "Zadnje vprašanje: %1$s, sprožilec: %2$s."
+
+#. translators: %s: when (e.g. "5 minutes ago (…)")
+#: includes/Admin/SettingsPage.php:153
+#, php-format
+msgid "Asked last: %s."
+msgstr "Zadnje vprašanje: %s."
+
+#: includes/Admin/SettingsPage.php:157
+msgid "The address of the site is not verified: the service has not reached it yet."
+msgstr "Naslov spletnega mesta ni preverjen: storitev ga še ni dosegla."
+
+#: includes/Admin/SettingsPage.php:160
+msgid "This site is set never to ask the service for work (below), so it gets no backups."
+msgstr "To spletno mesto je nastavljeno tako, da storitve nikoli ne vpraša za delo (glej spodaj), zato nima varnostnih kopij."
+
+#. translators: %s: a command, "wp kamra-backup work"
+#: includes/Admin/SettingsPage.php:163
+#, php-format
+msgid "Backups depend on visits to the site. If it has few, let a system cron job run “%s” every five minutes."
+msgstr "Varnostna kopiranja so odvisna od obiskov spletnega mesta. Če jih je malo, naj sistemsko opravilo cron vsakih pet minut zažene »%s«."
+
+#: includes/Admin/SettingsPage.php:166
+msgid "Two copies of this site ask the service for work. The backups are taken from this one. Deactivate the plugin on the other copy. Do not disconnect or delete it there: both copies use the same connection, so this site would be disconnected too."
+msgstr "Dve kopiji tega spletnega mesta sprašujeta storitev za delo. Varnostne kopije se ustvarjajo iz te. Na drugi kopiji izklopi vtičnik. Tam ne prekini povezave in vtičnika ne izbriši: obe kopiji uporabljata isto povezavo, zato bi se prekinila tudi povezava tega spletnega mesta."
+
+#: includes/Admin/SettingsPage.php:168
+msgid "Two copies of this site ask the service for work, and the backups are taken from the other one. When the other copy has not asked for a day, this one takes its place."
+msgstr "Dve kopiji tega spletnega mesta sprašujeta storitev za delo, varnostne kopije pa se ustvarjajo iz druge. Če druga kopija en dan ne vpraša, jo nadomesti ta."
+
+#: includes/Admin/SettingsPage.php:181
+msgid "The service cannot reach this site. The site can ask the service for work instead, every few minutes. Backups then depend on visits or a cron job."
+msgstr "Storitev ne doseže tega spletnega mesta. Namesto tega lahko spletno mesto vsakih nekaj minut vpraša storitev za delo. Varnostna kopiranja so potem odvisna od obiskov ali opravila cron."
+
+#: includes/Admin/SettingsPage.php:185
+msgid "Connect without a check of the address"
+msgstr "Poveži brez preverjanja naslova"
+
+#: includes/Admin/SettingsPage.php:213
 msgid "Connection"
 msgstr "Povezava"
 
-#: includes/Admin/SettingsPage.php:132
+#: includes/Admin/SettingsPage.php:215
 msgid "The state directory needs a repair before the site can be connected (see the notice above)."
 msgstr "Preden lahko spletno mesto povežeš, je treba popraviti mapo stanja (glej obvestilo zgoraj)."
 
-#: includes/Admin/SettingsPage.php:139 includes/Admin/SettingsPage.php:146
+#: includes/Admin/SettingsPage.php:222 includes/Admin/SettingsPage.php:232
 msgid "Connected"
 msgstr "Povezano"
 
-#: includes/Admin/SettingsPage.php:139
+#: includes/Admin/SettingsPage.php:222
 msgid "Not connected"
 msgstr "Ni povezano"
 
-#: includes/Admin/SettingsPage.php:143
+#: includes/Admin/SettingsPage.php:224
+msgid "The connection is for the whole network: all of its sites are backed up together, as one site."
+msgstr "Povezava velja za celotno omrežje: vsa njegova spletna mesta se varnostno kopirajo skupaj kot eno spletno mesto."
+
+#: includes/Admin/SettingsPage.php:229
 msgid "wpKamra service"
 msgstr "Storitev wpKamra"
 
-#: includes/Admin/SettingsPage.php:144
+#: includes/Admin/SettingsPage.php:230
 msgid "Site ID"
 msgstr "ID spletnega mesta"
 
-#: includes/Admin/SettingsPage.php:145
+#: includes/Admin/SettingsPage.php:231
 msgid "Endpoint"
 msgstr "Končna točka"
 
-#: includes/Admin/SettingsPage.php:155
+#: includes/Admin/SettingsPage.php:242
 msgid "Disconnect this site"
 msgstr "Prekini povezavo tega spletnega mesta"
 
-#: includes/Admin/SettingsPage.php:163
+#: includes/Admin/SettingsPage.php:250
 msgid "The site cannot be connected while the PHP extension pdo_sqlite is missing (see the notice above)."
 msgstr "Spletnega mesta ni mogoče povezati, dokler manjka razširitev PHP pdo_sqlite (glej obvestilo zgoraj)."
 
-#: includes/Admin/SettingsPage.php:171 includes/Admin/SettingsPage.php:202
+#: includes/Admin/SettingsPage.php:259 includes/Admin/SettingsPage.php:298
 msgid "wpKamra service address"
 msgstr "Naslov storitve wpKamra"
 
-#: includes/Admin/SettingsPage.php:173
+#: includes/Admin/SettingsPage.php:261
 msgid "The address your provider gave you, starting with https://."
 msgstr "Naslov, ki ti ga je dal ponudnik in se začne s https://."
 
-#: includes/Admin/SettingsPage.php:174
+#: includes/Admin/SettingsPage.php:262
 msgid "Connect key"
 msgstr "Ključ za povezavo"
 
-#: includes/Admin/SettingsPage.php:176
+#: includes/Admin/SettingsPage.php:264
 msgid "A one-time key from the wpKamra dashboard or your provider’s client area."
 msgstr "Enkratni ključ z nadzorne plošče wpKamra ali iz uporabniškega portala tvojega ponudnika."
 
-#: includes/Admin/SettingsPage.php:178 includes/Admin/SiteHealth.php:64
+#: includes/Admin/SettingsPage.php:266 includes/Admin/SiteHealth.php:130
 msgid "Connect"
 msgstr "Poveži"
 
-#: includes/Admin/SettingsPage.php:197
+#: includes/Admin/SettingsPage.php:289
+msgid "Bring a multisite network that wpKamra backed up, with all its sites, back onto this new network, for example after moving to a new host. Create a restore key for the snapshot in the wpKamra dashboard, with this network’s address as the target, and paste it here. The sites of both networks must be addressed alike: subdomains or folders."
+msgstr "Prenesi omrežje več spletnih mest (multisite), ki ga je varnostno kopirala storitev wpKamra, z vsemi njegovimi spletnimi mesti na to novo omrežje, na primer po selitvi k novemu ponudniku gostovanja. Na nadzorni plošči wpKamra ustvari ključ za obnovitev posnetka, kot cilj nastavi naslov tega omrežja in ključ prilepi sem. Spletna mesta obeh omrežij morajo biti naslovljena enako: s poddomenami ali z mapami."
+
+#: includes/Admin/SettingsPage.php:291
 msgid "Bring a site that wpKamra backed up back onto this WordPress, for example after moving to a new host. Create a restore key for the snapshot in the wpKamra dashboard, with this site’s address as the target, and paste it here."
 msgstr "Prenesi spletno mesto, ki ga je varnostno kopirala storitev wpKamra, nazaj na to namestitev WordPressa, na primer po selitvi k novemu ponudniku gostovanja. Na nadzorni plošči wpKamra ustvari ključ za obnovitev posnetka, kot cilj nastavi naslov tega spletnega mesta in ključ prilepi sem."
 
-#: includes/Admin/SettingsPage.php:204
+#: includes/Admin/SettingsPage.php:292
+msgid "To bring back a multisite network, make this WordPress a network first: deactivate all plugins, set the network up under Tools → Network Setup, with subdomains or folders as the backed-up one has, then activate Kamra Backup again and enter the key."
+msgstr "Če želiš obnoviti omrežje več spletnih mest (multisite), ta WordPress najprej spremeni v omrežje: onemogoči vse vtičnike, omrežje nastavi pod Orodja → Namestitev omrežja, s poddomenami ali mapami, kot jih ima varnostno kopirano omrežje, nato znova omogoči Kamra Backup in vnesi ključ."
+
+#: includes/Admin/SettingsPage.php:300
 msgid "Restore key"
 msgstr "Ključ za obnovitev"
 
-#: includes/Admin/SettingsPage.php:206
+#: includes/Admin/SettingsPage.php:302
 msgid "It starts with wpkr_ and works once. The key decides how this site is connected: as the backed-up site itself (its old installation is disconnected) or as a copy that counts as a new site."
 msgstr "Začne se z wpkr_ in ga lahko uporabiš samo enkrat. Ključ določa, kako se to spletno mesto poveže: kot varnostno kopirano spletno mesto samo (povezava njegove stare namestitve se prekine) ali kot kopija, ki šteje za novo spletno mesto."
 
-#: includes/Admin/SettingsPage.php:208
+#: includes/Admin/SettingsPage.php:304
 msgid "The restore replaces this WordPress: its posts, pages, users, settings, plugins and themes become the backed-up site’s. You log in with the backed-up site’s username and password afterwards. Before anything is replaced you see which plugins and themes will not run here and choose how WordPress itself is restored."
 msgstr "Obnovitev zamenja to namestitev WordPressa: njene prispevke, strani, uporabnike, nastavitve, vtičnike in teme nadomestijo tisti z varnostno kopiranega spletnega mesta. Nato se prijaviš z uporabniškim imenom in geslom varnostno kopiranega spletnega mesta. Preden se karkoli zamenja, vidiš, kateri vtičniki in teme tukaj ne bodo delovali, in izbereš, kako naj se obnovi sam WordPress."
 
-#: includes/Admin/SettingsPage.php:210
+#: includes/Admin/SettingsPage.php:306
 msgid "Restore this site"
 msgstr "Obnovi to spletno mesto"
 
-#: includes/Admin/SiteHealth.php:44
+#: includes/Admin/SiteHealth.php:42
+msgid "The service can reach this site, or the site can ask"
+msgstr "Storitev doseže to spletno mesto ali pa spletno mesto lahko vpraša"
+
+#: includes/Admin/SiteHealth.php:77
+msgid "The wpKamra service has not called this site for more than a day"
+msgstr "Storitev wpKamra tega spletnega mesta ni poklicala že več kot en dan"
+
+#: includes/Admin/SiteHealth.php:79
+msgid "This site is set never to ask the service for work. If the service cannot reach it, it gets no backups."
+msgstr "To spletno mesto je nastavljeno tako, da storitve nikoli ne vpraša za delo. Če ga storitev ne doseže, nima varnostnih kopij."
+
+#: includes/Admin/SiteHealth.php:80
+msgid "The site asks the service once a day whether that is right. If the service cannot reach the site, the site asks for its backups itself from then on."
+msgstr "Spletno mesto enkrat na dan vpraša storitev, ali je tako prav. Če ga storitev ne doseže, od takrat samo sprašuje za svoje varnostne kopije."
+
+#: includes/Admin/SiteHealth.php:83
+msgid "The service starts the backups and restores by calling this site."
+msgstr "Storitev začne varnostna kopiranja in obnovitve tako, da pokliče to spletno mesto."
+
+#: includes/Admin/SiteHealth.php:83
+msgid "The wpKamra service calls this site for its backups"
+msgstr "Storitev wpKamra kliče to spletno mesto za varnostna kopiranja"
+
+#: includes/Admin/SiteHealth.php:86
+msgid "The service does not call this site, and the site is set never to ask the service for work."
+msgstr "Storitev tega spletnega mesta ne kliče, spletno mesto pa je nastavljeno tako, da storitve nikoli ne vpraša za delo."
+
+#: includes/Admin/SiteHealth.php:86
+msgid "This site gets no backups"
+msgstr "To spletno mesto nima varnostnih kopij"
+
+#: includes/Admin/SiteHealth.php:91
+msgid "This site does not get through to the wpKamra service"
+msgstr "To spletno mesto ne pride do storitve wpKamra"
+
+#: includes/Admin/SiteHealth.php:93
+msgid "The site asks the service for its backups itself, and the service did not answer the last time."
+msgstr "Spletno mesto samo vpraša storitev za svoje varnostne kopije, storitev pa nazadnje ni odgovorila."
+
+#: includes/Admin/SiteHealth.php:94
+msgid "The site asks the service for its backups itself, but has not done so for hours. It can only ask when somebody visits it or its scheduled tasks run."
+msgstr "Spletno mesto samo vpraša storitev za svoje varnostne kopije, vendar tega ni storilo že več ur. Vpraša lahko le, ko ga kdo obišče ali ko se izvedejo njegova načrtovana opravila."
+
+#. translators: %s: a command, "wp kamra-backup work"
+#: includes/Admin/SiteHealth.php:96
+#, php-format
+msgid "Let a system cron job run “%s” every five minutes."
+msgstr "Sistemsko opravilo cron naj vsakih pet minut zažene »%s«."
+
+#: includes/Admin/SiteHealth.php:100
+msgid "Only one of them is backed up. The settings of Kamra Backup say which one, and what to do with the other."
+msgstr "Varnostno se kopira samo ena. Nastavitve vtičnika Kamra Backup povedo, katera, in kaj storiti z drugo."
+
+#: includes/Admin/SiteHealth.php:100
+msgid "Two copies of this site ask the wpKamra service for work"
+msgstr "Dve kopiji tega spletnega mesta sprašujeta storitev wpKamra za delo"
+
+#: includes/Admin/SiteHealth.php:102
+msgid "The service does not call this site. The site asks it for work every few minutes, and the service answers."
+msgstr "Storitev tega spletnega mesta ne kliče. Spletno mesto jo vsakih nekaj minut vpraša za delo in storitev odgovori."
+
+#: includes/Admin/SiteHealth.php:102
+msgid "This site asks the wpKamra service for its backups"
+msgstr "To spletno mesto samo vpraša storitev wpKamra za varnostne kopije"
+
+#: includes/Admin/SiteHealth.php:110
 msgid "Backups are taken by the wpKamra service"
 msgstr "Varnostne kopije ustvarja storitev wpKamra"
 
-#: includes/Admin/SiteHealth.php:51
+#: includes/Admin/SiteHealth.php:117
 msgid "View backups"
 msgstr "Oglej si varnostne kopije"
 
-#: includes/Admin/SiteHealth.php:56
+#: includes/Admin/SiteHealth.php:122
 msgid "Kamra Backup cannot take backups"
 msgstr "Kamra Backup ne more ustvarjati varnostnih kopij"
 
-#: includes/Admin/SiteHealth.php:57
+#: includes/Admin/SiteHealth.php:123
 msgid "The PHP extension pdo_sqlite or the plugin’s state directory is missing. See the notice in wp-admin."
 msgstr "Manjka razširitev PHP pdo_sqlite ali mapa stanja vtičnika. Oglej si obvestilo v wp-admin."
 
-#: includes/Admin/SiteHealth.php:62
+#: includes/Admin/SiteHealth.php:128
 msgid "The site is not connected to wpKamra"
 msgstr "Spletno mesto ni povezano s storitvijo wpKamra"
 
-#: includes/Admin/SiteHealth.php:63
+#: includes/Admin/SiteHealth.php:129
 msgid "Connect the site with a connect key to start backups."
 msgstr "Poveži spletno mesto s ključem za povezavo, da se začne varnostno kopiranje."
 
 #. translators: %s: time span
-#: includes/Admin/SiteHealth.php:74 includes/Admin/SiteHealth.php:83
+#: includes/Admin/SiteHealth.php:140 includes/Admin/SiteHealth.php:149
 #, php-format
 msgid "The last backup finished %s ago."
 msgstr "Čas od zadnje dokončane varnostne kopije: %s."
 
-#: includes/Admin/SiteHealth.php:78
+#: includes/Admin/SiteHealth.php:144
 msgid "The last backup is old"
 msgstr "Zadnja varnostna kopija je stara"
 
-#: includes/Admin/SiteHealth.php:81
+#: includes/Admin/SiteHealth.php:147
 msgid "No backup has completed on this site yet."
 msgstr "Na tem spletnem mestu še ni bila dokončana nobena varnostna kopija."
 
@@ -1198,250 +1487,318 @@ msgstr "izvoz baze podatkov v posnetku vsebuje nepričakovan stavek"
 msgid "a file could not be written back"
 msgstr "datoteke ni bilo mogoče zapisati na spletno mesto"
 
-#: includes/Admin/Status.php:81
+#: includes/Admin/Status.php:81 includes/Admin/Status.php:172
 msgid "the database tables could not be switched"
 msgstr "tabel baze podatkov ni bilo mogoče zamenjati"
 
 #: includes/Admin/Status.php:82
-msgid "the snapshot’s database uses another table prefix than this site; nothing was changed. Restore it onto a fresh WordPress instead (“Restore an existing site”)"
-msgstr "baza podatkov v posnetku uporablja drugačno predpono tabel kot to spletno mesto; nič ni bilo spremenjeno. Namesto tega ga obnovi na novo namestitev WordPressa (»Obnovitev obstoječega spletnega mesta«)"
+msgid "the snapshot’s database uses another table prefix than this site; this attempt changed nothing. Restore it onto a fresh WordPress instead (“Restore an existing site”)"
+msgstr "baza podatkov v posnetku uporablja drugačno predpono tabel kot to spletno mesto; ta poskus ni ničesar spremenil. Namesto tega ga obnovi na novo namestitev WordPressa (»Obnovitev obstoječega spletnega mesta«)"
 
 #: includes/Admin/Status.php:83
-msgid "the snapshot and this site are not of the same kind: one is a multisite network, the other a single site; nothing was changed. Restore the snapshot on another server with a package or the restorer (wpkamra-restore.php), or select single tables or folders"
-msgstr "posnetek in to spletno mesto nista iste vrste: eno je omrežje več spletnih mest (multisite), drugo posamezno spletno mesto; nič ni bilo spremenjeno. Posnetek obnovi na drugem strežniku s paketom ali programom za obnovitev (wpkamra-restore.php) ali izberi posamezne tabele ali mape"
+msgid "the snapshot and this site are not of the same kind: one is a multisite network, the other a single site; this attempt changed nothing. Restore the snapshot on another server with a package or the restorer (wpkamra-restore.php), or select single tables or folders"
+msgstr "posnetek in to spletno mesto nista iste vrste: eno je omrežje več spletnih mest (multisite), drugo posamezno spletno mesto; ta poskus ni ničesar spremenil. Posnetek obnovi na drugem strežniku s paketom ali programom za obnovitev (wpkamra-restore.php) ali izberi posamezne tabele ali mape"
 
 #: includes/Admin/Status.php:84
-msgid "the snapshot holds another WordPress version and replacing the core was not confirmed; nothing was changed"
-msgstr "posnetek vsebuje drugo različico WordPressa, zamenjava jedra pa ni bila potrjena; nič ni bilo spremenjeno"
+msgid "the chosen site of the network was created after the backup of this snapshot began, so the snapshot does not have it or not all of it; this attempt changed nothing. Choose a newer snapshot"
+msgstr "izbrano spletno mesto omrežja je nastalo šele po začetku varnostnega kopiranja tega posnetka, zato ga v posnetku ni ali pa ni celotno; ta poskus ni ničesar spremenil. Izberi novejši posnetek"
 
 #: includes/Admin/Status.php:85
-msgid "the snapshot’s WordPress version does not run on this server’s PHP; nothing was changed. Restore without the core files"
-msgstr "različica WordPressa v posnetku ne deluje na PHP tega strežnika; nič ni bilo spremenjeno. Obnovi brez datotek jedra"
+msgid "the snapshot holds another WordPress version and replacing the core was not confirmed; this attempt changed nothing"
+msgstr "posnetek vsebuje drugo različico WordPressa, zamenjava jedra pa ni bila potrjena; ta poskus ni ničesar spremenil"
 
 #: includes/Admin/Status.php:86
-msgid "the snapshot’s database holds a primary key twice; nothing was changed"
-msgstr "baza podatkov v posnetku vsebuje isti primarni ključ dvakrat; nič ni bilo spremenjeno"
+msgid "the snapshot’s WordPress version does not run on this server’s PHP; this attempt changed nothing. Restore without the core files"
+msgstr "različica WordPressa v posnetku ne deluje na PHP tega strežnika; ta poskus ni ničesar spremenil. Obnovi brez datotek jedra"
 
 #: includes/Admin/Status.php:87
+msgid "the snapshot’s database holds a primary key twice; this attempt changed nothing"
+msgstr "baza podatkov v posnetku vsebuje isti primarni ključ dvakrat; ta poskus ni ničesar spremenil"
+
+#: includes/Admin/Status.php:88
+msgid "the snapshot’s database holds a value that is larger than this database server takes; this attempt changed nothing. The hosting provider can raise max_allowed_packet"
+msgstr "baza podatkov v posnetku vsebuje vrednost, ki je večja, kot jo sprejme ta podatkovni strežnik; ta poskus ni ničesar spremenil. Ponudnik gostovanja lahko poveča max_allowed_packet"
+
+#: includes/Admin/Status.php:89
 msgid "the tables were restored, but some foreign keys or CHECK constraints could not be re-added; see the technical detail"
 msgstr "tabele so bile obnovljene, vendar nekaterih tujih ključev ali omejitev CHECK ni bilo mogoče znova dodati; glej tehnične podrobnosti"
 
-#: includes/Admin/Status.php:88
-msgid "this snapshot cannot be restored onto a fresh WordPress (see the technical detail); nothing was changed"
-msgstr "tega posnetka ni mogoče obnoviti na novo namestitev WordPressa (glej tehnične podrobnosti); nič ni bilo spremenjeno"
-
-#: includes/Admin/Status.php:89
-msgid "no restore mode was chosen in time; nothing was changed. Start the restore again"
-msgstr "način obnovitve ni bil izbran pravočasno; nič ni bilo spremenjeno. Znova zaženi obnovitev"
-
 #: includes/Admin/Status.php:90
+msgid "this snapshot cannot be restored onto a fresh WordPress (see the technical detail); this attempt changed nothing"
+msgstr "tega posnetka ni mogoče obnoviti na novo namestitev WordPressa (glej tehnične podrobnosti); ta poskus ni ničesar spremenil"
+
+#: includes/Admin/Status.php:91
+msgid "no restore mode was chosen in time; this attempt changed nothing. Start the restore again"
+msgstr "način obnovitve ni bil izbran pravočasno; ta poskus ni ničesar spremenil. Znova zaženi obnovitev"
+
+#: includes/Admin/Status.php:92
 msgid "an automatic update started before this backup finished, so it was stopped"
 msgstr "pred koncem tega varnostnega kopiranja se je začela samodejna posodobitev, zato je bilo kopiranje ustavljeno"
 
-#: includes/Admin/Status.php:92
+#: includes/Admin/Status.php:94
 msgid "internal error, see the technical detail"
 msgstr "notranja napaka, glej tehnične podrobnosti"
 
-#: includes/Admin/Status.php:102
+#: includes/Admin/Status.php:104
 msgid "The restore stopped after files of the site had been written back, before the database was switched: the site may now run the snapshot’s files with its current database. Start the restore of this snapshot again."
 msgstr "Obnovitev se je ustavila, ko so bile datoteke (vse ali nekatere) že zapisane na spletno mesto, a še preden je bila baza podatkov zamenjana: spletno mesto zdaj morda teče z datotekami iz posnetka in svojo trenutno bazo podatkov. Znova zaženi obnovitev tega posnetka."
 
-#: includes/Admin/Status.php:104
+#: includes/Admin/Status.php:106
+msgid "The restore stopped while the database was being switched in several steps. A later visit completed the switch: the site runs the snapshot’s database, but the last steps of the restore are missing. Start the restore of this snapshot again."
+msgstr "Obnovitev se je ustavila med zamenjavo baze podatkov, ki poteka v več korakih. Zamenjavo je dokončal poznejši obisk: spletno mesto teče z bazo podatkov iz posnetka, manjkajo pa zadnji koraki obnovitve. Znova zaženi obnovitev tega posnetka."
+
+#: includes/Admin/Status.php:108
 msgid "The restore stopped after some of the site’s files had been written back. Start the restore of this snapshot again."
 msgstr "Obnovitev se je ustavila, ko je bil del datotek že zapisan na spletno mesto. Znova zaženi obnovitev tega posnetka."
 
 #. translators: %s: comma-separated names of plugins and themes
-#: includes/Admin/Status.php:113
+#: includes/Admin/Status.php:121
 #, php-format
 msgid "The database was restored, but these plugins and themes of the snapshot were not switched on again: %s. Check that they work with this WordPress and activate them under Plugins and Appearance."
 msgstr "Baza podatkov je bila obnovljena, vendar ti vtičniki in teme iz posnetka niso bili znova omogočeni: %s. Preveri, ali delujejo s to različico WordPressa, in jih omogoči v razdelkih »Vtičniki« in »Videz«."
 
-#: includes/Admin/Status.php:123
+#: includes/Admin/Status.php:131
 msgid "Unreadable file (previous version kept)"
 msgstr "Neberljiva datoteka (ohranjena je prejšnja različica)"
 
-#: includes/Admin/Status.php:124
+#: includes/Admin/Status.php:132
 msgid "Unreadable directory (nothing below it was removed from the backup)"
 msgstr "Neberljiva mapa (nič iz nje ni bilo odstranjeno iz varnostne kopije)"
 
-#: includes/Admin/Status.php:125
+#: includes/Admin/Status.php:133
 msgid "Deleted during the backup"
 msgstr "Izbrisano med varnostnim kopiranjem"
 
-#: includes/Admin/Status.php:126
+#: includes/Admin/Status.php:134
 msgid "Kept changing while it was read"
 msgstr "Med branjem se je nenehno spreminjalo"
 
-#: includes/Admin/Status.php:127
+#: includes/Admin/Status.php:135
 msgid "Kept changing during the upload (previous version kept)"
 msgstr "Med nalaganjem se je nenehno spreminjalo (ohranjena je prejšnja različica)"
 
-#: includes/Admin/Status.php:128
+#: includes/Admin/Status.php:136
 msgid "Changed during the backup (sent again)"
 msgstr "Spremenjeno med varnostnim kopiranjem (znova poslano)"
 
-#: includes/Admin/Status.php:129
+#: includes/Admin/Status.php:137
 msgid "Refused by the service"
 msgstr "Storitev je zavrnila nalaganje"
 
-#: includes/Admin/Status.php:130
+#: includes/Admin/Status.php:138
 msgid "Special file (socket, pipe or device), skipped"
 msgstr "Posebna datoteka (vtičnica, cev ali naprava), preskočena"
 
-#: includes/Admin/Status.php:131
+#: includes/Admin/Status.php:139
 msgid "Path too long, skipped"
 msgstr "Predolga pot, preskočena"
 
-#: includes/Admin/Status.php:132
+#: includes/Admin/Status.php:140
 msgid "Unreadable symbolic link, skipped"
 msgstr "Neberljiva simbolna povezava, preskočena"
 
-#: includes/Admin/Status.php:133
+#: includes/Admin/Status.php:141
+msgid "More unreadable symbolic links than a backup can report; a restore does not know about the rest"
+msgstr "Več neberljivih simbolnih povezav, kot jih lahko sporoči ena varnostna kopija; za preostale obnovitev ne ve"
+
+#: includes/Admin/Status.php:142
+msgid "More unreadable files and directories than a backup can report; a restore does not know about the rest"
+msgstr "Več neberljivih datotek in map, kot jih lahko sporoči ena varnostna kopija; za preostale obnovitev ne ve"
+
+#: includes/Admin/Status.php:143
 msgid "Symbolic link stored, not followed"
 msgstr "Shranjena je simbolna povezava, ne njen cilj"
 
-#: includes/Admin/Status.php:134
+#: includes/Admin/Status.php:144
 msgid "Directory outside the backed-up area"
 msgstr "Mapa zunaj varnostno kopiranega območja"
 
-#: includes/Admin/Status.php:135
+#: includes/Admin/Status.php:145
 msgid "Implausible modification date, adjusted"
 msgstr "Nerealen datum spremembe, popravljen"
 
-#: includes/Admin/Status.php:136
+#: includes/Admin/Status.php:146
 msgid "Content changed without a date change (found by the periodic check)"
 msgstr "Vsebina se je spremenila brez spremembe datuma (zaznano pri rednem preverjanju)"
 
-#: includes/Admin/Status.php:137
+#: includes/Admin/Status.php:147
 msgid "Tables of other installations left out"
 msgstr "Tabele drugih namestitev izpuščene"
 
-#: includes/Admin/Status.php:138
+#: includes/Admin/Status.php:148
 msgid "Views or triggers not backed up: outside what a restore may run, or the service does not take them yet"
 msgstr "Pogledi ali prožilci niso varnostno kopirani: so zunaj tega, kar sme obnovitev izvesti, ali pa jih storitev še ne sprejema"
 
-#: includes/Admin/Status.php:139
+#: includes/Admin/Status.php:149
 msgid "Views and triggers not backed up: the database did not list them"
 msgstr "Pogledi in prožilci niso varnostno kopirani: baza podatkov jih ni izpisala"
 
-#: includes/Admin/Status.php:140
+#: includes/Admin/Status.php:150
 msgid "Triggers possibly left out: the database user lacks the TRIGGER privilege"
 msgstr "Prožilci so morda izpuščeni: uporabnik baze podatkov nima pravice TRIGGER"
 
-#: includes/Admin/Status.php:141
+#: includes/Admin/Status.php:151
 msgid "Triggers backed up that a restore recreates without some of their SQL modes (such as strict mode)"
 msgstr "Varnostno kopirani prožilci, ki jih obnovitev znova ustvari brez nekaterih njihovih načinov SQL (na primer strogega načina)"
 
-#: includes/Admin/Status.php:142
+#: includes/Admin/Status.php:152
 msgid "Table without a primary key"
 msgstr "Tabela brez primarnega ključa"
 
-#: includes/Admin/Status.php:143
+#: includes/Admin/Status.php:153
 msgid "Table skipped: no key, large, with TEXT/BLOB columns"
 msgstr "Tabela preskočena: brez ključa, velika, s stolpci TEXT/BLOB"
 
-#: includes/Admin/Status.php:144
+#: includes/Admin/Status.php:154
 msgid "Table structure changed during the backup (dumped again)"
 msgstr "Struktura tabele se je med varnostnim kopiranjem spremenila (znova izvožena)"
 
-#: includes/Admin/Status.php:145
+#: includes/Admin/Status.php:155
 msgid "Table dropped during the backup"
 msgstr "Tabela je bila med varnostnim kopiranjem izbrisana"
 
-#: includes/Admin/Status.php:146
+#: includes/Admin/Status.php:156
 msgid "Table chunks will be re-cut next time"
 msgstr "Tabela bo naslednjič znova razdeljena na dele"
 
-#: includes/Admin/Status.php:147
+#: includes/Admin/Status.php:157
 msgid "Table without a primary key changed while it was read in parts: rows may be missing or doubled"
 msgstr "Tabela brez primarnega ključa se je med branjem po delih spremenila: nekatere vrstice morda manjkajo ali so podvojene"
 
-#: includes/Admin/Status.php:148
+#: includes/Admin/Status.php:158
 msgid "wp-config.php kept: it holds this server’s database settings"
 msgstr "Datoteka wp-config.php ohranjena: vsebuje nastavitve baze podatkov tega strežnika"
 
-#: includes/Admin/Status.php:149
+#: includes/Admin/Status.php:159
+msgid "Symbolic link of the snapshot not restored: this server does not let PHP make symbolic links; what stands in its place stays"
+msgstr "Simbolna povezava iz posnetka ni obnovljena: ta strežnik PHP-ju ne dovoli ustvarjati simbolnih povezav; kar je na njenem mestu, ostane"
+
+#: includes/Admin/Status.php:160
+msgid "A directory of the snapshot was a symbolic link here: it is a directory again with the snapshot’s files, and what the link points to was left as it is"
+msgstr "Namesto mape iz posnetka je bila tukaj simbolna povezava: zdaj je tam spet mapa z datotekami iz posnetka, cilj povezave pa je ostal nespremenjen"
+
+#: includes/Admin/Status.php:161
+msgid "A symbolic link of the snapshot was a directory here: the link is back, and the directory was deleted with all that was in it"
+msgstr "Namesto simbolne povezave iz posnetka je bila tukaj mapa: povezava je obnovljena, mapa pa je bila izbrisana z vso vsebino"
+
+#: includes/Admin/Status.php:162
+msgid "Not in the snapshot, so the directory that replaced a symbolic link lacks it: it is only where the link pointed to"
+msgstr "Ni v posnetku, zato manjka v mapi, ki je nadomestila simbolno povezavo: je samo še tam, kamor je kazala povezava"
+
+#: includes/Admin/Status.php:163
+msgid "This symbolic link pointed to a directory that contains it: nothing in that directory was deleted, also what the snapshot does not have"
+msgstr "Ta simbolna povezava je kazala na mapo, v kateri je tudi sama: v tej mapi ni bilo nič izbrisano, tudi tisto ne, česar v posnetku ni"
+
+#: includes/Admin/Status.php:164
+msgid "Something was made in a directory’s place while the restore put the directory there: it was moved aside, nothing of it was deleted"
+msgstr "Medtem ko je obnovitev mapo postavljala na njeno mesto, je tam nekaj nastalo: premaknjeno je bilo na stran, nič od tega ni bilo izbrisano"
+
+#: includes/Admin/Status.php:165
+msgid "When the restore ended, something else was in the place of a symbolic link: the link, or the directory made for it, stands beside it"
+msgstr "Ob koncu obnovitve je bilo na mestu simbolne povezave nekaj drugega: povezava ali mapa, narejena zanjo, je tik ob njem"
+
+#: includes/Admin/Status.php:166
+msgid "Symbolic link of the snapshot not restored: the directory in its place holds files that no restore deletes"
+msgstr "Simbolna povezava iz posnetka ni obnovljena: mapa na njenem mestu vsebuje datoteke, ki jih nobena obnovitev ne izbriše"
+
+#: includes/Admin/Status.php:167
 msgid "Unreadable directory (nothing below it was deleted)"
 msgstr "Neberljiva mapa (nič v njej ni bilo izbrisano)"
 
-#: includes/Admin/Status.php:150
+#: includes/Admin/Status.php:168
+msgid "Kept, although the snapshot does not have it: the backup could not read it"
+msgstr "Ohranjeno, čeprav ga posnetek nima: varnostna kopija ga ni mogla prebrati"
+
+#: includes/Admin/Status.php:169
+msgid "Left as it is: PHP can neither read nor replace this file, which has the snapshot’s size and date"
+msgstr "Puščeno nespremenjeno: PHP te datoteke ne more niti prebrati niti zamenjati; velikost in datum se ujemata s posnetkom"
+
+#: includes/Admin/Status.php:170
 msgid "Could not be deleted"
 msgstr "Ni bilo mogoče izbrisati"
 
-#: includes/Admin/Status.php:151
+#: includes/Admin/Status.php:171
 msgid "Downloaded file not checked as a whole (too large for one request); each of its parts was checked"
 msgstr "Prenesena datoteka ni bila preverjena v celoti (prevelika za eno zahtevo); preverjen je bil vsak njen del"
 
-#: includes/Admin/Status.php:152
+#: includes/Admin/Status.php:173
+msgid "Visitors were not kept away while the restore switched the network’s tables"
+msgstr "Obiskovalci so imeli dostop do spletnih mest, medtem ko je obnovitev zamenjevala tabele omrežja"
+
+#: includes/Admin/Status.php:174
 msgid "Rows with a duplicate key skipped"
 msgstr "Vrstice s podvojenim ključem preskočene"
 
-#: includes/Admin/Status.php:153
+#: includes/Admin/Status.php:175
 msgid "Table imported again after an interruption"
 msgstr "Tabela po prekinitvi znova uvožena"
 
-#: includes/Admin/Status.php:154
+#: includes/Admin/Status.php:176
 msgid "Selected path not in the snapshot: left as it is"
 msgstr "Izbrane poti ni v posnetku: ostala je nespremenjena"
 
-#: includes/Admin/Status.php:155
+#: includes/Admin/Status.php:177
 msgid "Old address not replaced in a table"
 msgstr "Stari naslov v tabeli ni bil zamenjan"
 
-#: includes/Admin/Status.php:156
-msgid "Old address kept in a value: with the new address it would not fit its column"
-msgstr "Stari naslov v vrednosti ohranjen: z novim naslovom bi vrednost presegla dolžino svojega stolpca"
+#: includes/Admin/Status.php:178
+msgid "Old address kept in a value: with the new address it would be too large for its column or this database server, or PHP has too little memory for it"
+msgstr "Stari naslov v vrednosti ohranjen: z novim naslovom bi bila vrednost prevelika za svoj stolpec ali ta podatkovni strežnik ali pa ima PHP zanjo premalo pomnilnika"
 
-#: includes/Admin/Status.php:157
+#: includes/Admin/Status.php:179
 msgid "Plugin or theme left switched off after the restore"
 msgstr "Vtičnik ali tema je po obnovitvi ostala onemogočena"
 
-#: includes/Admin/Status.php:158
+#: includes/Admin/Status.php:180
 msgid "The site could not request itself; plugins and theme switched on unchecked"
 msgstr "Spletno mesto ni moglo poslati zahteve samemu sebi; vtičniki in tema so omogočeni brez preverjanja"
 
-#: includes/Admin/Status.php:159
+#: includes/Admin/Status.php:181
 msgid "The site answers with an error even without the snapshot’s plugins and theme"
 msgstr "Spletno mesto javlja napako tudi brez vtičnikov in teme iz posnetka"
 
-#: includes/Admin/Status.php:160
+#: includes/Admin/Status.php:182
 msgid "Table without the site’s prefix kept: one of that name exists in this database"
 msgstr "Tabela brez predpone spletnega mesta ohranjena: tabela s tem imenom že obstaja v tej bazi podatkov"
 
-#: includes/Admin/Status.php:161
+#: includes/Admin/Status.php:183
 msgid "Table of the snapshot not restored: another table of the snapshot gets the same name here"
 msgstr "Tabela iz posnetka ni bila obnovljena: druga tabela iz posnetka tukaj dobi enako ime"
 
-#: includes/Admin/Status.php:162
+#: includes/Admin/Status.php:184
 msgid "View or trigger of the snapshot not recreated"
 msgstr "Pogled ali prožilec iz posnetka ni bil ponovno ustvarjen"
 
-#: includes/Admin/Status.php:163
+#: includes/Admin/Status.php:185
 msgid "Triggers of the snapshot may not be recreated: the database server writes a binary log and its user lacks the SUPER privilege"
 msgstr "Prožilcev iz posnetka morda ne bo mogoče ponovno ustvariti: strežnik baze podatkov vodi binarni dnevnik, njegov uporabnik pa nima pravice SUPER"
 
-#: includes/Admin/Status.php:164
+#: includes/Admin/Status.php:186
 msgid "PHP file of the snapshot in wp-admin or wp-includes that the installed WordPress core does not have: not restored"
 msgstr "Datoteka PHP iz posnetka v mapi wp-admin ali wp-includes, ki je nameščeno jedro WordPressa nima: ni obnovljena"
 
-#: includes/Admin/Status.php:165
+#: includes/Admin/Status.php:187
 msgid "PHP settings file of the snapshot in wp-admin or wp-includes not restored: it makes PHP load or run other files, or it is not a small regular file"
 msgstr "Datoteka z nastavitvami PHP iz posnetka v mapi wp-admin ali wp-includes ni obnovljena: PHP-ju naroča, naj naloži ali zažene druge datoteke, ali pa ni majhna običajna datoteka"
 
-#: includes/Admin/Status.php:166
+#: includes/Admin/Status.php:188
 msgid "PHP settings file of the snapshot in the site’s root directory not restored (the site’s own one stays): it loads a file that does not exist on this server (auto_prepend_file) or it is larger than 16 MiB; set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr "Datoteka z nastavitvami PHP iz posnetka v korenski mapi spletnega mesta ni obnovljena (lastna datoteka spletnega mesta ostane): nalaga datoteko, ki na tem strežniku ne obstaja (auto_prepend_file), ali pa je večja od 16 MiB; kar to potrebuje (npr. požarni zid Wordfence), znova nastavi v wp-admin"
 
-#: includes/Admin/Status.php:167
+#: includes/Admin/Status.php:189
 msgid "Line of the snapshot’s .htaccess turned off: it loads a file that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr "Vrstica datoteke .htaccess iz posnetka je izklopljena: nalaga datoteko, ki na tem strežniku ne obstaja (auto_prepend_file); kar to potrebuje (npr. požarni zid Wordfence), znova nastavi v wp-admin"
 
-#: includes/Admin/Status.php:168
+#: includes/Admin/Status.php:190
 msgid "Line of the site’s own PHP settings file in the root directory (.user.ini, php.ini or .htaccess) turned off: it loads a file that this restore removes or that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr "Vrstica lastne datoteke z nastavitvami PHP spletnega mesta v korenski mapi (.user.ini, php.ini ali .htaccess) je izklopljena: nalaga datoteko, ki jo ta obnovitev odstrani ali ki na tem strežniku ne obstaja (auto_prepend_file); kar to potrebuje (npr. požarni zid Wordfence), znova nastavi v wp-admin"
 
+#: includes/Admin/Status.php:191
+msgid "Line of the site’s own PHP settings file in the root directory (.user.ini, php.ini or .htaccess) turned on again: this restore had turned it off, and the file it loads is there again"
+msgstr "Vrstica lastne datoteke z nastavitvami PHP spletnega mesta v korenski mapi (.user.ini, php.ini ali .htaccess) je znova vklopljena: ta obnovitev jo je izklopila, datoteka, ki jo nalaga, pa je spet na voljo"
+
 #. translators: %d: seconds the update waited
-#: includes/Admin/Status.php:186
+#: includes/Admin/Status.php:209
 #, php-format
 msgid "Backed up; the update waited %d second."
 msgid_plural "Backed up; the update waited %d seconds."
@@ -1450,184 +1807,333 @@ msgstr[1] "Varnostna kopija je narejena; posodobitev je čakala %d sekundi."
 msgstr[2] "Varnostna kopija je narejena; posodobitev je čakala %d sekunde."
 msgstr[3] "Varnostna kopija je narejena; posodobitev je čakala %d sekund."
 
-#: includes/Admin/Status.php:188
+#: includes/Admin/Status.php:211
 msgid "Not needed: a backup before an update had just finished."
 msgstr "Ni bila potrebna: varnostna kopija pred posodobitvijo je bila pravkar dokončana."
 
-#: includes/Admin/Status.php:190
+#: includes/Admin/Status.php:213
 msgid "The backup failed; the update went ahead."
 msgstr "Varnostno kopiranje ni uspelo; posodobitev se je izvedla."
 
-#: includes/Admin/Status.php:192
+#: includes/Admin/Status.php:215
 msgid "The backup did not finish in time; the update went ahead, and the backup was stopped so that it does not save a half-updated site."
 msgstr "Varnostno kopiranje ni bilo pravočasno dokončano; posodobitev se je izvedla, varnostno kopiranje pa je bilo ustavljeno, da ne bi shranilo napol posodobljenega spletnega mesta."
 
-#: includes/Admin/Status.php:194
+#: includes/Admin/Status.php:217
 msgid "A backup was already running; the update went ahead without waiting for it."
 msgstr "Varnostno kopiranje je že potekalo; posodobitev se je izvedla brez čakanja nanj."
 
-#: includes/Admin/Status.php:196
+#: includes/Admin/Status.php:219
 msgid "The previous wait for a backup was interrupted; the update went ahead without waiting again."
 msgstr "Prejšnje čakanje na varnostno kopijo je bilo prekinjeno; posodobitev se je izvedla brez ponovnega čakanja."
 
-#: includes/Admin/Status.php:198
+#: includes/Admin/Status.php:221
 msgid "Waiting for the backup."
 msgstr "Čakanje na varnostno kopijo."
 
-#: includes/Admin/Status.php:200
+#: includes/Admin/Status.php:223
 msgid "PHP’s time limit left no time to wait; no backup was asked for and the update went ahead."
 msgstr "Časovna omejitev PHP ni dopuščala čakanja; varnostna kopija ni bila zahtevana, posodobitev pa se je izvedla."
 
-#: includes/Admin/Status.php:202
+#: includes/Admin/Status.php:225
 msgid "The wpKamra service could not be reached or refused the backup; the update went ahead."
 msgstr "Storitev wpKamra ni bila dosegljiva ali je zavrnila varnostno kopiranje; posodobitev se je izvedla."
 
 #. translators: %s: time span, e.g. "5 minutes"
-#: includes/Admin/Status.php:211
+#: includes/Admin/Status.php:234
 #, php-format
 msgid "%s ago"
 msgstr "pred %s"
 
-#: includes/Cli/Command.php:74
+#: includes/Cli/Command.php:82
 msgid "This site is already connected to wpKamra. Disconnect it in Kamra Backup → Settings first."
 msgstr "To spletno mesto je že povezano s storitvijo wpKamra. Najprej prekini povezavo v Kamra Backup → Nastavitve."
 
-#: includes/Cli/Command.php:76
+#: includes/Cli/Command.php:84
 msgid "Connect key:"
 msgstr "Ključ za povezavo:"
 
+#. translators: %s: a command line option, "--without-address-check"
+#: includes/Cli/Command.php:90
+#, php-format
+msgid "The site can ask the service for work instead: run the command again with %s."
+msgstr "Namesto tega lahko spletno mesto vpraša storitev za delo: ukaz zaženi znova z možnostjo %s."
+
 #. translators: %s: job ID
-#: includes/Cli/Command.php:103 includes/Cli/Command.php:259
-#: includes/Cli/Command.php:267
+#: includes/Cli/Command.php:115 includes/Cli/Command.php:345
+#: includes/Cli/Command.php:353
 #, php-format
 msgid "Job ID: %s"
 msgstr "ID izvajanja: %s"
 
-#. translators: %d: the largest number of snapshots in one listing
 #: includes/Cli/Command.php:149
+msgid "This site is set never to ask the service for work (Kamra Backup → Settings)."
+msgstr "To spletno mesto je nastavljeno tako, da storitve nikoli ne vpraša za delo (Kamra Backup → Nastavitve)."
+
+#. translators: %s: technical reason
+#: includes/Cli/Command.php:154
+#, php-format
+msgid "The PHP of the command line cannot open the plugin’s backup state: %s. It needs the PHP extensions that the site’s own PHP has."
+msgstr "PHP ukazne vrstice ne more odpreti stanja varnostnega kopiranja tega vtičnika: %s. Potrebuje iste razširitve PHP, kot jih ima PHP spletnega mesta."
+
+#. translators: %d: number of steps
+#: includes/Cli/Command.php:157
+#, php-format
+msgid "Steps done: %d"
+msgstr "Opravljeni koraki: %d"
+
+#: includes/Cli/Command.php:161
+msgid "The wpKamra service could not be asked for work:"
+msgstr "Storitve wpKamra ni bilo mogoče vprašati za delo:"
+
+#: includes/Cli/Command.php:164
+msgid "Another process of this site is already working."
+msgstr "Drug proces tega spletnega mesta že dela."
+
+#: includes/Cli/Command.php:168
+msgid "The wpKamra service starts this site’s backups itself and checks whether it can reach the site. Run the command again in a minute to learn whether the site has to ask for work."
+msgstr "Storitev wpKamra varnostna kopiranja tega spletnega mesta začne sama in preverja, ali spletno mesto doseže. Čez minuto znova zaženi ukaz, da izveš, ali mora spletno mesto spraševati za delo."
+
+#: includes/Cli/Command.php:170
+msgid "At the moment the wpKamra service starts this site’s backups itself, so the site does not have to ask for work."
+msgstr "Storitev wpKamra trenutno sama začne varnostna kopiranja tega spletnega mesta, zato mu ni treba spraševati za delo."
+
+#: includes/Cli/Command.php:174
+msgid "There is nothing more to do now."
+msgstr "Zdaj ni ničesar več za narediti."
+
+#: includes/Cli/Command.php:178
+msgid "The next steps run in the site’s own PHP."
+msgstr "Naslednji koraki tečejo v PHP spletnega mesta."
+
+#: includes/Cli/Command.php:180
+msgid "The job is not finished, but has no step for this process now. Run the command again later."
+msgstr "Opravilo še ni končano, vendar zanj trenutno ni koraka za ta proces. Ukaz zaženi znova pozneje."
+
+#. translators: %d: the largest number of snapshots in one listing
+#: includes/Cli/Command.php:223
 #, php-format
 msgid "The limit must be a number from 1 to %d."
 msgstr "Vrednost --limit mora biti število od 1 do %d."
 
-#: includes/Cli/Command.php:152
+#: includes/Cli/Command.php:226
 msgid "Use a cursor that an earlier listing named."
 msgstr "Uporabi kazalec, ki ga je navedel eden od prejšnjih seznamov."
 
 #. translators: %s: the cursor of the next page
-#: includes/Cli/Command.php:174
+#: includes/Cli/Command.php:248
 #, php-format
 msgid "Older snapshots: --cursor=%s"
 msgstr "Starejši posnetki: --cursor=%s"
 
-#: includes/Cli/Command.php:228
+#: includes/Cli/Command.php:307
 msgid "Use a snapshot ID that wp kamra-backup snapshots lists."
 msgstr "Uporabi ID posnetka, ki ga navede ukaz wp kamra-backup snapshots."
 
-#: includes/Cli/Command.php:251
+#: includes/Cli/Command.php:311
+msgid "--subsite chooses what to restore by itself: leave out --scope, --tables and --paths."
+msgstr "--subsite sam določa, kaj se obnovi: izpusti --scope, --tables in --paths."
+
+#: includes/Cli/Command.php:334
 msgid "A restore of this site is still running or waits for a decision in Kamra Backup → Restore. Start another one when it has finished."
 msgstr "Obnovitev tega spletnega mesta še poteka ali čaka na odločitev v Kamra Backup → Obnovitev. Novo zaženi, ko se konča."
 
-#: includes/Cli/Command.php:393 includes/Plugin.php:549
+#. translators: 1: address of a site, 2: its tables, such as wp_2_*, 3: its folders
+#: includes/Cli/Command.php:468
+#, php-format
+msgid "Only the site %1$s of the network is restored: its database tables (%2$s) and its uploads (%3$s)."
+msgstr "Obnovi se samo spletno mesto %1$s tega omrežja: njegove tabele v bazi podatkov (%2$s) in naložene datoteke (%3$s)."
+
+#: includes/Cli/Command.php:510 includes/Job/PollHook.php:449
+#: includes/Plugin.php:616
 msgid "This site is not connected to wpKamra."
 msgstr "To spletno mesto ni povezano s storitvijo wpKamra."
 
-#: includes/Cli/Command.php:402
+#: includes/Cli/Command.php:519
 msgid "Kamra Backup works on the main site of the main network only."
 msgstr "Kamra Backup deluje samo na glavnem spletnem mestu glavnega omrežja."
 
-#: includes/Cli/Command.php:418
+#: includes/Cli/Command.php:529
 msgid "Run this command as the user that owns the Kamra Backup state directory (the user the site’s PHP runs as), for example with sudo -u: files it would create there could not be read by the site."
 msgstr "Ta ukaz zaženi kot uporabnik, ki je lastnik mape stanja vtičnika Kamra Backup (uporabnik, pod katerim teče PHP spletnega mesta), na primer s sudo -u: datotek, ki bi jih ukaz tam ustvaril, spletno mesto ne bi moglo brati."
 
-#: includes/Plugin.php:92 kamra-backup.php:30
+#: includes/Plugin.php:106 kamra-backup.php:31
 msgid "Kamra Backup requires a 64-bit PHP build. Ask your host to switch to 64-bit PHP."
 msgstr "Vtičnik Kamra Backup potrebuje 64-bitni PHP. Prosi ponudnika gostovanja, naj preklopi na 64-bitni PHP."
 
-#: includes/Plugin.php:719
-msgid "A site cannot be restored onto a multisite network. Install a single WordPress site for it."
-msgstr "Spletnega mesta ni mogoče obnoviti v omrežje več spletnih mest. Zanj namesti posamezno spletno mesto WordPress."
+#: includes/Plugin.php:702
+msgid "The restore of the whole network from this snapshot is not completed yet. One of its sites can be restored after that."
+msgstr "Obnovitev celotnega omrežja iz tega posnetka še ni končana. Po njej bo mogoče obnoviti posamezno spletno mesto."
 
-#: includes/Plugin.php:722
+#: includes/Plugin.php:806
 msgid "This site is already connected to wpKamra. Disconnect it first to restore another site onto it."
 msgstr "To spletno mesto je že povezano s storitvijo wpKamra. Če želiš vanj obnoviti drugo spletno mesto, najprej prekini njegovo povezavo."
 
+#. translators: %s: error message of the database server
+#: includes/Restore/FreshFlow.php:62
+#, php-format
+msgid "The database of this network cannot be checked: %s"
+msgstr "Baze podatkov tega omrežja ni mogoče preveriti: %s"
+
+#: includes/Restore/FreshFlow.php:65
+msgid "This network has other sites already, which a restore would remove. A backed-up network can only be restored onto a new network that has nothing but its main site."
+msgstr "To omrežje že ima druga spletna mesta, ki bi jih obnovitev odstranila. Varnostno kopirano omrežje je mogoče obnoviti samo na novo omrežje, ki nima ničesar razen glavnega spletnega mesta."
+
+#: includes/Restore/FreshFlow.php:66
+msgid "The main site of this network is not its first site. A backed-up network can only be restored onto a new network, as WordPress sets it up."
+msgstr "Glavno spletno mesto tega omrežja ni njegovo prvo spletno mesto. Varnostno kopirano omrežje je mogoče obnoviti samo na novo omrežje, kakršno nastavi WordPress."
+
+#: includes/Restore/FreshFlow.php:67
+msgid "The main site of this network is not at the address that wp-config.php gives the network, or the address has a port. A backed-up network can only be restored onto a new network, as WordPress sets it up."
+msgstr "Glavno spletno mesto tega omrežja ni na naslovu, ki ga omrežju določa wp-config.php, ali pa naslov vsebuje vrata (port). Varnostno kopirano omrežje je mogoče obnoviti samo na novo omrežje, kakršno nastavi WordPress."
+
+#: includes/Restore/FreshFlow.php:68
+msgid "This database also holds the tables of another WordPress whose table prefix begins like this network’s, and a restore could replace them. Use a database of its own for the network."
+msgstr "Ta baza podatkov vsebuje tudi tabele drugega WordPressa, katerih predpona se začne enako kot predpona tega omrežja, in obnovitev bi jih lahko zamenjala. Za omrežje uporabi ločeno bazo podatkov."
+
 #. translators: %s: error message
-#: includes/Restore/FreshFlow.php:57
+#: includes/Restore/FreshFlow.php:105
 #, php-format
 msgid "The site is connected, but the restore could not be requested: %s Start it again on the Restore screen."
 msgstr "Spletno mesto je povezano, vendar obnovitve ni bilo mogoče zahtevati: %s Znova jo zaženi na zaslonu »Obnovitev«."
 
-#: includes/Restore/FreshFlow.php:92
+#: includes/Restore/FreshFlow.php:140
 msgid "There is no restore of an existing site to start."
 msgstr "Ni obnovitve obstoječega spletnega mesta, ki bi jo bilo mogoče zagnati."
 
-#: includes/Restore/FreshFlow.php:110
+#: includes/Restore/FreshFlow.php:158
 msgid "No restore is waiting for a decision."
 msgstr "Nobena obnovitev ne čaka na odločitev."
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/Restore/FreshFlow.php:117
+#: includes/Restore/FreshFlow.php:165
 #, php-format
 msgid "WordPress %1$s does not run on this server’s PHP %2$s. Keep the current WordPress core instead."
 msgstr "WordPress %1$s ne deluje na PHP %2$s tega strežnika. Namesto tega ohrani trenutno jedro WordPressa."
 
-#: includes/Restore/FreshFlow.php:124
+#: includes/Restore/FreshFlow.php:172
 msgid "Choose how to restore WordPress core."
 msgstr "Izberi, kako obnoviti jedro WordPressa."
 
-#: includes/Restore/Requests.php:53
+#: includes/Restore/Requests.php:56
 msgid "Restoring needs the PHP extension pdo_sqlite, which this server does not have. Backups work without it. Ask your host to enable it before you restore."
 msgstr "Za obnovitev je potrebna razširitev PHP pdo_sqlite, ki je ta strežnik nima. Varnostne kopije delujejo tudi brez nje. Preden obnoviš, prosi ponudnika gostovanja, naj jo omogoči."
 
-#: includes/Restore/Requests.php:62
+#: includes/Restore/Requests.php:65
 msgid "Restoring needs the plugin’s backup state in SQLite, but it is still in the file store that the plugin uses without pdo_sqlite. The plugin moves it to SQLite by itself on the next page load or backup request while no backup is running (WP-CLI does not move it). Try again after the current backup has finished."
 msgstr "Za obnovitev mora biti stanje varnostnega kopiranja vtičnika v SQLite, vendar je še vedno v datotečni shrambi, ki jo vtičnik uporablja brez pdo_sqlite. Vtičnik ga sam prestavi v SQLite ob naslednjem nalaganju strani ali zahtevi za varnostno kopiranje, ko se nobeno varnostno kopiranje ne izvaja (WP-CLI ga ne prestavi). Poskusi znova, ko se trenutno varnostno kopiranje konča."
 
 #. translators: %s: technical reason, e.g. "the state store is locked"
-#: includes/Restore/Requests.php:73
+#: includes/Restore/Requests.php:76
 #, php-format
 msgid "Restoring needs the plugin’s backup state in SQLite, but moving it there from the file store that the plugin uses without pdo_sqlite failed: %s. The plugin tries again on the next page load; backups keep working meanwhile."
 msgstr "Za obnovitev mora biti stanje varnostnega kopiranja vtičnika v SQLite, vendar ga ni bilo mogoče prestaviti iz datotečne shrambe, ki jo vtičnik uporablja brez pdo_sqlite: %s. Vtičnik bo ob naslednjem nalaganju strani poskusil znova; varnostne kopije medtem še naprej delujejo."
 
-#: includes/State/Pairing.php:136
+#: includes/Restore/Subsites.php:117
+msgid "Users, and which role they have on the site, are not restored: the network keeps them for all of its sites together."
+msgstr "Uporabniki in njihove vloge na spletnem mestu se ne obnovijo: omrežje jih hrani skupaj za vsa svoja spletna mesta."
+
+#: includes/Restore/Subsites.php:118
+msgid "The network’s own settings and tables are not restored, nor are tables that a plugin keeps for all sites together."
+msgstr "Lastne nastavitve in tabele omrežja se ne obnovijo, prav tako ne tabele, ki jih vtičnik vodi skupaj za vsa spletna mesta."
+
+#: includes/Restore/Subsites.php:119
+msgid "Plugins and themes are not restored. The site switches back to those it used at the time of the snapshot; check that the network still has them."
+msgstr "Vtičniki in teme se ne obnovijo. Spletno mesto spet uporablja tiste, ki jih je uporabljalo v času posnetka: preveri, ali jih omrežje še ima."
+
+#: includes/Restore/Subsites.php:120
+msgid "The site’s address in the network stays as it is. If it has changed since the snapshot, the restored settings and content name the old one."
+msgstr "Naslov spletnega mesta v omrežju ostane, kakršen je. Če se je po posnetku spremenil, obnovljene nastavitve in vsebina navajajo starega."
+
+#: includes/Restore/Subsites.php:121
+msgid "Tables that the site got after the snapshot stay. A plugin’s table that is missing from the site and from its last backup is not restored: name it under “Selected tables and folders”."
+msgstr "Tabele, ki so nastale po posnetku, ostanejo. Tabela vtičnika, ki je ni ne na spletnem mestu ne v njegovi zadnji varnostni kopiji, se ne obnovi: navedi jo pod »Izbrane tabele in mape«."
+
+#: includes/Restore/Subsites.php:132
+msgid "This WordPress is not a multisite network."
+msgstr "Ta WordPress ni omrežje več spletnih mest (multisite)."
+
+#: includes/Restore/Subsites.php:166
+msgid "Choose the site of the network to restore."
+msgstr "Izberi spletno mesto omrežja, ki ga želiš obnoviti."
+
+#. translators: %s: what the administrator gave, a number or an address
+#: includes/Restore/Subsites.php:177
+#, php-format
+msgid "This network has no site with the number or address %s. A site that was deleted for good comes back only with a restore of the whole network."
+msgstr "To omrežje nima spletnega mesta s številko ali naslovom %s. Dokončno izbrisano spletno mesto se vrne samo z obnovitvijo celotnega omrežja."
+
+#. translators: %s: address of a site
+#: includes/Restore/Subsites.php:191
+#, php-format
+msgid "The site %s cannot be restored by itself: the tables of the network’s first site and the uploads of its main site are not kept apart from the rest. Restore everything, or name the tables and folders under “Selected tables and folders”."
+msgstr "Spletnega mesta %s ni mogoče obnoviti posebej: tabele prvega spletnega mesta omrežja in naložene datoteke glavnega niso ločene od drugih. Obnovi vse ali pa navedi tabele in mape pod »Izbrane tabele in mape«."
+
+#. translators: %s: address of a site
+#: includes/Restore/Subsites.php:195
+#, php-format
+msgid "The site %s is flagged for deletion. Remove the flag under Network Admin → Sites first."
+msgstr "Spletno mesto %s je označeno za izbris. Najprej odstrani oznako pod Skrbnik omrežja → Spletišča."
+
+#. translators: 1: address of a site, 2: its number
+#: includes/Restore/Subsites.php:200
+#, php-format
+msgid "The site %1$s was created after this snapshot, in which its number, %2$s, belongs to no site or to another one. Choose a newer snapshot."
+msgstr "Spletno mesto %1$s je nastalo po tem posnetku. Njegova številka (%2$s) v posnetku ne pripada nobenemu spletnemu mestu ali pa pripada drugemu. Izberi novejši posnetek."
+
+#. translators: 1: address of a site, 2: the largest number of tables
+#: includes/Restore/Subsites.php:316
+#, php-format
+msgid "The site %1$s has more than %2$s tables, too many to restore it by itself. Restore the whole network."
+msgstr "Spletno mesto %1$s ima več kot %2$s tabel, kar je preveč, da bi ga obnovili posebej. Obnovi celotno omrežje."
+
+#: includes/State/Pairing.php:160
 msgid "Enter the connect key."
 msgstr "Vnesi ključ za povezavo."
 
-#: includes/State/Pairing.php:154
+#: includes/State/Pairing.php:226
 msgid "Enter the restore key (it starts with wpkr_)."
 msgstr "Vnesi ključ za obnovitev (začne se z wpkr_)."
 
-#: includes/State/Pairing.php:193
+#: includes/State/Pairing.php:237
+msgid "A restore key works only for a site that the service can reach. Remove what keeps the service out and try again, or restore the site with the standalone restorer."
+msgstr "Ključ za obnovitev deluje samo za spletno mesto, ki ga storitev doseže. Odstrani oviro, ki storitvi preprečuje dostop, in poskusi znova ali pa spletno mesto obnovi s samostojnim programom za obnovitev."
+
+#: includes/State/Pairing.php:268
 msgid "Enter a valid https address for the wpKamra service."
 msgstr "Vnesi veljaven naslov https storitve wpKamra."
 
-#: includes/State/Pairing.php:198
+#: includes/State/Pairing.php:273
 msgid "This site must be served over https to connect."
 msgstr "Za povezavo mora to spletno mesto delovati prek protokola https."
 
 #. translators: %s: error message
-#: includes/State/Pairing.php:237
+#: includes/State/Pairing.php:312
 #, php-format
 msgid "The wpKamra service could not be reached: %s"
 msgstr "Storitve wpKamra ni bilo mogoče doseči: %s"
 
+#: includes/State/Pairing.php:325
+msgid "This wpKamra service cannot connect a site without checking its address yet. Ask your provider to update it, or remove what keeps the service out of this site."
+msgstr "Ta storitev wpKamra še ne more povezati spletnega mesta brez preverjanja naslova. Prosi ponudnika, naj jo posodobi, ali odstrani oviro, ki storitvi preprečuje dostop do tega spletnega mesta."
+
 #. translators: %s: reason given by the service
-#: includes/State/Pairing.php:248
+#: includes/State/Pairing.php:327
 #, php-format
 msgid "The wpKamra service refused the connection: %s"
 msgstr "Storitev wpKamra je zavrnila povezavo: %s"
 
-#: includes/State/Pairing.php:253
+#: includes/State/Pairing.php:336
 msgid "The wpKamra service sent an invalid answer."
 msgstr "Storitev wpKamra je poslala neveljaven odgovor."
 
 #. translators: %s: technical reason, e.g. "pdo_sqlite is not available"
-#: includes/State/Pairing.php:285
+#: includes/State/Pairing.php:368
 #, php-format
 msgid "The site was not connected, because the plugin’s local backup state cannot be opened: %s. The key was not used; fix the problem and try again."
 msgstr "Spletno mesto ni bilo povezano, ker lokalnega stanja varnostnega kopiranja vtičnika ni mogoče odpreti: %s. Ključ ni bil porabljen; odpravi težavo in poskusi znova."
 
-#: kamra-backup.php:31
+#: kamra-backup.php:32
 msgid "Plugin could not be activated"
 msgstr "Vtičnika ni bilo mogoče omogočiti"
 

@@ -18,6 +18,9 @@ namespace KamraBackup\Restore;
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are never output raw; admin screens escape them.
 
 use RuntimeException;
+use KamraBackup\Backup\Environment;
+use KamraBackup\Db\Connection;
+use KamraBackup\Db\SqlError;
 use KamraBackup\Store\Kv;
 use KamraBackup\Wire;
 
@@ -34,6 +37,51 @@ final class FreshFlow {
 	public function __construct( Kv $kv, Requests $requests ) {
 		$this->kv       = $kv;
 		$this->requests = $requests;
+	}
+
+	/**
+	 * Why nothing can be restored onto this WordPress with a restore key, for
+	 * the administrator ('' nothing stands in the way): a multisite network
+	 * has to be an empty one (FreshNetwork, GitLab #126). Whether the key's
+	 * snapshot fits is the service's to say (network() goes with the pairing).
+	 */
+	public static function problem( Environment $env ): string {
+		$net = $env->network();
+		if ( null === $net ) {
+			return '';
+		}
+		try {
+			$db = Connection::open( $env->db_params() );
+			try {
+				$problem = FreshNetwork::problem( $net, $db, $env->table_prefix() );
+			} finally {
+				$db->close();
+			}
+		} catch ( SqlError $e ) {
+			/* translators: %s: error message of the database server */
+			return sprintf( __( 'The database of this network cannot be checked: %s', 'kamra-backup' ), $e->getMessage() );
+		}
+		$texts = array(
+			FreshNetwork::SITES   => __( 'This network has other sites already, which a restore would remove. A backed-up network can only be restored onto a new network that has nothing but its main site.', 'kamra-backup' ),
+			FreshNetwork::MAIN    => __( 'The main site of this network is not its first site. A backed-up network can only be restored onto a new network, as WordPress sets it up.', 'kamra-backup' ),
+			FreshNetwork::ADDRESS => __( 'The main site of this network is not at the address that wp-config.php gives the network, or the address has a port. A backed-up network can only be restored onto a new network, as WordPress sets it up.', 'kamra-backup' ),
+			FreshNetwork::TABLES  => __( 'This database also holds the tables of another WordPress whose table prefix begins like this network’s, and a restore could replace them. Use a database of its own for the network.', 'kamra-backup' ),
+		);
+		return $texts[ $problem ] ?? '';
+	}
+
+	/**
+	 * What the service has to know of this WordPress to pair it with a
+	 * restore key, if it is a multisite network; else null.
+	 *
+	 * @return array{subdomain:bool,sites:int}|null
+	 */
+	public static function network( Environment $env ): ?array {
+		$net = $env->network();
+		return null === $net ? null : array(
+			'subdomain' => $net['subdomain'],
+			'sites'     => max( 1, $net['sites'] ),
+		);
 	}
 
 	/**

@@ -3,186 +3,211 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Kamra Backup 1.3.2\n"
+"Project-Id-Version: Kamra Backup 1.4.0\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Domain: kamra-backup\n"
 
-#: includes/Admin/Admin.php:100 includes/Admin/DashboardWidget.php:28
-#: includes/Admin/SiteHealth.php:33
+#: includes/Admin/Admin.php:110 includes/Admin/DashboardWidget.php:28
+#: includes/Admin/SiteHealth.php:37
 msgid "Kamra Backup"
 msgstr ""
 
-#: includes/Admin/Admin.php:101 includes/Admin/BackupsPage.php:36
-#: includes/Admin/SiteHealth.php:47
+#: includes/Admin/Admin.php:111 includes/Admin/BackupsPage.php:36
+#: includes/Admin/SiteHealth.php:65 includes/Admin/SiteHealth.php:113
 msgid "Backups"
 msgstr ""
 
-#: includes/Admin/Admin.php:102 includes/Admin/RestorePage.php:64
+#: includes/Admin/Admin.php:112 includes/Admin/RestorePage.php:72
 #: includes/Admin/Status.php:37
 msgid "Restore"
 msgstr ""
 
-#: includes/Admin/Admin.php:103 includes/Admin/SettingsPage.php:114
+#: includes/Admin/Admin.php:113 includes/Admin/SettingsPage.php:195
+#: includes/Admin/SiteHealth.php:59
 msgid "Kamra Backup settings"
 msgstr ""
 
-#: includes/Admin/Admin.php:103 includes/Admin/Admin.php:125
+#: includes/Admin/Admin.php:113 includes/Admin/Admin.php:150
 msgid "Settings"
 msgstr ""
 
-#: includes/Admin/Admin.php:145
+#: includes/Admin/Admin.php:202
+msgid "Open Kamra Backup in the Network Admin"
+msgstr ""
+
+#: includes/Admin/Admin.php:205
+msgid "Activate it for the network in the Network Admin"
+msgstr ""
+
+#: includes/Admin/Admin.php:207
+msgid "Kamra Backup works for the whole network, not for one site: it does nothing here and can be deactivated on this site."
+msgstr ""
+
+#: includes/Admin/Admin.php:220
 msgid "Kamra Backup cannot run: the PHP extension pdo_sqlite is missing. Ask your host to enable it."
 msgstr ""
 
-#: includes/Admin/Admin.php:152
+#: includes/Admin/Admin.php:227
 msgid "Kamra Backup could not create its private state directory. Make the uploads directory writable, then repair."
 msgstr ""
 
-#: includes/Admin/Admin.php:154
+#: includes/Admin/Admin.php:229
 msgid "The Kamra Backup state directory is not writable. Backups are stopped until it is fixed or repaired."
 msgstr ""
 
-#: includes/Admin/Admin.php:156
+#: includes/Admin/Admin.php:231
 msgid "The Kamra Backup state directory is missing. Backups are stopped. Repairing creates a new one; the site then has to be connected again."
 msgstr ""
 
-#: includes/Admin/Admin.php:163
+#: includes/Admin/Admin.php:238
 msgid "Repair"
 msgstr ""
 
-#: includes/Admin/Admin.php:229
+#: includes/Admin/Admin.php:304
 msgid "You are not allowed to do this."
 msgstr ""
 
-#: includes/Admin/Admin.php:241 includes/Cli/Command.php:239
+#: includes/Admin/Admin.php:316 includes/Cli/Command.php:322
 msgid "Check the selection: the table names and paths must be exact, without wildcards, and “Selected tables and folders” needs at least one."
 msgstr ""
 
-#: includes/Admin/Admin.php:264 includes/Cli/Command.php:101
+#: includes/Admin/Admin.php:339 includes/Cli/Command.php:113
 msgid "The backup could not be requested:"
 msgstr ""
 
-#: includes/Admin/Admin.php:266 includes/Cli/Command.php:248
-#: includes/Cli/Command.php:265
+#: includes/Admin/Admin.php:341 includes/Cli/Command.php:331
+#: includes/Cli/Command.php:351 includes/Cli/Command.php:465
 msgid "The restore could not be requested:"
 msgstr ""
 
-#: includes/Admin/Admin.php:268
+#: includes/Admin/Admin.php:343
 msgid "The download could not be requested:"
 msgstr ""
 
-#: includes/Admin/Admin.php:270 includes/Cli/Command.php:383
+#: includes/Admin/Admin.php:345 includes/Cli/Command.php:500
 msgid "The state directory is not usable; repair it first."
 msgstr ""
 
-#: includes/Admin/Admin.php:272
+#: includes/Admin/Admin.php:347
 msgid "No writable place was found for the state directory."
 msgstr ""
 
-#: includes/Admin/Admin.php:293 includes/Cli/Command.php:82
+#: includes/Admin/Admin.php:373 includes/Cli/Command.php:94
 msgid "The site is connected to wpKamra."
 msgstr ""
 
-#: includes/Admin/Admin.php:302
+#: includes/Admin/Admin.php:385
+msgid "Too much time has passed. Enter the connect key again."
+msgstr ""
+
+#: includes/Admin/Admin.php:388
+msgid "The site is connected to wpKamra without a check of its address. It asks the service for work every few minutes."
+msgstr ""
+
+#: includes/Admin/Admin.php:397
 msgid "The site is disconnected. Backups already on the wpKamra service are kept."
 msgstr ""
 
-#: includes/Admin/Admin.php:305
+#: includes/Admin/Admin.php:400
 msgid "The site is disconnected, also on the wpKamra service, where it no longer counts against the account’s sites. Backups already on the service are kept."
 msgstr ""
 
-#: includes/Admin/Admin.php:310
+#: includes/Admin/Admin.php:405
 msgid "The site is disconnected. Backups already on the wpKamra service are kept. Disconnect the site in the wpKamra dashboard too, so that it no longer counts against the account’s sites."
 msgstr ""
 
 #. translators: %s: technical reason, e.g. "disconnect: unsigned answer (HTTP 502)"
-#: includes/Admin/Admin.php:313
+#: includes/Admin/Admin.php:408
 #, php-format
 msgid "The site is disconnected here, but the wpKamra service could not be told (%s). Disconnect the site in the wpKamra dashboard too, so that it no longer counts against the account’s sites. Backups already on the service are kept."
 msgstr ""
 
-#: includes/Admin/Admin.php:321
+#: includes/Admin/Admin.php:416
 msgid "A new state directory was created. Connect the site again. Its earlier connection stays on the wpKamra service: disconnect it in the wpKamra dashboard, so that the site does not count twice against the account’s sites."
 msgstr ""
 
-#: includes/Admin/Admin.php:323
+#: includes/Admin/Admin.php:418
 msgid "A new state directory was created. Connect the site again."
 msgstr ""
 
-#: includes/Admin/Admin.php:336 includes/Cli/Command.php:105
+#: includes/Admin/Admin.php:431 includes/Cli/Command.php:117
 msgid "The backup is queued. The wpKamra service first fetches the large files from this site’s server; then the backup starts and appears in the list of runs."
 msgstr ""
 
-#: includes/Admin/Admin.php:338 includes/Cli/Command.php:107
+#: includes/Admin/Admin.php:433 includes/Cli/Command.php:119
 msgid "The backup is queued. Once it starts, it appears in the list of runs."
 msgstr ""
 
-#: includes/Admin/Admin.php:377
+#: includes/Admin/Admin.php:473
 msgid "Confirm that the site will be overwritten."
 msgstr ""
 
-#: includes/Admin/Admin.php:380
+#: includes/Admin/Admin.php:476
 msgid "A table name or path in the selection contains “<”, a percent sign followed by two hexadecimal digits (such as %20) or an invalid character, so it cannot be selected here. Select the folder that holds it, or restore the whole database or everything instead."
 msgstr ""
 
-#: includes/Admin/Admin.php:386 includes/Cli/Command.php:260
+#: includes/Admin/Admin.php:482
+msgid "You chose a site of the network, but not “One site of the network” under “What to restore”. Nothing was started. Choose “One site of the network”, or no site."
+msgstr ""
+
+#: includes/Admin/Admin.php:488 includes/Cli/Command.php:346
 msgid "This is the snapshot this site is being restored from, so it is restored as an existing site: everything, with the addresses and table prefix adapted. The restore is queued."
 msgstr ""
 
-#: includes/Admin/Admin.php:389 includes/Admin/Admin.php:491
-#: includes/Cli/Command.php:268
+#: includes/Admin/Admin.php:491 includes/Admin/Admin.php:593
+#: includes/Cli/Command.php:354
 msgid "The restore is queued."
 msgstr ""
 
-#: includes/Admin/Admin.php:420
+#: includes/Admin/Admin.php:522
 msgid "Choose what to download and its format."
 msgstr ""
 
-#: includes/Admin/Admin.php:424
+#: includes/Admin/Admin.php:526
 msgid "The part of the snapshot contains “<”, a percent sign followed by two hexadecimal digits (such as %20) or an invalid character, so it cannot be downloaded by itself. Download the folder that holds it or the whole snapshot instead."
 msgstr ""
 
-#: includes/Admin/Admin.php:427
+#: includes/Admin/Admin.php:529
 msgid "The part of the snapshot is too long."
 msgstr ""
 
-#: includes/Admin/Admin.php:431
+#: includes/Admin/Admin.php:533
 msgid "The service is building the archive."
 msgstr ""
 
-#: includes/Admin/Admin.php:460 includes/Admin/Admin.php:478
+#: includes/Admin/Admin.php:562 includes/Admin/Admin.php:580
 msgid "Confirm that this WordPress will be replaced."
 msgstr ""
 
-#: includes/Admin/Admin.php:463
+#: includes/Admin/Admin.php:565
 msgid "The site is connected and the restore is queued. The service prepares the snapshot; then you choose how WordPress itself is restored."
 msgstr ""
 
-#: includes/Admin/Admin.php:481
+#: includes/Admin/Admin.php:583
 msgid "The restore continues."
 msgstr ""
 
-#: includes/Admin/Admin.php:502
+#: includes/Admin/Admin.php:604
 msgid "Back up now"
 msgstr ""
 
-#: includes/Admin/BackupsPage.php:50 includes/Admin/RestorePage.php:109
+#: includes/Admin/BackupsPage.php:50 includes/Admin/RestorePage.php:115
 msgid "The local backup state cannot be read."
 msgstr ""
 
-#: includes/Admin/BackupsPage.php:52 includes/Admin/RestorePage.php:68
+#: includes/Admin/BackupsPage.php:52 includes/Admin/RestorePage.php:76
 msgid "Connect it in the settings."
 msgstr ""
 
 #: includes/Admin/BackupsPage.php:52 includes/Admin/DashboardWidget.php:51
-#: includes/Admin/RestorePage.php:68
+#: includes/Admin/RestorePage.php:76
 msgid "This site is not connected to wpKamra yet."
 msgstr ""
 
 #: includes/Admin/BackupsPage.php:55 includes/Admin/BackupsPage.php:99
-#: includes/Admin/RunsTable.php:47 includes/Admin/SettingsPage.php:138
+#: includes/Admin/RunsTable.php:47 includes/Admin/SettingsPage.php:221
 msgid "Status"
 msgstr ""
 
@@ -220,7 +245,7 @@ msgstr ""
 msgid "Run %s"
 msgstr ""
 
-#: includes/Admin/BackupsPage.php:98 includes/Admin/RestorePage.php:334
+#: includes/Admin/BackupsPage.php:98 includes/Admin/RestorePage.php:412
 #: includes/Admin/RunsTable.php:46
 msgid "Type"
 msgstr ""
@@ -260,7 +285,7 @@ msgid "%s imported"
 msgstr ""
 
 #: includes/Admin/BackupsPage.php:114 includes/Admin/BackupsPage.php:120
-#: includes/Admin/RestorePage.php:255 includes/Admin/RunsTable.php:50
+#: includes/Admin/RestorePage.php:273 includes/Admin/RunsTable.php:50
 msgid "Database tables"
 msgstr ""
 
@@ -426,357 +451,463 @@ msgstr ""
 msgid "Request the download"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:70
+#: includes/Admin/PageSteps.php:75
+msgid "This site cannot start the next step of a backup or restore by itself, so this page does it. Keep the page open until the backup or restore has finished."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:77
 msgid "Is this a fresh WordPress for a site that wpKamra backed up?"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:70 includes/Admin/SettingsPage.php:192
+#: includes/Admin/RestorePage.php:77 includes/Admin/SettingsPage.php:277
 msgid "Restore an existing site"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:124
+#: includes/Admin/RestorePage.php:130
 msgid "See the restore run"
 msgstr ""
 
 #. translators: %s: number of warnings
-#: includes/Admin/RestorePage.php:129
+#: includes/Admin/RestorePage.php:135
 #, php-format
 msgid "There was %s warning."
 msgid_plural "There were %s warnings."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin/RestorePage.php:138
+#: includes/Admin/RestorePage.php:144
 msgid "Rows with a duplicate value in a unique column were skipped:"
 msgstr ""
 
 #. translators: %s: reason
-#: includes/Admin/RestorePage.php:145
+#: includes/Admin/RestorePage.php:151
 #, php-format
 msgid "The restore failed: %s."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:163
+#: includes/Admin/RestorePage.php:170
+msgid "This site asks the service for each step of the restore, so it goes on only while somebody visits the site or its scheduled tasks run. You can leave this screen."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:171
+msgid "The service drives the restore; you can leave this screen."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:176
 msgid "Restore in progress"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:167
-msgid "The service drives the restore; you can leave this screen. The site may be slow or briefly show old and new content mixed while the files are written back; the database is switched in one step at the end."
+#: includes/Admin/RestorePage.php:180
+msgid "The site may be slow or briefly show old and new content mixed while the files are written back; the database is switched in one step at the end."
 msgstr ""
 
 #. translators: 1: WordPress version of the snapshot, 2: WordPress version of the site
-#: includes/Admin/RestorePage.php:182
+#: includes/Admin/RestorePage.php:195
 #, php-format
 msgid "The snapshot was taken on WordPress %1$s; this site runs WordPress %2$s."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:183
+#: includes/Admin/RestorePage.php:196
 msgid "Restoring everything, the files, or the wp-admin or wp-includes folder replaces WordPress itself with the snapshot’s version. The site’s PHP must support that WordPress version."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:185
+#: includes/Admin/RestorePage.php:198
 msgid "Restoring only the database under the newer WordPress: WordPress will ask for a database update afterwards."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:186
+#: includes/Admin/RestorePage.php:199
 msgid "Restoring only the files puts the older WordPress over a database a newer WordPress has updated; restore the database too."
 msgstr ""
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/Admin/RestorePage.php:191
+#: includes/Admin/RestorePage.php:204
 #, php-format
 msgid "WordPress %1$s does not run on this server’s PHP %2$s: a restore that includes the core files will be refused. Restore the database and the wp-content folder only (selected tables and folders); keeping the current WordPress core in a full restore comes with “restore onto a fresh WordPress”."
 msgstr ""
 
 #. translators: %s: WordPress version
-#: includes/Admin/RestorePage.php:193
+#: includes/Admin/RestorePage.php:206
 #, php-format
 msgid "Replace WordPress itself with version %s where the restore includes core files."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:198
+#: includes/Admin/RestorePage.php:211
 msgid "Choose the snapshot to restore. Only what differs from the site is downloaded."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:202 includes/Cli/Command.php:158
+#: includes/Admin/RestorePage.php:215 includes/Cli/Command.php:232
 msgid "The snapshots could not be loaded from the wpKamra service:"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:210
+#: includes/Admin/RestorePage.php:223
 msgid "Newest snapshots"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:213
+#: includes/Admin/RestorePage.php:226
 msgid "Older snapshots"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:223
+#: includes/Admin/RestorePage.php:236
 msgid "← All snapshots"
 msgstr ""
 
 #. translators: %s: date and time of the snapshot
-#: includes/Admin/RestorePage.php:241 includes/Admin/SnapshotsTable.php:79
+#: includes/Admin/RestorePage.php:255 includes/Admin/SnapshotsTable.php:79
 #, php-format
 msgid "Restore the snapshot of %s"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:243 includes/Admin/RestorePage.php:244
+#: includes/Admin/RestorePage.php:257 includes/Admin/RestorePage.php:258
 msgid "What to restore"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:246
+#: includes/Admin/RestorePage.php:260
 msgid "Everything (files and database)"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:247
+#: includes/Admin/RestorePage.php:261
 msgid "Files only"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:248
+#: includes/Admin/RestorePage.php:262
 msgid "Database only"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:249
+#: includes/Admin/RestorePage.php:263
 msgid "Selected tables and folders"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:257
+#: includes/Admin/RestorePage.php:266
+msgid "One site of the network"
+msgstr ""
+
+#: includes/Admin/RestorePage.php:275
 msgid "A table whose name contains “<” or a percent sign followed by two hexadecimal digits (such as %20) cannot be selected by itself; restore the whole database instead."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:257
+#: includes/Admin/RestorePage.php:275
 msgid "With “Selected tables and folders”: one table name per line, e.g. wp_posts."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:258
+#: includes/Admin/RestorePage.php:276
 msgid "Folders and files"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:260
+#: includes/Admin/RestorePage.php:278
 msgid "A file or folder whose name contains “<” or a percent sign followed by two hexadecimal digits (such as %20) cannot be selected by itself; select the folder that holds it instead."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:260
+#: includes/Admin/RestorePage.php:278
 msgid "With “Selected tables and folders”: one path per line, relative to the WordPress folder, e.g. wp-content/uploads."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:262 includes/Cli/Command.php:253
+#: includes/Admin/RestorePage.php:280 includes/Cli/Command.php:339
 msgid "The restore overwrites this site."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:263 includes/Cli/Command.php:253
+#: includes/Admin/RestorePage.php:281 includes/Cli/Command.php:339
 msgid "Files and database tables in the chosen scope are replaced with the snapshot’s content, and files added since then are deleted. wp-config.php, excluded folders and the Kamra Backup plugin with its connection are kept. Logged-in users may have to log in again."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:264
+#: includes/Admin/RestorePage.php:282
+msgid "This is a multisite network: “Everything”, “Files only” and “Database only” restore all of its sites, not just one."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:283
 msgid "Below selected folders, files that are not in the snapshot are deleted; a selected folder that is not in the snapshot at all is left as it is."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:266
+#: includes/Admin/RestorePage.php:285
 msgid "I understand that the site’s current content will be overwritten."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:267
+#: includes/Admin/RestorePage.php:286
 msgid "Restore this snapshot"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:293
+#: includes/Admin/RestorePage.php:303
+msgid "Site of the network"
+msgstr ""
+
+#: includes/Admin/RestorePage.php:307
+msgid "— Select —"
+msgstr ""
+
+#: includes/Admin/RestorePage.php:315
+msgid "The number or the address of the site, as in Network Admin → Sites."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:317
+msgid "With “One site of the network”: the database tables of this site and its uploads (uploads/sites/… or blogs.dir/… in wp-content) become what they were in the snapshot. The network’s other sites stay as they are. The main site and sites flagged for deletion cannot be chosen."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:318
+msgid "Not restored: users and their roles, plugins and themes, the network’s settings and the site’s address"
+msgstr ""
+
+#: includes/Admin/RestorePage.php:344
 msgid "Choose how to restore WordPress"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:295
-msgid "The snapshot is ready and nothing on this site has changed yet. Check what will not run on this server, then continue."
-msgstr ""
-
-#: includes/Admin/RestorePage.php:297
+#: includes/Admin/RestorePage.php:348
 msgid "The snapshot"
 msgstr ""
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/Admin/RestorePage.php:297 includes/Admin/RestorePage.php:298
+#: includes/Admin/RestorePage.php:348 includes/Admin/RestorePage.php:349
 #, php-format
 msgid "WordPress %1$s on PHP %2$s"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:298
+#: includes/Admin/RestorePage.php:349
 msgid "This server"
 msgstr ""
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/Admin/RestorePage.php:301
+#: includes/Admin/RestorePage.php:352
 #, php-format
 msgid "WordPress %1$s does not run on PHP %2$s, so the snapshot’s WordPress cannot be restored here. Keep the current WordPress: the site’s content, plugins, themes and settings are restored around it and its database is updated."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:306 includes/Admin/SettingsPage.php:209
+#. translators: %s: number of symbolic links
+#: includes/Admin/RestorePage.php:356
+#, php-format
+msgid "This server does not let PHP make symbolic links (the function symlink is switched off): %s symbolic link of the snapshot will be missing after the restore. The warnings of this run name it."
+msgid_plural "This server does not let PHP make symbolic links (the function symlink is switched off): %s symbolic links of the snapshot will be missing after the restore. The warnings of this run name them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/Admin/RestorePage.php:361 includes/Admin/SettingsPage.php:305
 msgid "I understand that this WordPress will be replaced."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:307
+#: includes/Admin/RestorePage.php:362
 msgid "Continue the restore"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:308
-msgid "Without a choice within 25 minutes the restore stops; nothing is changed and you can start it again."
+#: includes/Admin/RestorePage.php:363
+msgid "Without a choice within 25 minutes this attempt ends without changing anything; you can start the restore again."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:330
+#: includes/Admin/RestorePage.php:378
+msgid "The snapshot is ready. This attempt has not changed anything yet, but the files and the database of the snapshot are already in place from an earlier one that did not complete its last steps. Check what will not run on this server, then continue. The restore runs from the beginning, so what was changed on the site in the meantime is overwritten."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:380
+msgid "The snapshot is ready. This attempt has not changed anything yet, but an earlier one wrote back the files of the snapshot, or some of them, and did not get to the database. Check what will not run on this server, then continue."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:382
+msgid "The snapshot is ready and nothing on this site has changed yet. Check what will not run on this server, then continue."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:408
 msgid "Plugins and themes that will not run here"
 msgstr ""
 
 #. translators: %s: number of plugins and themes
-#: includes/Admin/RestorePage.php:332
+#: includes/Admin/RestorePage.php:410
 #, php-format
 msgid "The %s plugin or theme in the snapshot declares no requirement this server misses."
 msgid_plural "None of the %s plugins and themes in the snapshot declares a requirement this server misses."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin/RestorePage.php:334
+#: includes/Admin/RestorePage.php:412
 msgid "Active in the snapshot"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:334
+#: includes/Admin/RestorePage.php:412
 msgid "Name"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:334
+#: includes/Admin/RestorePage.php:412
 msgid "Needs"
 msgstr ""
 
 #. translators: %s: PHP version
-#: includes/Admin/RestorePage.php:338
+#: includes/Admin/RestorePage.php:416
 #, php-format
 msgid "PHP %s or newer"
 msgstr ""
 
 #. translators: %s: WordPress version
-#: includes/Admin/RestorePage.php:340
+#: includes/Admin/RestorePage.php:418
 #, php-format
 msgid "WordPress %s or newer"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:342 includes/Admin/RestorePage.php:429
+#: includes/Admin/RestorePage.php:420 includes/Admin/RestorePage.php:507
 msgid "Plugin"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:342 includes/Admin/RestorePage.php:429
+#: includes/Admin/RestorePage.php:420 includes/Admin/RestorePage.php:507
 msgid "Theme"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:343
+#: includes/Admin/RestorePage.php:421
 msgid "No"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:343
+#: includes/Admin/RestorePage.php:421
 msgid "Yes"
 msgstr ""
 
 #. translators: 1: PHP version, 2: WordPress version
-#: includes/Admin/RestorePage.php:348
+#: includes/Admin/RestorePage.php:426
 #, php-format
 msgid "Checked against PHP %1$s and WordPress %2$s from the “Requires PHP” and “Requires at least” headers. After the restore every plugin and the theme are switched on one by one; one that stops the site from working stays switched off and is listed for you. Nothing is updated automatically."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:359
+#: includes/Admin/RestorePage.php:437
 msgid "WordPress itself"
 msgstr ""
 
 #. translators: %s: WordPress version
-#: includes/Admin/RestorePage.php:363
+#: includes/Admin/RestorePage.php:441
 #, php-format
 msgid "Keep the current WordPress %s"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:364
+#: includes/Admin/RestorePage.php:442
 msgid "wp-content, the database and the site’s other files are restored; WordPress updates the database to its version."
 msgstr ""
 
 #. translators: %s: WordPress version
-#: includes/Admin/RestorePage.php:369
+#: includes/Admin/RestorePage.php:447
 #, php-format
 msgid "Restore WordPress %s from the snapshot"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:370
+#: includes/Admin/RestorePage.php:448
 msgid "The site is restored exactly as it was; files of the current WordPress that the snapshot does not have are removed."
 msgstr ""
 
 #. translators: %s: PHP version
-#: includes/Admin/RestorePage.php:372
+#: includes/Admin/RestorePage.php:450
 #, php-format
 msgid "Not available: this WordPress version does not run on PHP %s."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:381
+#: includes/Admin/RestorePage.php:459
 msgid "(recommended)"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:397
+#: includes/Admin/RestorePage.php:475
 msgid "Other tables in the snapshot"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:398
+#: includes/Admin/RestorePage.php:476
 msgid "The snapshot also holds database tables without the site’s table prefix, for example of another application:"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:399
+#: includes/Admin/RestorePage.php:477
 msgid "Restore these tables too"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:400
+#: includes/Admin/RestorePage.php:478
 msgid "They are restored under their own names. A table of the same name that already exists in this database is kept and not restored."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:414
+#: includes/Admin/RestorePage.php:492
 msgid "The current WordPress was kept."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:414
+#: includes/Admin/RestorePage.php:492
 msgid "WordPress was restored from the snapshot."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:416
+#: includes/Admin/RestorePage.php:494
 msgid "Its database was updated."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:418
+#: includes/Admin/RestorePage.php:496
 msgid "Log in with the restored site’s username and password."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:421
+#: includes/Admin/RestorePage.php:499
 msgid "stopped the site from working"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:422
+#: includes/Admin/RestorePage.php:500
 msgid "not in the snapshot"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:423
+#: includes/Admin/RestorePage.php:501
 msgid "not checked: the site answers with an error even without it"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:427
+#: includes/Admin/RestorePage.php:505
 msgid "These plugins and themes were left switched off:"
 msgstr ""
 
-#: includes/Admin/RestorePage.php:432
+#: includes/Admin/RestorePage.php:510
 msgid "Update or replace them under Plugins and Appearance, then activate them again."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:435
+#: includes/Admin/RestorePage.php:516
 msgid "The site could not request its own pages, so the plugins and the theme were switched on without a check. Open the site to see that it works."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:450
-msgid "The restore of the existing site has not finished."
+#. translators: 1: domain name, 2: the DNS entry for all its subdomains, e.g. *.example.com
+#: includes/Admin/RestorePage.php:530
+#, php-format
+msgid "The sites of the network are now subdomains of %1$s: its DNS (an entry for %2$s) and its certificate must cover them."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:451
+#. translators: %s: a folder, e.g. /shop/
+#: includes/Admin/RestorePage.php:534
+#, php-format
+msgid "The folder of the network changed: set RewriteBase in the file .htaccess to %s, or its other sites are not found. Network Admin → Settings → Network Setup shows the rules."
+msgstr ""
+
+#. translators: %s: a line of PHP code
+#: includes/Admin/RestorePage.php:538
+#, php-format
+msgid "The backed-up network has the file wp-content/sunrise.php, which WordPress loads only if wp-config.php says so. If the network needs it, for example for its domains, add this line to wp-config.php, above the line that loads wp-settings.php: %s"
+msgstr ""
+
+#: includes/Admin/RestorePage.php:541
+msgid "The database was updated for the main site only: update the other sites under Network Admin → Upgrade Network."
+msgstr ""
+
+#. translators: 1: number of sites, 2: their domain names
+#: includes/Admin/RestorePage.php:547
+#, php-format
+msgid "Sites of the network with a domain of their own, which they keep: %1$s. To open them here, point their domains to this server: %2$s"
+msgstr ""
+
+#. translators: %s: names of plugins
+#: includes/Admin/RestorePage.php:552
+#, php-format
+msgid "These plugins cannot run here and were switched off on the other sites of the network: %s."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:555
+msgid "Only the main site was checked. Open the other sites of the network to see that their plugins and themes work."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:560
+msgid "What is left to do for the network:"
+msgstr ""
+
+#: includes/Admin/RestorePage.php:582
+msgid "The files and the database of the snapshot are in place, but the last steps of the restore are missing, such as updating the database and switching the theme and the plugins on again. Start the restore again to complete it. It runs from the beginning, so what was changed on the site in the meantime is overwritten; you choose how WordPress itself is restored before anything changes."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:585
+msgid "The files of the snapshot, or some of them, have been written back, but the site’s database has not been restored yet. Start the restore again; you choose how WordPress itself is restored before anything else changes."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:588
 msgid "This site is connected to wpKamra, but its content has not been restored yet. Start the restore again; you choose how WordPress itself is restored before anything changes."
 msgstr ""
 
-#: includes/Admin/RestorePage.php:456
+#: includes/Admin/RestorePage.php:590
+msgid "The restore of the existing site has not finished."
+msgstr ""
+
+#: includes/Admin/RestorePage.php:595
 msgid "Start the restore again"
 msgstr ""
 
@@ -832,54 +963,62 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:40
+#: includes/Admin/SettingsPage.php:43
 msgid "What is backed up"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:41
+#: includes/Admin/SettingsPage.php:44
 msgid "Excluded paths"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:42 includes/Admin/SettingsPage.php:81
+#: includes/Admin/SettingsPage.php:45 includes/Admin/SettingsPage.php:87
 msgid "Other database tables"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:43
+#: includes/Admin/SettingsPage.php:46
 msgid "Automatic updates"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:44 includes/Admin/SettingsPage.php:95
+#: includes/Admin/SettingsPage.php:47 includes/Admin/SettingsPage.php:101
 msgid "Backup before updates"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:69
-msgid "All files of the WordPress installation and its database tables are backed up, except caches and other backup plugins’ archives."
+#: includes/Admin/SettingsPage.php:48
+msgid "Asking for work"
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:49 includes/Admin/SettingsPage.php:122
+msgid "Questions to the service"
 msgstr ""
 
 #: includes/Admin/SettingsPage.php:75
+msgid "All files of the WordPress installation and its database tables are backed up, except caches and other backup plugins’ archives."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:81
 msgid "One path per line, relative to the WordPress directory, for example wp-content/uploads/videos. Always excluded:"
 msgstr ""
 
 #. translators: %s: table prefix, e.g. wp_
-#: includes/Admin/SettingsPage.php:84
+#: includes/Admin/SettingsPage.php:90
 #, php-format
 msgid "Also back up tables that do not start with %s"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:85
+#: includes/Admin/SettingsPage.php:91
 msgid "Leave this off when several sites share the database: their tables would be backed up, and later restored, together with this site."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:89
+#: includes/Admin/SettingsPage.php:95
 msgid "WordPress can update its core, plugins and themes by itself. Kamra Backup can back up the site right before such an update, so you can go back if the update breaks something."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:97
+#: includes/Admin/SettingsPage.php:103
 msgid "Back up the site before an automatic core, plugin or theme update"
 msgstr ""
 
 #. translators: %d: minutes
-#: includes/Admin/SettingsPage.php:99
+#: includes/Admin/SettingsPage.php:105
 #, php-format
 msgid "The update waits for the backup at most %d minute. It always goes ahead: also when the backup fails, takes longer or the wpKamra service cannot be reached. Updates you start yourself are not affected."
 msgid_plural "The update waits for the backup at most %d minutes. It always goes ahead: also when the backup fails, takes longer or the wpKamra service cannot be reached. Updates you start yourself are not affected."
@@ -887,122 +1026,270 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: when (e.g. "5 minutes ago (…)"), 2: what was updated (a plugin file, a theme or a WordPress version), 3: what happened
-#: includes/Admin/SettingsPage.php:105
+#: includes/Admin/SettingsPage.php:111
 #, php-format
 msgid "Last: %1$s, before the update of %2$s. %3$s"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:130
-msgid "Connection"
+#: includes/Admin/SettingsPage.php:117
+msgid "The wpKamra service starts the backups and restores by calling this site. When it cannot reach the site, the site asks the service every few minutes whether there is work. A site that the service reaches asks only when the service tells it to, or after 26 hours without a call, once a day. No content of the site is sent with the question."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:132
-msgid "The state directory needs a repair before the site can be connected (see the notice above)."
+#: includes/Admin/SettingsPage.php:124
+msgid "Never ask the service for work"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:139 includes/Admin/SettingsPage.php:146
-msgid "Connected"
+#: includes/Admin/SettingsPage.php:125
+msgid "A site that the service cannot reach then gets no backups and no restores."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:139
-msgid "Not connected"
+#: includes/Admin/SettingsPage.php:138
+msgid "How backups are started"
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:140
+msgid "The wpKamra service calls this site."
 msgstr ""
 
 #: includes/Admin/SettingsPage.php:143
+msgid "This site asks the wpKamra service for work every few minutes. The service does not call it."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:147
+msgid "a request of the site to itself"
+msgstr ""
+
+#. translators: 1: when (e.g. "5 minutes ago (…)"), 2: what started it: "WP-Cron", "WP-CLI" or "a request of the site to itself"
+#: includes/Admin/SettingsPage.php:151
+#, php-format
+msgid "Asked last: %1$s, started by %2$s."
+msgstr ""
+
+#. translators: %s: when (e.g. "5 minutes ago (…)")
+#: includes/Admin/SettingsPage.php:153
+#, php-format
+msgid "Asked last: %s."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:157
+msgid "The address of the site is not verified: the service has not reached it yet."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:160
+msgid "This site is set never to ask the service for work (below), so it gets no backups."
+msgstr ""
+
+#. translators: %s: a command, "wp kamra-backup work"
+#: includes/Admin/SettingsPage.php:163
+#, php-format
+msgid "Backups depend on visits to the site. If it has few, let a system cron job run “%s” every five minutes."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:166
+msgid "Two copies of this site ask the service for work. The backups are taken from this one. Deactivate the plugin on the other copy. Do not disconnect or delete it there: both copies use the same connection, so this site would be disconnected too."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:168
+msgid "Two copies of this site ask the service for work, and the backups are taken from the other one. When the other copy has not asked for a day, this one takes its place."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:181
+msgid "The service cannot reach this site. The site can ask the service for work instead, every few minutes. Backups then depend on visits or a cron job."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:185
+msgid "Connect without a check of the address"
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:213
+msgid "Connection"
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:215
+msgid "The state directory needs a repair before the site can be connected (see the notice above)."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:222 includes/Admin/SettingsPage.php:232
+msgid "Connected"
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:222
+msgid "Not connected"
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:224
+msgid "The connection is for the whole network: all of its sites are backed up together, as one site."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:229
 msgid "wpKamra service"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:144
+#: includes/Admin/SettingsPage.php:230
 msgid "Site ID"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:145
+#: includes/Admin/SettingsPage.php:231
 msgid "Endpoint"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:155
+#: includes/Admin/SettingsPage.php:242
 msgid "Disconnect this site"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:163
+#: includes/Admin/SettingsPage.php:250
 msgid "The site cannot be connected while the PHP extension pdo_sqlite is missing (see the notice above)."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:171 includes/Admin/SettingsPage.php:202
+#: includes/Admin/SettingsPage.php:259 includes/Admin/SettingsPage.php:298
 msgid "wpKamra service address"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:173
+#: includes/Admin/SettingsPage.php:261
 msgid "The address your provider gave you, starting with https://."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:174
+#: includes/Admin/SettingsPage.php:262
 msgid "Connect key"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:176
+#: includes/Admin/SettingsPage.php:264
 msgid "A one-time key from the wpKamra dashboard or your provider’s client area."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:178 includes/Admin/SiteHealth.php:64
+#: includes/Admin/SettingsPage.php:266 includes/Admin/SiteHealth.php:130
 msgid "Connect"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:197
+#: includes/Admin/SettingsPage.php:289
+msgid "Bring a multisite network that wpKamra backed up, with all its sites, back onto this new network, for example after moving to a new host. Create a restore key for the snapshot in the wpKamra dashboard, with this network’s address as the target, and paste it here. The sites of both networks must be addressed alike: subdomains or folders."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:291
 msgid "Bring a site that wpKamra backed up back onto this WordPress, for example after moving to a new host. Create a restore key for the snapshot in the wpKamra dashboard, with this site’s address as the target, and paste it here."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:204
+#: includes/Admin/SettingsPage.php:292
+msgid "To bring back a multisite network, make this WordPress a network first: deactivate all plugins, set the network up under Tools → Network Setup, with subdomains or folders as the backed-up one has, then activate Kamra Backup again and enter the key."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:300
 msgid "Restore key"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:206
+#: includes/Admin/SettingsPage.php:302
 msgid "It starts with wpkr_ and works once. The key decides how this site is connected: as the backed-up site itself (its old installation is disconnected) or as a copy that counts as a new site."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:208
+#: includes/Admin/SettingsPage.php:304
 msgid "The restore replaces this WordPress: its posts, pages, users, settings, plugins and themes become the backed-up site’s. You log in with the backed-up site’s username and password afterwards. Before anything is replaced you see which plugins and themes will not run here and choose how WordPress itself is restored."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:210
+#: includes/Admin/SettingsPage.php:306
 msgid "Restore this site"
 msgstr ""
 
-#: includes/Admin/SiteHealth.php:44
+#: includes/Admin/SiteHealth.php:42
+msgid "The service can reach this site, or the site can ask"
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:77
+msgid "The wpKamra service has not called this site for more than a day"
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:79
+msgid "This site is set never to ask the service for work. If the service cannot reach it, it gets no backups."
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:80
+msgid "The site asks the service once a day whether that is right. If the service cannot reach the site, the site asks for its backups itself from then on."
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:83
+msgid "The service starts the backups and restores by calling this site."
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:83
+msgid "The wpKamra service calls this site for its backups"
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:86
+msgid "The service does not call this site, and the site is set never to ask the service for work."
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:86
+msgid "This site gets no backups"
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:91
+msgid "This site does not get through to the wpKamra service"
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:93
+msgid "The site asks the service for its backups itself, and the service did not answer the last time."
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:94
+msgid "The site asks the service for its backups itself, but has not done so for hours. It can only ask when somebody visits it or its scheduled tasks run."
+msgstr ""
+
+#. translators: %s: a command, "wp kamra-backup work"
+#: includes/Admin/SiteHealth.php:96
+#, php-format
+msgid "Let a system cron job run “%s” every five minutes."
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:100
+msgid "Only one of them is backed up. The settings of Kamra Backup say which one, and what to do with the other."
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:100
+msgid "Two copies of this site ask the wpKamra service for work"
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:102
+msgid "The service does not call this site. The site asks it for work every few minutes, and the service answers."
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:102
+msgid "This site asks the wpKamra service for its backups"
+msgstr ""
+
+#: includes/Admin/SiteHealth.php:110
 msgid "Backups are taken by the wpKamra service"
 msgstr ""
 
-#: includes/Admin/SiteHealth.php:51
+#: includes/Admin/SiteHealth.php:117
 msgid "View backups"
 msgstr ""
 
-#: includes/Admin/SiteHealth.php:56
+#: includes/Admin/SiteHealth.php:122
 msgid "Kamra Backup cannot take backups"
 msgstr ""
 
-#: includes/Admin/SiteHealth.php:57
+#: includes/Admin/SiteHealth.php:123
 msgid "The PHP extension pdo_sqlite or the plugin’s state directory is missing. See the notice in wp-admin."
 msgstr ""
 
-#: includes/Admin/SiteHealth.php:62
+#: includes/Admin/SiteHealth.php:128
 msgid "The site is not connected to wpKamra"
 msgstr ""
 
-#: includes/Admin/SiteHealth.php:63
+#: includes/Admin/SiteHealth.php:129
 msgid "Connect the site with a connect key to start backups."
 msgstr ""
 
 #. translators: %s: time span
-#: includes/Admin/SiteHealth.php:74 includes/Admin/SiteHealth.php:83
+#: includes/Admin/SiteHealth.php:140 includes/Admin/SiteHealth.php:149
 #, php-format
 msgid "The last backup finished %s ago."
 msgstr ""
 
-#: includes/Admin/SiteHealth.php:78
+#: includes/Admin/SiteHealth.php:144
 msgid "The last backup is old"
 msgstr ""
 
-#: includes/Admin/SiteHealth.php:81
+#: includes/Admin/SiteHealth.php:147
 msgid "No backup has completed on this site yet."
 msgstr ""
 
@@ -1186,434 +1473,651 @@ msgstr ""
 msgid "a file could not be written back"
 msgstr ""
 
-#: includes/Admin/Status.php:81
+#: includes/Admin/Status.php:81 includes/Admin/Status.php:172
 msgid "the database tables could not be switched"
 msgstr ""
 
 #: includes/Admin/Status.php:82
-msgid "the snapshot’s database uses another table prefix than this site; nothing was changed. Restore it onto a fresh WordPress instead (“Restore an existing site”)"
+msgid "the snapshot’s database uses another table prefix than this site; this attempt changed nothing. Restore it onto a fresh WordPress instead (“Restore an existing site”)"
 msgstr ""
 
 #: includes/Admin/Status.php:83
-msgid "the snapshot and this site are not of the same kind: one is a multisite network, the other a single site; nothing was changed. Restore the snapshot on another server with a package or the restorer (wpkamra-restore.php), or select single tables or folders"
+msgid "the snapshot and this site are not of the same kind: one is a multisite network, the other a single site; this attempt changed nothing. Restore the snapshot on another server with a package or the restorer (wpkamra-restore.php), or select single tables or folders"
 msgstr ""
 
 #: includes/Admin/Status.php:84
-msgid "the snapshot holds another WordPress version and replacing the core was not confirmed; nothing was changed"
+msgid "the chosen site of the network was created after the backup of this snapshot began, so the snapshot does not have it or not all of it; this attempt changed nothing. Choose a newer snapshot"
 msgstr ""
 
 #: includes/Admin/Status.php:85
-msgid "the snapshot’s WordPress version does not run on this server’s PHP; nothing was changed. Restore without the core files"
+msgid "the snapshot holds another WordPress version and replacing the core was not confirmed; this attempt changed nothing"
 msgstr ""
 
 #: includes/Admin/Status.php:86
-msgid "the snapshot’s database holds a primary key twice; nothing was changed"
+msgid "the snapshot’s WordPress version does not run on this server’s PHP; this attempt changed nothing. Restore without the core files"
 msgstr ""
 
 #: includes/Admin/Status.php:87
-msgid "the tables were restored, but some foreign keys or CHECK constraints could not be re-added; see the technical detail"
+msgid "the snapshot’s database holds a primary key twice; this attempt changed nothing"
 msgstr ""
 
 #: includes/Admin/Status.php:88
-msgid "this snapshot cannot be restored onto a fresh WordPress (see the technical detail); nothing was changed"
+msgid "the snapshot’s database holds a value that is larger than this database server takes; this attempt changed nothing. The hosting provider can raise max_allowed_packet"
 msgstr ""
 
 #: includes/Admin/Status.php:89
-msgid "no restore mode was chosen in time; nothing was changed. Start the restore again"
+msgid "the tables were restored, but some foreign keys or CHECK constraints could not be re-added; see the technical detail"
 msgstr ""
 
 #: includes/Admin/Status.php:90
-msgid "an automatic update started before this backup finished, so it was stopped"
+msgid "this snapshot cannot be restored onto a fresh WordPress (see the technical detail); this attempt changed nothing"
+msgstr ""
+
+#: includes/Admin/Status.php:91
+msgid "no restore mode was chosen in time; this attempt changed nothing. Start the restore again"
 msgstr ""
 
 #: includes/Admin/Status.php:92
+msgid "an automatic update started before this backup finished, so it was stopped"
+msgstr ""
+
+#: includes/Admin/Status.php:94
 msgid "internal error, see the technical detail"
 msgstr ""
 
-#: includes/Admin/Status.php:102
+#: includes/Admin/Status.php:104
 msgid "The restore stopped after files of the site had been written back, before the database was switched: the site may now run the snapshot’s files with its current database. Start the restore of this snapshot again."
 msgstr ""
 
-#: includes/Admin/Status.php:104
+#: includes/Admin/Status.php:106
+msgid "The restore stopped while the database was being switched in several steps. A later visit completed the switch: the site runs the snapshot’s database, but the last steps of the restore are missing. Start the restore of this snapshot again."
+msgstr ""
+
+#: includes/Admin/Status.php:108
 msgid "The restore stopped after some of the site’s files had been written back. Start the restore of this snapshot again."
 msgstr ""
 
 #. translators: %s: comma-separated names of plugins and themes
-#: includes/Admin/Status.php:113
+#: includes/Admin/Status.php:121
 #, php-format
 msgid "The database was restored, but these plugins and themes of the snapshot were not switched on again: %s. Check that they work with this WordPress and activate them under Plugins and Appearance."
 msgstr ""
 
-#: includes/Admin/Status.php:123
+#: includes/Admin/Status.php:131
 msgid "Unreadable file (previous version kept)"
 msgstr ""
 
-#: includes/Admin/Status.php:124
+#: includes/Admin/Status.php:132
 msgid "Unreadable directory (nothing below it was removed from the backup)"
 msgstr ""
 
-#: includes/Admin/Status.php:125
+#: includes/Admin/Status.php:133
 msgid "Deleted during the backup"
 msgstr ""
 
-#: includes/Admin/Status.php:126
+#: includes/Admin/Status.php:134
 msgid "Kept changing while it was read"
 msgstr ""
 
-#: includes/Admin/Status.php:127
+#: includes/Admin/Status.php:135
 msgid "Kept changing during the upload (previous version kept)"
 msgstr ""
 
-#: includes/Admin/Status.php:128
+#: includes/Admin/Status.php:136
 msgid "Changed during the backup (sent again)"
 msgstr ""
 
-#: includes/Admin/Status.php:129
+#: includes/Admin/Status.php:137
 msgid "Refused by the service"
 msgstr ""
 
-#: includes/Admin/Status.php:130
+#: includes/Admin/Status.php:138
 msgid "Special file (socket, pipe or device), skipped"
 msgstr ""
 
-#: includes/Admin/Status.php:131
+#: includes/Admin/Status.php:139
 msgid "Path too long, skipped"
 msgstr ""
 
-#: includes/Admin/Status.php:132
+#: includes/Admin/Status.php:140
 msgid "Unreadable symbolic link, skipped"
 msgstr ""
 
-#: includes/Admin/Status.php:133
-msgid "Symbolic link stored, not followed"
-msgstr ""
-
-#: includes/Admin/Status.php:134
-msgid "Directory outside the backed-up area"
-msgstr ""
-
-#: includes/Admin/Status.php:135
-msgid "Implausible modification date, adjusted"
-msgstr ""
-
-#: includes/Admin/Status.php:136
-msgid "Content changed without a date change (found by the periodic check)"
-msgstr ""
-
-#: includes/Admin/Status.php:137
-msgid "Tables of other installations left out"
-msgstr ""
-
-#: includes/Admin/Status.php:138
-msgid "Views or triggers not backed up: outside what a restore may run, or the service does not take them yet"
-msgstr ""
-
-#: includes/Admin/Status.php:139
-msgid "Views and triggers not backed up: the database did not list them"
-msgstr ""
-
-#: includes/Admin/Status.php:140
-msgid "Triggers possibly left out: the database user lacks the TRIGGER privilege"
-msgstr ""
-
 #: includes/Admin/Status.php:141
-msgid "Triggers backed up that a restore recreates without some of their SQL modes (such as strict mode)"
+msgid "More unreadable symbolic links than a backup can report; a restore does not know about the rest"
 msgstr ""
 
 #: includes/Admin/Status.php:142
-msgid "Table without a primary key"
+msgid "More unreadable files and directories than a backup can report; a restore does not know about the rest"
 msgstr ""
 
 #: includes/Admin/Status.php:143
-msgid "Table skipped: no key, large, with TEXT/BLOB columns"
+msgid "Symbolic link stored, not followed"
 msgstr ""
 
 #: includes/Admin/Status.php:144
-msgid "Table structure changed during the backup (dumped again)"
+msgid "Directory outside the backed-up area"
 msgstr ""
 
 #: includes/Admin/Status.php:145
-msgid "Table dropped during the backup"
+msgid "Implausible modification date, adjusted"
 msgstr ""
 
 #: includes/Admin/Status.php:146
-msgid "Table chunks will be re-cut next time"
+msgid "Content changed without a date change (found by the periodic check)"
 msgstr ""
 
 #: includes/Admin/Status.php:147
-msgid "Table without a primary key changed while it was read in parts: rows may be missing or doubled"
+msgid "Tables of other installations left out"
 msgstr ""
 
 #: includes/Admin/Status.php:148
-msgid "wp-config.php kept: it holds this server’s database settings"
+msgid "Views or triggers not backed up: outside what a restore may run, or the service does not take them yet"
 msgstr ""
 
 #: includes/Admin/Status.php:149
-msgid "Unreadable directory (nothing below it was deleted)"
+msgid "Views and triggers not backed up: the database did not list them"
 msgstr ""
 
 #: includes/Admin/Status.php:150
-msgid "Could not be deleted"
+msgid "Triggers possibly left out: the database user lacks the TRIGGER privilege"
 msgstr ""
 
 #: includes/Admin/Status.php:151
-msgid "Downloaded file not checked as a whole (too large for one request); each of its parts was checked"
+msgid "Triggers backed up that a restore recreates without some of their SQL modes (such as strict mode)"
 msgstr ""
 
 #: includes/Admin/Status.php:152
-msgid "Rows with a duplicate key skipped"
+msgid "Table without a primary key"
 msgstr ""
 
 #: includes/Admin/Status.php:153
-msgid "Table imported again after an interruption"
+msgid "Table skipped: no key, large, with TEXT/BLOB columns"
 msgstr ""
 
 #: includes/Admin/Status.php:154
-msgid "Selected path not in the snapshot: left as it is"
+msgid "Table structure changed during the backup (dumped again)"
 msgstr ""
 
 #: includes/Admin/Status.php:155
-msgid "Old address not replaced in a table"
+msgid "Table dropped during the backup"
 msgstr ""
 
 #: includes/Admin/Status.php:156
-msgid "Old address kept in a value: with the new address it would not fit its column"
+msgid "Table chunks will be re-cut next time"
 msgstr ""
 
 #: includes/Admin/Status.php:157
-msgid "Plugin or theme left switched off after the restore"
+msgid "Table without a primary key changed while it was read in parts: rows may be missing or doubled"
 msgstr ""
 
 #: includes/Admin/Status.php:158
-msgid "The site could not request itself; plugins and theme switched on unchecked"
+msgid "wp-config.php kept: it holds this server’s database settings"
 msgstr ""
 
 #: includes/Admin/Status.php:159
-msgid "The site answers with an error even without the snapshot’s plugins and theme"
+msgid "Symbolic link of the snapshot not restored: this server does not let PHP make symbolic links; what stands in its place stays"
 msgstr ""
 
 #: includes/Admin/Status.php:160
-msgid "Table without the site’s prefix kept: one of that name exists in this database"
+msgid "A directory of the snapshot was a symbolic link here: it is a directory again with the snapshot’s files, and what the link points to was left as it is"
 msgstr ""
 
 #: includes/Admin/Status.php:161
-msgid "Table of the snapshot not restored: another table of the snapshot gets the same name here"
+msgid "A symbolic link of the snapshot was a directory here: the link is back, and the directory was deleted with all that was in it"
 msgstr ""
 
 #: includes/Admin/Status.php:162
-msgid "View or trigger of the snapshot not recreated"
+msgid "Not in the snapshot, so the directory that replaced a symbolic link lacks it: it is only where the link pointed to"
 msgstr ""
 
 #: includes/Admin/Status.php:163
-msgid "Triggers of the snapshot may not be recreated: the database server writes a binary log and its user lacks the SUPER privilege"
+msgid "This symbolic link pointed to a directory that contains it: nothing in that directory was deleted, also what the snapshot does not have"
 msgstr ""
 
 #: includes/Admin/Status.php:164
-msgid "PHP file of the snapshot in wp-admin or wp-includes that the installed WordPress core does not have: not restored"
+msgid "Something was made in a directory’s place while the restore put the directory there: it was moved aside, nothing of it was deleted"
 msgstr ""
 
 #: includes/Admin/Status.php:165
-msgid "PHP settings file of the snapshot in wp-admin or wp-includes not restored: it makes PHP load or run other files, or it is not a small regular file"
+msgid "When the restore ended, something else was in the place of a symbolic link: the link, or the directory made for it, stands beside it"
 msgstr ""
 
 #: includes/Admin/Status.php:166
-msgid "PHP settings file of the snapshot in the site’s root directory not restored (the site’s own one stays): it loads a file that does not exist on this server (auto_prepend_file) or it is larger than 16 MiB; set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
+msgid "Symbolic link of the snapshot not restored: the directory in its place holds files that no restore deletes"
 msgstr ""
 
 #: includes/Admin/Status.php:167
-msgid "Line of the snapshot’s .htaccess turned off: it loads a file that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
+msgid "Unreadable directory (nothing below it was deleted)"
 msgstr ""
 
 #: includes/Admin/Status.php:168
+msgid "Kept, although the snapshot does not have it: the backup could not read it"
+msgstr ""
+
+#: includes/Admin/Status.php:169
+msgid "Left as it is: PHP can neither read nor replace this file, which has the snapshot’s size and date"
+msgstr ""
+
+#: includes/Admin/Status.php:170
+msgid "Could not be deleted"
+msgstr ""
+
+#: includes/Admin/Status.php:171
+msgid "Downloaded file not checked as a whole (too large for one request); each of its parts was checked"
+msgstr ""
+
+#: includes/Admin/Status.php:173
+msgid "Visitors were not kept away while the restore switched the network’s tables"
+msgstr ""
+
+#: includes/Admin/Status.php:174
+msgid "Rows with a duplicate key skipped"
+msgstr ""
+
+#: includes/Admin/Status.php:175
+msgid "Table imported again after an interruption"
+msgstr ""
+
+#: includes/Admin/Status.php:176
+msgid "Selected path not in the snapshot: left as it is"
+msgstr ""
+
+#: includes/Admin/Status.php:177
+msgid "Old address not replaced in a table"
+msgstr ""
+
+#: includes/Admin/Status.php:178
+msgid "Old address kept in a value: with the new address it would be too large for its column or this database server, or PHP has too little memory for it"
+msgstr ""
+
+#: includes/Admin/Status.php:179
+msgid "Plugin or theme left switched off after the restore"
+msgstr ""
+
+#: includes/Admin/Status.php:180
+msgid "The site could not request itself; plugins and theme switched on unchecked"
+msgstr ""
+
+#: includes/Admin/Status.php:181
+msgid "The site answers with an error even without the snapshot’s plugins and theme"
+msgstr ""
+
+#: includes/Admin/Status.php:182
+msgid "Table without the site’s prefix kept: one of that name exists in this database"
+msgstr ""
+
+#: includes/Admin/Status.php:183
+msgid "Table of the snapshot not restored: another table of the snapshot gets the same name here"
+msgstr ""
+
+#: includes/Admin/Status.php:184
+msgid "View or trigger of the snapshot not recreated"
+msgstr ""
+
+#: includes/Admin/Status.php:185
+msgid "Triggers of the snapshot may not be recreated: the database server writes a binary log and its user lacks the SUPER privilege"
+msgstr ""
+
+#: includes/Admin/Status.php:186
+msgid "PHP file of the snapshot in wp-admin or wp-includes that the installed WordPress core does not have: not restored"
+msgstr ""
+
+#: includes/Admin/Status.php:187
+msgid "PHP settings file of the snapshot in wp-admin or wp-includes not restored: it makes PHP load or run other files, or it is not a small regular file"
+msgstr ""
+
+#: includes/Admin/Status.php:188
+msgid "PHP settings file of the snapshot in the site’s root directory not restored (the site’s own one stays): it loads a file that does not exist on this server (auto_prepend_file) or it is larger than 16 MiB; set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
+msgstr ""
+
+#: includes/Admin/Status.php:189
+msgid "Line of the snapshot’s .htaccess turned off: it loads a file that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
+msgstr ""
+
+#: includes/Admin/Status.php:190
 msgid "Line of the site’s own PHP settings file in the root directory (.user.ini, php.ini or .htaccess) turned off: it loads a file that this restore removes or that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr ""
 
+#: includes/Admin/Status.php:191
+msgid "Line of the site’s own PHP settings file in the root directory (.user.ini, php.ini or .htaccess) turned on again: this restore had turned it off, and the file it loads is there again"
+msgstr ""
+
 #. translators: %d: seconds the update waited
-#: includes/Admin/Status.php:186
+#: includes/Admin/Status.php:209
 #, php-format
 msgid "Backed up; the update waited %d second."
 msgid_plural "Backed up; the update waited %d seconds."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin/Status.php:188
+#: includes/Admin/Status.php:211
 msgid "Not needed: a backup before an update had just finished."
 msgstr ""
 
-#: includes/Admin/Status.php:190
+#: includes/Admin/Status.php:213
 msgid "The backup failed; the update went ahead."
 msgstr ""
 
-#: includes/Admin/Status.php:192
+#: includes/Admin/Status.php:215
 msgid "The backup did not finish in time; the update went ahead, and the backup was stopped so that it does not save a half-updated site."
 msgstr ""
 
-#: includes/Admin/Status.php:194
+#: includes/Admin/Status.php:217
 msgid "A backup was already running; the update went ahead without waiting for it."
 msgstr ""
 
-#: includes/Admin/Status.php:196
+#: includes/Admin/Status.php:219
 msgid "The previous wait for a backup was interrupted; the update went ahead without waiting again."
 msgstr ""
 
-#: includes/Admin/Status.php:198
+#: includes/Admin/Status.php:221
 msgid "Waiting for the backup."
 msgstr ""
 
-#: includes/Admin/Status.php:200
+#: includes/Admin/Status.php:223
 msgid "PHP’s time limit left no time to wait; no backup was asked for and the update went ahead."
 msgstr ""
 
-#: includes/Admin/Status.php:202
+#: includes/Admin/Status.php:225
 msgid "The wpKamra service could not be reached or refused the backup; the update went ahead."
 msgstr ""
 
 #. translators: %s: time span, e.g. "5 minutes"
-#: includes/Admin/Status.php:211
+#: includes/Admin/Status.php:234
 #, php-format
 msgid "%s ago"
 msgstr ""
 
-#: includes/Cli/Command.php:74
+#: includes/Cli/Command.php:82
 msgid "This site is already connected to wpKamra. Disconnect it in Kamra Backup → Settings first."
 msgstr ""
 
-#: includes/Cli/Command.php:76
+#: includes/Cli/Command.php:84
 msgid "Connect key:"
 msgstr ""
 
+#. translators: %s: a command line option, "--without-address-check"
+#: includes/Cli/Command.php:90
+#, php-format
+msgid "The site can ask the service for work instead: run the command again with %s."
+msgstr ""
+
 #. translators: %s: job ID
-#: includes/Cli/Command.php:103 includes/Cli/Command.php:259
-#: includes/Cli/Command.php:267
+#: includes/Cli/Command.php:115 includes/Cli/Command.php:345
+#: includes/Cli/Command.php:353
 #, php-format
 msgid "Job ID: %s"
 msgstr ""
 
-#. translators: %d: the largest number of snapshots in one listing
 #: includes/Cli/Command.php:149
+msgid "This site is set never to ask the service for work (Kamra Backup → Settings)."
+msgstr ""
+
+#. translators: %s: technical reason
+#: includes/Cli/Command.php:154
+#, php-format
+msgid "The PHP of the command line cannot open the plugin’s backup state: %s. It needs the PHP extensions that the site’s own PHP has."
+msgstr ""
+
+#. translators: %d: number of steps
+#: includes/Cli/Command.php:157
+#, php-format
+msgid "Steps done: %d"
+msgstr ""
+
+#: includes/Cli/Command.php:161
+msgid "The wpKamra service could not be asked for work:"
+msgstr ""
+
+#: includes/Cli/Command.php:164
+msgid "Another process of this site is already working."
+msgstr ""
+
+#: includes/Cli/Command.php:168
+msgid "The wpKamra service starts this site’s backups itself and checks whether it can reach the site. Run the command again in a minute to learn whether the site has to ask for work."
+msgstr ""
+
+#: includes/Cli/Command.php:170
+msgid "At the moment the wpKamra service starts this site’s backups itself, so the site does not have to ask for work."
+msgstr ""
+
+#: includes/Cli/Command.php:174
+msgid "There is nothing more to do now."
+msgstr ""
+
+#: includes/Cli/Command.php:178
+msgid "The next steps run in the site’s own PHP."
+msgstr ""
+
+#: includes/Cli/Command.php:180
+msgid "The job is not finished, but has no step for this process now. Run the command again later."
+msgstr ""
+
+#. translators: %d: the largest number of snapshots in one listing
+#: includes/Cli/Command.php:223
 #, php-format
 msgid "The limit must be a number from 1 to %d."
 msgstr ""
 
-#: includes/Cli/Command.php:152
+#: includes/Cli/Command.php:226
 msgid "Use a cursor that an earlier listing named."
 msgstr ""
 
 #. translators: %s: the cursor of the next page
-#: includes/Cli/Command.php:174
+#: includes/Cli/Command.php:248
 #, php-format
 msgid "Older snapshots: --cursor=%s"
 msgstr ""
 
-#: includes/Cli/Command.php:228
+#: includes/Cli/Command.php:307
 msgid "Use a snapshot ID that wp kamra-backup snapshots lists."
 msgstr ""
 
-#: includes/Cli/Command.php:251
+#: includes/Cli/Command.php:311
+msgid "--subsite chooses what to restore by itself: leave out --scope, --tables and --paths."
+msgstr ""
+
+#: includes/Cli/Command.php:334
 msgid "A restore of this site is still running or waits for a decision in Kamra Backup → Restore. Start another one when it has finished."
 msgstr ""
 
-#: includes/Cli/Command.php:393 includes/Plugin.php:549
+#. translators: 1: address of a site, 2: its tables, such as wp_2_*, 3: its folders
+#: includes/Cli/Command.php:468
+#, php-format
+msgid "Only the site %1$s of the network is restored: its database tables (%2$s) and its uploads (%3$s)."
+msgstr ""
+
+#: includes/Cli/Command.php:510 includes/Job/PollHook.php:449
+#: includes/Plugin.php:616
 msgid "This site is not connected to wpKamra."
 msgstr ""
 
-#: includes/Cli/Command.php:402
+#: includes/Cli/Command.php:519
 msgid "Kamra Backup works on the main site of the main network only."
 msgstr ""
 
-#: includes/Cli/Command.php:418
+#: includes/Cli/Command.php:529
 msgid "Run this command as the user that owns the Kamra Backup state directory (the user the site’s PHP runs as), for example with sudo -u: files it would create there could not be read by the site."
 msgstr ""
 
-#: includes/Plugin.php:92 kamra-backup.php:30
+#: includes/Plugin.php:106 kamra-backup.php:31
 msgid "Kamra Backup requires a 64-bit PHP build. Ask your host to switch to 64-bit PHP."
 msgstr ""
 
-#: includes/Plugin.php:719
-msgid "A site cannot be restored onto a multisite network. Install a single WordPress site for it."
+#: includes/Plugin.php:702
+msgid "The restore of the whole network from this snapshot is not completed yet. One of its sites can be restored after that."
 msgstr ""
 
-#: includes/Plugin.php:722
+#: includes/Plugin.php:806
 msgid "This site is already connected to wpKamra. Disconnect it first to restore another site onto it."
 msgstr ""
 
+#. translators: %s: error message of the database server
+#: includes/Restore/FreshFlow.php:62
+#, php-format
+msgid "The database of this network cannot be checked: %s"
+msgstr ""
+
+#: includes/Restore/FreshFlow.php:65
+msgid "This network has other sites already, which a restore would remove. A backed-up network can only be restored onto a new network that has nothing but its main site."
+msgstr ""
+
+#: includes/Restore/FreshFlow.php:66
+msgid "The main site of this network is not its first site. A backed-up network can only be restored onto a new network, as WordPress sets it up."
+msgstr ""
+
+#: includes/Restore/FreshFlow.php:67
+msgid "The main site of this network is not at the address that wp-config.php gives the network, or the address has a port. A backed-up network can only be restored onto a new network, as WordPress sets it up."
+msgstr ""
+
+#: includes/Restore/FreshFlow.php:68
+msgid "This database also holds the tables of another WordPress whose table prefix begins like this network’s, and a restore could replace them. Use a database of its own for the network."
+msgstr ""
+
 #. translators: %s: error message
-#: includes/Restore/FreshFlow.php:57
+#: includes/Restore/FreshFlow.php:105
 #, php-format
 msgid "The site is connected, but the restore could not be requested: %s Start it again on the Restore screen."
 msgstr ""
 
-#: includes/Restore/FreshFlow.php:92
+#: includes/Restore/FreshFlow.php:140
 msgid "There is no restore of an existing site to start."
 msgstr ""
 
-#: includes/Restore/FreshFlow.php:110
+#: includes/Restore/FreshFlow.php:158
 msgid "No restore is waiting for a decision."
 msgstr ""
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/Restore/FreshFlow.php:117
+#: includes/Restore/FreshFlow.php:165
 #, php-format
 msgid "WordPress %1$s does not run on this server’s PHP %2$s. Keep the current WordPress core instead."
 msgstr ""
 
-#: includes/Restore/FreshFlow.php:124
+#: includes/Restore/FreshFlow.php:172
 msgid "Choose how to restore WordPress core."
 msgstr ""
 
-#: includes/Restore/Requests.php:53
+#: includes/Restore/Requests.php:56
 msgid "Restoring needs the PHP extension pdo_sqlite, which this server does not have. Backups work without it. Ask your host to enable it before you restore."
 msgstr ""
 
-#: includes/Restore/Requests.php:62
+#: includes/Restore/Requests.php:65
 msgid "Restoring needs the plugin’s backup state in SQLite, but it is still in the file store that the plugin uses without pdo_sqlite. The plugin moves it to SQLite by itself on the next page load or backup request while no backup is running (WP-CLI does not move it). Try again after the current backup has finished."
 msgstr ""
 
 #. translators: %s: technical reason, e.g. "the state store is locked"
-#: includes/Restore/Requests.php:73
+#: includes/Restore/Requests.php:76
 #, php-format
 msgid "Restoring needs the plugin’s backup state in SQLite, but moving it there from the file store that the plugin uses without pdo_sqlite failed: %s. The plugin tries again on the next page load; backups keep working meanwhile."
 msgstr ""
 
-#: includes/State/Pairing.php:136
+#: includes/Restore/Subsites.php:117
+msgid "Users, and which role they have on the site, are not restored: the network keeps them for all of its sites together."
+msgstr ""
+
+#: includes/Restore/Subsites.php:118
+msgid "The network’s own settings and tables are not restored, nor are tables that a plugin keeps for all sites together."
+msgstr ""
+
+#: includes/Restore/Subsites.php:119
+msgid "Plugins and themes are not restored. The site switches back to those it used at the time of the snapshot; check that the network still has them."
+msgstr ""
+
+#: includes/Restore/Subsites.php:120
+msgid "The site’s address in the network stays as it is. If it has changed since the snapshot, the restored settings and content name the old one."
+msgstr ""
+
+#: includes/Restore/Subsites.php:121
+msgid "Tables that the site got after the snapshot stay. A plugin’s table that is missing from the site and from its last backup is not restored: name it under “Selected tables and folders”."
+msgstr ""
+
+#: includes/Restore/Subsites.php:132
+msgid "This WordPress is not a multisite network."
+msgstr ""
+
+#: includes/Restore/Subsites.php:166
+msgid "Choose the site of the network to restore."
+msgstr ""
+
+#. translators: %s: what the administrator gave, a number or an address
+#: includes/Restore/Subsites.php:177
+#, php-format
+msgid "This network has no site with the number or address %s. A site that was deleted for good comes back only with a restore of the whole network."
+msgstr ""
+
+#. translators: %s: address of a site
+#: includes/Restore/Subsites.php:191
+#, php-format
+msgid "The site %s cannot be restored by itself: the tables of the network’s first site and the uploads of its main site are not kept apart from the rest. Restore everything, or name the tables and folders under “Selected tables and folders”."
+msgstr ""
+
+#. translators: %s: address of a site
+#: includes/Restore/Subsites.php:195
+#, php-format
+msgid "The site %s is flagged for deletion. Remove the flag under Network Admin → Sites first."
+msgstr ""
+
+#. translators: 1: address of a site, 2: its number
+#: includes/Restore/Subsites.php:200
+#, php-format
+msgid "The site %1$s was created after this snapshot, in which its number, %2$s, belongs to no site or to another one. Choose a newer snapshot."
+msgstr ""
+
+#. translators: 1: address of a site, 2: the largest number of tables
+#: includes/Restore/Subsites.php:316
+#, php-format
+msgid "The site %1$s has more than %2$s tables, too many to restore it by itself. Restore the whole network."
+msgstr ""
+
+#: includes/State/Pairing.php:160
 msgid "Enter the connect key."
 msgstr ""
 
-#: includes/State/Pairing.php:154
+#: includes/State/Pairing.php:226
 msgid "Enter the restore key (it starts with wpkr_)."
 msgstr ""
 
-#: includes/State/Pairing.php:193
+#: includes/State/Pairing.php:237
+msgid "A restore key works only for a site that the service can reach. Remove what keeps the service out and try again, or restore the site with the standalone restorer."
+msgstr ""
+
+#: includes/State/Pairing.php:268
 msgid "Enter a valid https address for the wpKamra service."
 msgstr ""
 
-#: includes/State/Pairing.php:198
+#: includes/State/Pairing.php:273
 msgid "This site must be served over https to connect."
 msgstr ""
 
 #. translators: %s: error message
-#: includes/State/Pairing.php:237
+#: includes/State/Pairing.php:312
 #, php-format
 msgid "The wpKamra service could not be reached: %s"
 msgstr ""
 
+#: includes/State/Pairing.php:325
+msgid "This wpKamra service cannot connect a site without checking its address yet. Ask your provider to update it, or remove what keeps the service out of this site."
+msgstr ""
+
 #. translators: %s: reason given by the service
-#: includes/State/Pairing.php:248
+#: includes/State/Pairing.php:327
 #, php-format
 msgid "The wpKamra service refused the connection: %s"
 msgstr ""
 
-#: includes/State/Pairing.php:253
+#: includes/State/Pairing.php:336
 msgid "The wpKamra service sent an invalid answer."
 msgstr ""
 
 #. translators: %s: technical reason, e.g. "pdo_sqlite is not available"
-#: includes/State/Pairing.php:285
+#: includes/State/Pairing.php:368
 #, php-format
 msgid "The site was not connected, because the plugin’s local backup state cannot be opened: %s. The key was not used; fix the problem and try again."
 msgstr ""
 
-#: kamra-backup.php:31
+#: kamra-backup.php:32
 msgid "Plugin could not be activated"
 msgstr ""
 

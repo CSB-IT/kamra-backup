@@ -11,6 +11,8 @@
  *  - continue runs phases until the budget is spent; an unknown job id
  *    answers idle (the driver starts it again).
  *  - reset cancels the job (temp files removed) and answers idle.
+ * A restore killed while it removed its files does not go on
+ * (Context::end_tmp).
  *
  * Errors: a Failure fails the job with its code; anything else rolls back
  * to the last checkpoint and is retried by the next tick, up to
@@ -28,6 +30,7 @@ namespace KamraBackup\Job;
 use Throwable;
 use KamraBackup\Backup\PreUpdate;
 use KamraBackup\Backup\PreUpdateFile;
+use KamraBackup\Restore\LinkedDirs;
 use KamraBackup\Wire;
 use KamraBackup\Wire\Tick;
 
@@ -91,6 +94,7 @@ final class Runner {
 						throw new Refusal( Wire::E_RUN_CONFLICT, Wire::RUN_CONFLICT_PREFIX . $job->id(), array( 'job_id' => $job->id() ) );
 					}
 					$job->cancel( $this->ctx->now() );
+					LinkedDirs::clean( $this->ctx, $job );
 					$jobs->save( $job );
 				}
 				$job = Job::create( $id, $req['kind'], $this->registry->phases( $req['kind'] ), $this->ctx->now() );
@@ -101,6 +105,7 @@ final class Runner {
 			case Wire::TICK_RESET:
 				if ( $mine && ! $job->is_finished() ) {
 					$job->cancel( $this->ctx->now() );
+					LinkedDirs::clean( $this->ctx, $job );
 					$jobs->save( $job );
 					$this->ctx->clean_tmp();
 				}
@@ -135,6 +140,10 @@ final class Runner {
 		$store = $this->ctx->store;
 		$store->begin();
 		try {
+			$ended = $this->ctx->ended( $job );
+			if ( null !== $ended ) {
+				throw $ended;
+			}
 			while ( ! $job->is_finished() && ! $deadline->expired() ) {
 				if ( $this->overtaken( $job ) ) {
 					// a tick in flight stops before its next step (the commit
@@ -171,11 +180,15 @@ final class Runner {
 			}
 		}
 		if ( $job->is_finished() ) {
-			$this->ctx->clean_tmp();
+			LinkedDirs::clean( $this->ctx, $job );
+			$this->ctx->end_tmp( $job );
 		}
 		$job->touch( $this->ctx->now() );
 		$this->ctx->jobs()->save( $job );
 		$store->commit();
+		if ( $job->is_finished() ) {
+			$this->ctx->clean_tmp();
+		}
 		umask( $umask );
 		return $job;
 	}

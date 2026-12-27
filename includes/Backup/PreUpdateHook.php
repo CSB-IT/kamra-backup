@@ -57,10 +57,11 @@ final class PreUpdateHook {
 				return;
 			}
 			$client = $this->plugin->client();
+			$limit  = (int) ini_get( 'max_execution_time' );
 			$start  = isset( $_SERVER['REQUEST_TIME_FLOAT'] ) ? (float) $_SERVER['REQUEST_TIME_FLOAT'] : microtime( true );
 			$wait   = PreUpdate::wait(
 				(float) $this->plugin->config()->get( 'pre_update_wait' ),
-				(int) ini_get( 'max_execution_time' ),
+				$limit,
 				TimeBudget::can_extend(),
 				static function () use ( $start ) {
 					return microtime( true ) - $start;
@@ -69,6 +70,7 @@ final class PreUpdateHook {
 					return @set_time_limit( $seconds ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,Squiz.PHP.DiscouragedFunctions.Discouraged -- the update must not die of our wait; when refused, budget() keeps the wait within the limit
 				}
 			);
+			$until  = microtime( true ) + $wait;
 			$pre    = new PreUpdate(
 				$this->file(),
 				static function ( int $timeout ) use ( $client ) {
@@ -84,8 +86,13 @@ final class PreUpdateHook {
 				static function () {
 					return microtime( true );
 				},
-				static function ( float $s ) {
-					usleep( (int) ( $s * 1000000 ) );
+				function ( float $s ) use ( $until, $limit ) {
+					// a site that asks for its steps asks while the update waits
+					// (GitLab #122); the steps it runs here set PHP's limit to
+					// their own, so the update gets its time back
+					if ( $this->plugin->asking()->while_waiting( $s, $until - microtime( true ) ) && TimeBudget::can_extend() ) {
+						@set_time_limit( $limit > 0 ? (int) ceil( max( 0, $until - microtime( true ) ) ) + max( $limit, 300 ) : 0 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors,Squiz.PHP.DiscouragedFunctions.Discouraged -- as above
+					}
 				}
 			);
 			$pre->run( (string) $type, self::update_name( (string) $type, $item ), $wait );

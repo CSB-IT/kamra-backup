@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Kamra Backup 1.3.2\n"
+"Project-Id-Version: Kamra Backup 1.4.0\n"
 "PO-Revision-Date: 2026-12-08 12:00+0100\n"
 "Last-Translator: CSB IT Bt.\n"
 "Language-Team: Hungarian\n"
@@ -13,180 +13,205 @@ msgstr ""
 "X-Domain: kamra-backup\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: includes/Admin/Admin.php:100 includes/Admin/DashboardWidget.php:28
-#: includes/Admin/SiteHealth.php:33
+#: includes/Admin/Admin.php:110 includes/Admin/DashboardWidget.php:28
+#: includes/Admin/SiteHealth.php:37
 msgid "Kamra Backup"
 msgstr "Kamra Backup"
 
-#: includes/Admin/Admin.php:101 includes/Admin/BackupsPage.php:36
-#: includes/Admin/SiteHealth.php:47
+#: includes/Admin/Admin.php:111 includes/Admin/BackupsPage.php:36
+#: includes/Admin/SiteHealth.php:65 includes/Admin/SiteHealth.php:113
 msgid "Backups"
 msgstr "Mentések"
 
-#: includes/Admin/Admin.php:102 includes/Admin/RestorePage.php:64
+#: includes/Admin/Admin.php:112 includes/Admin/RestorePage.php:72
 #: includes/Admin/Status.php:37
 msgid "Restore"
 msgstr "Visszaállítás"
 
-#: includes/Admin/Admin.php:103 includes/Admin/SettingsPage.php:114
+#: includes/Admin/Admin.php:113 includes/Admin/SettingsPage.php:195
+#: includes/Admin/SiteHealth.php:59
 msgid "Kamra Backup settings"
 msgstr "A Kamra Backup beállításai"
 
-#: includes/Admin/Admin.php:103 includes/Admin/Admin.php:125
+#: includes/Admin/Admin.php:113 includes/Admin/Admin.php:150
 msgid "Settings"
 msgstr "Beállítások"
 
-#: includes/Admin/Admin.php:145
+#: includes/Admin/Admin.php:202
+msgid "Open Kamra Backup in the Network Admin"
+msgstr "Nyisd meg a Kamra Backupot a Hálózat kezelőben"
+
+#: includes/Admin/Admin.php:205
+msgid "Activate it for the network in the Network Admin"
+msgstr "Kapcsold be a teljes hálózatra a Hálózat kezelőben"
+
+#: includes/Admin/Admin.php:207
+msgid "Kamra Backup works for the whole network, not for one site: it does nothing here and can be deactivated on this site."
+msgstr "A Kamra Backup a teljes hálózattal dolgozik, nem egyetlen honlappal: itt nem csinál semmit, ezen a honlapon kikapcsolhatod."
+
+#: includes/Admin/Admin.php:220
 msgid "Kamra Backup cannot run: the PHP extension pdo_sqlite is missing. Ask your host to enable it."
 msgstr "A Kamra Backup nem tud működni: hiányzik a pdo_sqlite PHP-kiterjesztés. Kérd meg a tárhelyszolgáltatódat, hogy kapcsolja be."
 
-#: includes/Admin/Admin.php:152
+#: includes/Admin/Admin.php:227
 msgid "Kamra Backup could not create its private state directory. Make the uploads directory writable, then repair."
 msgstr "A Kamra Backup nem tudta létrehozni a saját, védett állapotkönyvtárát. Tedd írhatóvá a feltöltések (uploads) könyvtárát, majd kattints a Javítás gombra."
 
-#: includes/Admin/Admin.php:154
+#: includes/Admin/Admin.php:229
 msgid "The Kamra Backup state directory is not writable. Backups are stopped until it is fixed or repaired."
 msgstr "A Kamra Backup állapotkönyvtára nem írható. A mentések szünetelnek, amíg a hibát el nem hárítod, vagy a Javítás gombbal helyre nem állítod a könyvtárat."
 
-#: includes/Admin/Admin.php:156
+#: includes/Admin/Admin.php:231
 msgid "The Kamra Backup state directory is missing. Backups are stopped. Repairing creates a new one; the site then has to be connected again."
 msgstr "A Kamra Backup állapotkönyvtára hiányzik. A mentések szünetelnek. A javítás új könyvtárat hoz létre, utána a honlapot újra csatlakoztatni kell."
 
-#: includes/Admin/Admin.php:163
+#: includes/Admin/Admin.php:238
 msgid "Repair"
 msgstr "Javítás"
 
-#: includes/Admin/Admin.php:229
+#: includes/Admin/Admin.php:304
 msgid "You are not allowed to do this."
 msgstr "Ehhez nincs jogosultságod."
 
-#: includes/Admin/Admin.php:241 includes/Cli/Command.php:239
+#: includes/Admin/Admin.php:316 includes/Cli/Command.php:322
 msgid "Check the selection: the table names and paths must be exact, without wildcards, and “Selected tables and folders” needs at least one."
 msgstr "Ellenőrizd a kiválasztást: a táblaneveket és az útvonalakat pontosan, helyettesítő karakterek nélkül kell megadni, és a „Kiválasztott táblák és mappák” lehetőséghez legalább egy kell."
 
-#: includes/Admin/Admin.php:264 includes/Cli/Command.php:101
+#: includes/Admin/Admin.php:339 includes/Cli/Command.php:113
 msgid "The backup could not be requested:"
 msgstr "A mentést nem sikerült kezdeményezni:"
 
-#: includes/Admin/Admin.php:266 includes/Cli/Command.php:248
-#: includes/Cli/Command.php:265
+#: includes/Admin/Admin.php:341 includes/Cli/Command.php:331
+#: includes/Cli/Command.php:351 includes/Cli/Command.php:465
 msgid "The restore could not be requested:"
 msgstr "A visszaállítást nem sikerült kezdeményezni:"
 
-#: includes/Admin/Admin.php:268
+#: includes/Admin/Admin.php:343
 msgid "The download could not be requested:"
 msgstr "A letöltést nem sikerült kezdeményezni:"
 
-#: includes/Admin/Admin.php:270 includes/Cli/Command.php:383
+#: includes/Admin/Admin.php:345 includes/Cli/Command.php:500
 msgid "The state directory is not usable; repair it first."
 msgstr "Az állapotkönyvtár nem használható; előbb javítsd meg."
 
-#: includes/Admin/Admin.php:272
+#: includes/Admin/Admin.php:347
 msgid "No writable place was found for the state directory."
 msgstr "Nem található írható hely az állapotkönyvtár számára."
 
-#: includes/Admin/Admin.php:293 includes/Cli/Command.php:82
+#: includes/Admin/Admin.php:373 includes/Cli/Command.php:94
 msgid "The site is connected to wpKamra."
 msgstr "A honlap csatlakozott a wpKamrához."
 
-#: includes/Admin/Admin.php:302
+#: includes/Admin/Admin.php:385
+msgid "Too much time has passed. Enter the connect key again."
+msgstr "Túl sok idő telt el. Add meg újra a csatlakozási kulcsot."
+
+#: includes/Admin/Admin.php:388
+msgid "The site is connected to wpKamra without a check of its address. It asks the service for work every few minutes."
+msgstr "A honlap csatlakozott a wpKamrához, a címének ellenőrzése nélkül. Néhány percenként feladatot kér a szolgáltatástól."
+
+#: includes/Admin/Admin.php:397
 msgid "The site is disconnected. Backups already on the wpKamra service are kept."
 msgstr "Leválasztottad a honlapot. A wpKamra szolgáltatásnál már tárolt mentések megmaradnak."
 
-#: includes/Admin/Admin.php:305
+#: includes/Admin/Admin.php:400
 msgid "The site is disconnected, also on the wpKamra service, where it no longer counts against the account’s sites. Backups already on the service are kept."
 msgstr "Leválasztottad a honlapot, a wpKamra szolgáltatásnál is, ahol így már nem számít bele a fiók honlapjainak számába. A szolgáltatásnál már tárolt mentések megmaradnak."
 
-#: includes/Admin/Admin.php:310
+#: includes/Admin/Admin.php:405
 msgid "The site is disconnected. Backups already on the wpKamra service are kept. Disconnect the site in the wpKamra dashboard too, so that it no longer counts against the account’s sites."
 msgstr "Leválasztottad a honlapot. A wpKamra szolgáltatásnál már tárolt mentések megmaradnak. Válaszd le a honlapot a wpKamra vezérlőpultján is, hogy ne számítson bele tovább a fiók honlapjainak számába."
 
 #. translators: %s: technical reason, e.g. "disconnect: unsigned answer (HTTP 502)"
-#: includes/Admin/Admin.php:313
+#: includes/Admin/Admin.php:408
 #, php-format
 msgid "The site is disconnected here, but the wpKamra service could not be told (%s). Disconnect the site in the wpKamra dashboard too, so that it no longer counts against the account’s sites. Backups already on the service are kept."
 msgstr "Itt leválasztottad a honlapot, de a wpKamra szolgáltatást nem sikerült értesíteni (%s). Válaszd le a honlapot a wpKamra vezérlőpultján is, hogy ne számítson bele tovább a fiók honlapjainak számába. A szolgáltatásnál már tárolt mentések megmaradnak."
 
-#: includes/Admin/Admin.php:321
+#: includes/Admin/Admin.php:416
 msgid "A new state directory was created. Connect the site again. Its earlier connection stays on the wpKamra service: disconnect it in the wpKamra dashboard, so that the site does not count twice against the account’s sites."
 msgstr "Új állapotkönyvtár jött létre. Csatlakoztasd újra a honlapot. A honlap korábbi kapcsolata a wpKamra szolgáltatásnál megmarad: bontsd azt a wpKamra vezérlőpultján, hogy a honlap ne számítson bele kétszer a fiók honlapjainak számába."
 
-#: includes/Admin/Admin.php:323
+#: includes/Admin/Admin.php:418
 msgid "A new state directory was created. Connect the site again."
 msgstr "Új állapotkönyvtár jött létre. Csatlakoztasd újra a honlapot."
 
-#: includes/Admin/Admin.php:336 includes/Cli/Command.php:105
+#: includes/Admin/Admin.php:431 includes/Cli/Command.php:117
 msgid "The backup is queued. The wpKamra service first fetches the large files from this site’s server; then the backup starts and appears in the list of runs."
 msgstr "A mentés sorba került. A wpKamra szolgáltatás előbb letölti a nagy fájlokat a honlap szerveréről, utána elindul a mentés, és megjelenik a futások listájában."
 
-#: includes/Admin/Admin.php:338 includes/Cli/Command.php:107
+#: includes/Admin/Admin.php:433 includes/Cli/Command.php:119
 msgid "The backup is queued. Once it starts, it appears in the list of runs."
 msgstr "A mentés sorba került. Amint elindul, megjelenik a futások listájában."
 
-#: includes/Admin/Admin.php:377
+#: includes/Admin/Admin.php:473
 msgid "Confirm that the site will be overwritten."
 msgstr "Erősítsd meg a jelölőnégyzettel, hogy a honlap felülírható."
 
-#: includes/Admin/Admin.php:380
+#: includes/Admin/Admin.php:476
 msgid "A table name or path in the selection contains “<”, a percent sign followed by two hexadecimal digits (such as %20) or an invalid character, so it cannot be selected here. Select the folder that holds it, or restore the whole database or everything instead."
 msgstr "A kiválasztásban egy táblanév vagy útvonal „<” jelet, két hexadecimális számjegyből álló százalékjeles kódot (például %20) vagy érvénytelen karaktert tartalmaz, ezért itt nem választható ki. Helyette válaszd ki az azt tartalmazó mappát, vagy állítsd vissza a teljes adatbázist vagy mindent."
 
-#: includes/Admin/Admin.php:386 includes/Cli/Command.php:260
+#: includes/Admin/Admin.php:482
+msgid "You chose a site of the network, but not “One site of the network” under “What to restore”. Nothing was started. Choose “One site of the network”, or no site."
+msgstr "Kiválasztottad a hálózat egyik honlapját, de a „Visszaállítandó tartalom” alatt nem „A hálózat egyik honlapja” van bejelölve. Semmi sem indult el. Jelöld be „A hálózat egyik honlapja” lehetőséget, vagy ne válassz honlapot."
+
+#: includes/Admin/Admin.php:488 includes/Cli/Command.php:346
 msgid "This is the snapshot this site is being restored from, so it is restored as an existing site: everything, with the addresses and table prefix adapted. The restore is queued."
 msgstr "Ebből a mentési pontból áll vissza ez a honlap, ezért meglévő honlapként áll vissza: minden visszaáll, a címek és a táblaelőtag igazításával. A visszaállítás sorba került."
 
-#: includes/Admin/Admin.php:389 includes/Admin/Admin.php:491
-#: includes/Cli/Command.php:268
+#: includes/Admin/Admin.php:491 includes/Admin/Admin.php:593
+#: includes/Cli/Command.php:354
 msgid "The restore is queued."
 msgstr "A visszaállítás sorba került."
 
-#: includes/Admin/Admin.php:420
+#: includes/Admin/Admin.php:522
 msgid "Choose what to download and its format."
 msgstr "Válaszd ki, mit és milyen formátumban szeretnél letölteni."
 
-#: includes/Admin/Admin.php:424
+#: includes/Admin/Admin.php:526
 msgid "The part of the snapshot contains “<”, a percent sign followed by two hexadecimal digits (such as %20) or an invalid character, so it cannot be downloaded by itself. Download the folder that holds it or the whole snapshot instead."
 msgstr "A mentési pont megadott része „<” jelet, két hexadecimális számjegyből álló százalékjeles kódot (például %20) vagy érvénytelen karaktert tartalmaz, ezért nem tölthető le külön. Helyette töltsd le az azt tartalmazó mappát vagy a teljes mentési pontot."
 
-#: includes/Admin/Admin.php:427
+#: includes/Admin/Admin.php:529
 msgid "The part of the snapshot is too long."
 msgstr "A mentési pont megadott része túl hosszú."
 
-#: includes/Admin/Admin.php:431
+#: includes/Admin/Admin.php:533
 msgid "The service is building the archive."
 msgstr "A szolgáltatás most készíti el az archívumot."
 
-#: includes/Admin/Admin.php:460 includes/Admin/Admin.php:478
+#: includes/Admin/Admin.php:562 includes/Admin/Admin.php:580
 msgid "Confirm that this WordPress will be replaced."
 msgstr "Erősítsd meg a jelölőnégyzettel, hogy ez a WordPress lecserélhető."
 
-#: includes/Admin/Admin.php:463
+#: includes/Admin/Admin.php:565
 msgid "The site is connected and the restore is queued. The service prepares the snapshot; then you choose how WordPress itself is restored."
 msgstr "A honlap csatlakozott, a visszaállítás sorba került. A szolgáltatás előkészíti a mentési pontot, utána te választod ki, hogyan álljon vissza maga a WordPress."
 
-#: includes/Admin/Admin.php:481
+#: includes/Admin/Admin.php:583
 msgid "The restore continues."
 msgstr "A visszaállítás folytatódik."
 
-#: includes/Admin/Admin.php:502
+#: includes/Admin/Admin.php:604
 msgid "Back up now"
 msgstr "Mentés most"
 
-#: includes/Admin/BackupsPage.php:50 includes/Admin/RestorePage.php:109
+#: includes/Admin/BackupsPage.php:50 includes/Admin/RestorePage.php:115
 msgid "The local backup state cannot be read."
 msgstr "A helyi mentési állapot nem olvasható."
 
-#: includes/Admin/BackupsPage.php:52 includes/Admin/RestorePage.php:68
+#: includes/Admin/BackupsPage.php:52 includes/Admin/RestorePage.php:76
 msgid "Connect it in the settings."
 msgstr "Csatlakoztasd a beállításokban."
 
 #: includes/Admin/BackupsPage.php:52 includes/Admin/DashboardWidget.php:51
-#: includes/Admin/RestorePage.php:68
+#: includes/Admin/RestorePage.php:76
 msgid "This site is not connected to wpKamra yet."
 msgstr "Ez a honlap még nincs a wpKamrához csatlakoztatva."
 
 #: includes/Admin/BackupsPage.php:55 includes/Admin/BackupsPage.php:99
-#: includes/Admin/RunsTable.php:47 includes/Admin/SettingsPage.php:138
+#: includes/Admin/RunsTable.php:47 includes/Admin/SettingsPage.php:221
 msgid "Status"
 msgstr "Állapot"
 
@@ -224,7 +249,7 @@ msgstr "Ez a futás nem található."
 msgid "Run %s"
 msgstr "Futás: %s"
 
-#: includes/Admin/BackupsPage.php:98 includes/Admin/RestorePage.php:334
+#: includes/Admin/BackupsPage.php:98 includes/Admin/RestorePage.php:412
 #: includes/Admin/RunsTable.php:46
 msgid "Type"
 msgstr "Típus"
@@ -264,7 +289,7 @@ msgid "%s imported"
 msgstr "%s importálva"
 
 #: includes/Admin/BackupsPage.php:114 includes/Admin/BackupsPage.php:120
-#: includes/Admin/RestorePage.php:255 includes/Admin/RunsTable.php:50
+#: includes/Admin/RestorePage.php:273 includes/Admin/RunsTable.php:50
 msgid "Database tables"
 msgstr "Adatbázistáblák"
 
@@ -430,357 +455,463 @@ msgstr "Csak nyers letöltésnél; üresen az egészet. Mappa vagy fájl: files/
 msgid "Request the download"
 msgstr "Letöltés kérése"
 
-#: includes/Admin/RestorePage.php:70
+#: includes/Admin/PageSteps.php:75
+msgid "This site cannot start the next step of a backup or restore by itself, so this page does it. Keep the page open until the backup or restore has finished."
+msgstr "Ez a honlap nem tudja magától elindítani a mentés vagy a visszaállítás következő lépését, ezért ez az oldal indítja el. Hagyd nyitva az oldalt, amíg a mentés vagy a visszaállítás be nem fejeződik."
+
+#: includes/Admin/RestorePage.php:77
 msgid "Is this a fresh WordPress for a site that wpKamra backed up?"
 msgstr "Ez egy friss WordPress-telepítés egy olyan honlap számára, amelyről a wpKamra mentést készített?"
 
-#: includes/Admin/RestorePage.php:70 includes/Admin/SettingsPage.php:192
+#: includes/Admin/RestorePage.php:77 includes/Admin/SettingsPage.php:277
 msgid "Restore an existing site"
 msgstr "Meglévő honlap visszaállítása"
 
-#: includes/Admin/RestorePage.php:124
+#: includes/Admin/RestorePage.php:130
 msgid "See the restore run"
 msgstr "A visszaállítás futásának részletei"
 
 #. translators: %s: number of warnings
-#: includes/Admin/RestorePage.php:129
+#: includes/Admin/RestorePage.php:135
 #, php-format
 msgid "There was %s warning."
 msgid_plural "There were %s warnings."
 msgstr[0] "%s figyelmeztetés keletkezett."
 msgstr[1] "%s figyelmeztetés keletkezett."
 
-#: includes/Admin/RestorePage.php:138
+#: includes/Admin/RestorePage.php:144
 msgid "Rows with a duplicate value in a unique column were skipped:"
 msgstr "Kimaradtak azok a sorok, amelyek egy egyedi oszlopban ismétlődő értéket tartalmaztak:"
 
 #. translators: %s: reason
-#: includes/Admin/RestorePage.php:145
+#: includes/Admin/RestorePage.php:151
 #, php-format
 msgid "The restore failed: %s."
 msgstr "A visszaállítás nem sikerült: %s."
 
-#: includes/Admin/RestorePage.php:163
+#: includes/Admin/RestorePage.php:170
+msgid "This site asks the service for each step of the restore, so it goes on only while somebody visits the site or its scheduled tasks run. You can leave this screen."
+msgstr "Ez a honlap maga kéri a szolgáltatástól a visszaállítás minden lépését, ezért az csak akkor halad, amikor valaki megnyitja a honlapot, vagy lefutnak az ütemezett feladatai. Ezt az oldalt nyugodtan elhagyhatod."
+
+#: includes/Admin/RestorePage.php:171
+msgid "The service drives the restore; you can leave this screen."
+msgstr "A visszaállítást a szolgáltatás vezérli, ezt az oldalt nyugodtan elhagyhatod."
+
+#: includes/Admin/RestorePage.php:176
 msgid "Restore in progress"
 msgstr "Visszaállítás folyamatban"
 
-#: includes/Admin/RestorePage.php:167
-msgid "The service drives the restore; you can leave this screen. The site may be slow or briefly show old and new content mixed while the files are written back; the database is switched in one step at the end."
-msgstr "A visszaállítást a szolgáltatás vezérli, ezt az oldalt nyugodtan elhagyhatod. A fájlok visszaírása közben a honlap lassú lehet, vagy rövid ideig vegyesen mutathat régi és új tartalmat; az adatbázis a végén egyetlen lépésben vált át."
+#: includes/Admin/RestorePage.php:180
+msgid "The site may be slow or briefly show old and new content mixed while the files are written back; the database is switched in one step at the end."
+msgstr "A fájlok visszaírása közben a honlap lassú lehet, vagy rövid ideig vegyesen mutathat régi és új tartalmat; az adatbázis a végén egyetlen lépésben vált át."
 
 #. translators: 1: WordPress version of the snapshot, 2: WordPress version of the site
-#: includes/Admin/RestorePage.php:182
+#: includes/Admin/RestorePage.php:195
 #, php-format
 msgid "The snapshot was taken on WordPress %1$s; this site runs WordPress %2$s."
 msgstr "A mentési pont WordPress %1$s alatt készült; ezen a honlapon WordPress %2$s fut."
 
-#: includes/Admin/RestorePage.php:183
+#: includes/Admin/RestorePage.php:196
 msgid "Restoring everything, the files, or the wp-admin or wp-includes folder replaces WordPress itself with the snapshot’s version. The site’s PHP must support that WordPress version."
 msgstr "Ha mindent, a fájlokat, illetve a wp-admin vagy a wp-includes mappát állítod vissza, maga a WordPress is a mentési pontban lévő verzióra cserélődik. A honlap PHP-verziójának támogatnia kell ezt a WordPress-verziót."
 
-#: includes/Admin/RestorePage.php:185
+#: includes/Admin/RestorePage.php:198
 msgid "Restoring only the database under the newer WordPress: WordPress will ask for a database update afterwards."
 msgstr "Ha csak az adatbázist állítod vissza az újabb WordPress alá, a WordPress utána adatbázis-frissítést kér."
 
-#: includes/Admin/RestorePage.php:186
+#: includes/Admin/RestorePage.php:199
 msgid "Restoring only the files puts the older WordPress over a database a newer WordPress has updated; restore the database too."
 msgstr "Ha csak a fájlokat állítod vissza, a régebbi WordPress egy újabb WordPress által már frissített adatbázisra kerül; ezért az adatbázist is állítsd vissza."
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/Admin/RestorePage.php:191
+#: includes/Admin/RestorePage.php:204
 #, php-format
 msgid "WordPress %1$s does not run on this server’s PHP %2$s: a restore that includes the core files will be refused. Restore the database and the wp-content folder only (selected tables and folders); keeping the current WordPress core in a full restore comes with “restore onto a fresh WordPress”."
 msgstr "A WordPress %1$s nem fut ennek a szervernek a PHP %2$s verzióján: a WordPress magfájljait is érintő visszaállítást a rendszer elutasítja. Csak az adatbázist és a wp-content mappát állítsd vissza (kiválasztott táblák és mappák); teljes visszaállítást a jelenlegi WordPress-mag megtartásával a „visszaállítás friss WordPressre” tesz lehetővé."
 
 #. translators: %s: WordPress version
-#: includes/Admin/RestorePage.php:193
+#: includes/Admin/RestorePage.php:206
 #, php-format
 msgid "Replace WordPress itself with version %s where the restore includes core files."
 msgstr "Ha a visszaállítás a magfájlokat is érinti, maga a WordPress is a(z) %s verzióra cserélődjön."
 
-#: includes/Admin/RestorePage.php:198
+#: includes/Admin/RestorePage.php:211
 msgid "Choose the snapshot to restore. Only what differs from the site is downloaded."
 msgstr "Válaszd ki a visszaállítandó mentési pontot. Csak az töltődik le, ami eltér a honlap jelenlegi állapotától."
 
-#: includes/Admin/RestorePage.php:202 includes/Cli/Command.php:158
+#: includes/Admin/RestorePage.php:215 includes/Cli/Command.php:232
 msgid "The snapshots could not be loaded from the wpKamra service:"
 msgstr "A mentési pontokat nem sikerült betölteni a wpKamra szolgáltatásból:"
 
-#: includes/Admin/RestorePage.php:210
+#: includes/Admin/RestorePage.php:223
 msgid "Newest snapshots"
 msgstr "Legújabb mentési pontok"
 
-#: includes/Admin/RestorePage.php:213
+#: includes/Admin/RestorePage.php:226
 msgid "Older snapshots"
 msgstr "Régebbi mentési pontok"
 
-#: includes/Admin/RestorePage.php:223
+#: includes/Admin/RestorePage.php:236
 msgid "← All snapshots"
 msgstr "← Összes mentési pont"
 
 #. translators: %s: date and time of the snapshot
-#: includes/Admin/RestorePage.php:241 includes/Admin/SnapshotsTable.php:79
+#: includes/Admin/RestorePage.php:255 includes/Admin/SnapshotsTable.php:79
 #, php-format
 msgid "Restore the snapshot of %s"
 msgstr "A mentési pont visszaállítása (%s)"
 
-#: includes/Admin/RestorePage.php:243 includes/Admin/RestorePage.php:244
+#: includes/Admin/RestorePage.php:257 includes/Admin/RestorePage.php:258
 msgid "What to restore"
 msgstr "Visszaállítandó tartalom"
 
-#: includes/Admin/RestorePage.php:246
+#: includes/Admin/RestorePage.php:260
 msgid "Everything (files and database)"
 msgstr "Minden (fájlok és adatbázis)"
 
-#: includes/Admin/RestorePage.php:247
+#: includes/Admin/RestorePage.php:261
 msgid "Files only"
 msgstr "Csak a fájlok"
 
-#: includes/Admin/RestorePage.php:248
+#: includes/Admin/RestorePage.php:262
 msgid "Database only"
 msgstr "Csak az adatbázis"
 
-#: includes/Admin/RestorePage.php:249
+#: includes/Admin/RestorePage.php:263
 msgid "Selected tables and folders"
 msgstr "Kiválasztott táblák és mappák"
 
-#: includes/Admin/RestorePage.php:257
+#: includes/Admin/RestorePage.php:266
+msgid "One site of the network"
+msgstr "A hálózat egyik honlapja"
+
+#: includes/Admin/RestorePage.php:275
 msgid "A table whose name contains “<” or a percent sign followed by two hexadecimal digits (such as %20) cannot be selected by itself; restore the whole database instead."
 msgstr "Az a tábla, amelynek a nevében „<” jel vagy két hexadecimális számjegyből álló százalékjeles kód (például %20) szerepel, nem választható ki külön; helyette a teljes adatbázist állítsd vissza."
 
-#: includes/Admin/RestorePage.php:257
+#: includes/Admin/RestorePage.php:275
 msgid "With “Selected tables and folders”: one table name per line, e.g. wp_posts."
 msgstr "A „Kiválasztott táblák és mappák” esetén: soronként egy táblanév, például wp_posts."
 
-#: includes/Admin/RestorePage.php:258
+#: includes/Admin/RestorePage.php:276
 msgid "Folders and files"
 msgstr "Mappák és fájlok"
 
-#: includes/Admin/RestorePage.php:260
+#: includes/Admin/RestorePage.php:278
 msgid "A file or folder whose name contains “<” or a percent sign followed by two hexadecimal digits (such as %20) cannot be selected by itself; select the folder that holds it instead."
 msgstr "Az a fájl vagy mappa, amelynek a nevében „<” jel vagy két hexadecimális számjegyből álló százalékjeles kód (például %20) szerepel, nem választható ki külön; helyette az azt tartalmazó mappát válaszd ki."
 
-#: includes/Admin/RestorePage.php:260
+#: includes/Admin/RestorePage.php:278
 msgid "With “Selected tables and folders”: one path per line, relative to the WordPress folder, e.g. wp-content/uploads."
 msgstr "A „Kiválasztott táblák és mappák” esetén: soronként egy útvonal a WordPress mappájához képest, például wp-content/uploads."
 
-#: includes/Admin/RestorePage.php:262 includes/Cli/Command.php:253
+#: includes/Admin/RestorePage.php:280 includes/Cli/Command.php:339
 msgid "The restore overwrites this site."
 msgstr "A visszaállítás felülírja ezt a honlapot."
 
-#: includes/Admin/RestorePage.php:263 includes/Cli/Command.php:253
+#: includes/Admin/RestorePage.php:281 includes/Cli/Command.php:339
 msgid "Files and database tables in the chosen scope are replaced with the snapshot’s content, and files added since then are deleted. wp-config.php, excluded folders and the Kamra Backup plugin with its connection are kept. Logged-in users may have to log in again."
 msgstr "A kiválasztott körbe tartozó fájlok és adatbázistáblák a mentési pont tartalmára cserélődnek, az azóta hozzáadott fájlok pedig törlődnek. A wp-config.php, a kizárt mappák és a Kamra Backup bővítmény a kapcsolatával együtt megmaradnak. Előfordulhat, hogy a bejelentkezett felhasználóknak újra be kell jelentkezniük."
 
-#: includes/Admin/RestorePage.php:264
+#: includes/Admin/RestorePage.php:282
+msgid "This is a multisite network: “Everything”, “Files only” and “Database only” restore all of its sites, not just one."
+msgstr "Ez egy többhonlapos (multisite) hálózat: a „Minden”, a „Csak a fájlok” és a „Csak az adatbázis” az összes honlapját visszaállítja, nem csak egyet."
+
+#: includes/Admin/RestorePage.php:283
 msgid "Below selected folders, files that are not in the snapshot are deleted; a selected folder that is not in the snapshot at all is left as it is."
 msgstr "A kiválasztott mappákban a mentési pontban nem szereplő fájlok törlődnek; az a kiválasztott mappa, amely egyáltalán nincs a mentési pontban, változatlan marad."
 
-#: includes/Admin/RestorePage.php:266
+#: includes/Admin/RestorePage.php:285
 msgid "I understand that the site’s current content will be overwritten."
 msgstr "Tudomásul veszem, hogy a honlap jelenlegi tartalma felülíródik."
 
-#: includes/Admin/RestorePage.php:267
+#: includes/Admin/RestorePage.php:286
 msgid "Restore this snapshot"
 msgstr "Mentési pont visszaállítása"
 
-#: includes/Admin/RestorePage.php:293
+#: includes/Admin/RestorePage.php:303
+msgid "Site of the network"
+msgstr "Honlap a hálózatban"
+
+#: includes/Admin/RestorePage.php:307
+msgid "— Select —"
+msgstr "— Kiválasztás —"
+
+#: includes/Admin/RestorePage.php:315
+msgid "The number or the address of the site, as in Network Admin → Sites."
+msgstr "A honlap száma vagy címe, ahogyan a Hálózat kezelő → Honlapok oldalon szerepel."
+
+#: includes/Admin/RestorePage.php:317
+msgid "With “One site of the network”: the database tables of this site and its uploads (uploads/sites/… or blogs.dir/… in wp-content) become what they were in the snapshot. The network’s other sites stay as they are. The main site and sites flagged for deletion cannot be chosen."
+msgstr "„A hálózat egyik honlapja” esetén: ennek a honlapnak az adatbázistáblái és feltöltései (a wp-content mappában: uploads/sites/… vagy blogs.dir/…) olyanok lesznek, mint a mentési pontban. A hálózat többi honlapja nem változik. A fő honlapot és a törlésre megjelölt honlapokat nem lehet kiválasztani."
+
+#: includes/Admin/RestorePage.php:318
+msgid "Not restored: users and their roles, plugins and themes, the network’s settings and the site’s address"
+msgstr "Nem állnak vissza: a felhasználók és a szerepköreik, a bővítmények és a sablonok, a hálózat beállításai és a honlap címe"
+
+#: includes/Admin/RestorePage.php:344
 msgid "Choose how to restore WordPress"
 msgstr "Válaszd ki, hogyan álljon vissza a WordPress"
 
-#: includes/Admin/RestorePage.php:295
-msgid "The snapshot is ready and nothing on this site has changed yet. Check what will not run on this server, then continue."
-msgstr "A mentési pont készen áll, ezen a honlapon még semmi sem változott. Nézd át, mi nem fog futni ezen a szerveren, majd folytasd."
-
-#: includes/Admin/RestorePage.php:297
+#: includes/Admin/RestorePage.php:348
 msgid "The snapshot"
 msgstr "A mentési pont"
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/Admin/RestorePage.php:297 includes/Admin/RestorePage.php:298
+#: includes/Admin/RestorePage.php:348 includes/Admin/RestorePage.php:349
 #, php-format
 msgid "WordPress %1$s on PHP %2$s"
 msgstr "WordPress %1$s, PHP %2$s"
 
-#: includes/Admin/RestorePage.php:298
+#: includes/Admin/RestorePage.php:349
 msgid "This server"
 msgstr "Ez a szerver"
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/Admin/RestorePage.php:301
+#: includes/Admin/RestorePage.php:352
 #, php-format
 msgid "WordPress %1$s does not run on PHP %2$s, so the snapshot’s WordPress cannot be restored here. Keep the current WordPress: the site’s content, plugins, themes and settings are restored around it and its database is updated."
 msgstr "A WordPress %1$s nem fut PHP %2$s alatt, ezért a mentési pontban lévő WordPress itt nem állítható vissza. Tartsd meg a jelenlegi WordPresst: a honlap tartalma, bővítményei, sablonjai és beállításai mellé állnak vissza, az adatbázisa pedig frissül."
 
-#: includes/Admin/RestorePage.php:306 includes/Admin/SettingsPage.php:209
+#. translators: %s: number of symbolic links
+#: includes/Admin/RestorePage.php:356
+#, php-format
+msgid "This server does not let PHP make symbolic links (the function symlink is switched off): %s symbolic link of the snapshot will be missing after the restore. The warnings of this run name it."
+msgid_plural "This server does not let PHP make symbolic links (the function symlink is switched off): %s symbolic links of the snapshot will be missing after the restore. The warnings of this run name them."
+msgstr[0] "Ez a szerver nem engedi, hogy a PHP szimbolikus linket hozzon létre (a symlink függvény ki van kapcsolva): a mentési pont %s szimbolikus linkje hiányozni fog a visszaállítás után. A futás figyelmeztetései megnevezik."
+msgstr[1] "Ez a szerver nem engedi, hogy a PHP szimbolikus linket hozzon létre (a symlink függvény ki van kapcsolva): a mentési pont %s szimbolikus linkje hiányozni fog a visszaállítás után. A futás figyelmeztetései megnevezik őket."
+
+#: includes/Admin/RestorePage.php:361 includes/Admin/SettingsPage.php:305
 msgid "I understand that this WordPress will be replaced."
 msgstr "Tudomásul veszem, hogy ez a WordPress lecserélődik."
 
-#: includes/Admin/RestorePage.php:307
+#: includes/Admin/RestorePage.php:362
 msgid "Continue the restore"
 msgstr "Visszaállítás folytatása"
 
-#: includes/Admin/RestorePage.php:308
-msgid "Without a choice within 25 minutes the restore stops; nothing is changed and you can start it again."
-msgstr "Ha 25 percen belül nem választasz, a visszaállítás leáll; semmi sem változik, és később újraindíthatod."
+#: includes/Admin/RestorePage.php:363
+msgid "Without a choice within 25 minutes this attempt ends without changing anything; you can start the restore again."
+msgstr "Ha 25 percen belül nem választasz, ez a próbálkozás véget ér anélkül, hogy bármin változtatna; a visszaállítást újraindíthatod."
 
-#: includes/Admin/RestorePage.php:330
+#: includes/Admin/RestorePage.php:378
+msgid "The snapshot is ready. This attempt has not changed anything yet, but the files and the database of the snapshot are already in place from an earlier one that did not complete its last steps. Check what will not run on this server, then continue. The restore runs from the beginning, so what was changed on the site in the meantime is overwritten."
+msgstr "A mentési pont készen áll. Ez a próbálkozás még semmin sem változtatott, de a mentési pont fájljai és adatbázisa egy korábbi próbálkozás után már a helyükön vannak; annak az utolsó lépései nem fejeződtek be. Nézd át, mi nem fog futni ezen a szerveren, majd folytasd. A visszaállítás elölről kezdődik, ezért felülírja, ami időközben a honlapon megváltozott."
+
+#: includes/Admin/RestorePage.php:380
+msgid "The snapshot is ready. This attempt has not changed anything yet, but an earlier one wrote back the files of the snapshot, or some of them, and did not get to the database. Check what will not run on this server, then continue."
+msgstr "A mentési pont készen áll. Ez a próbálkozás még semmin sem változtatott, de egy korábbi már visszaírta a mentési pont fájljait (vagy egy részüket), és az adatbázisig nem jutott el. Nézd át, mi nem fog futni ezen a szerveren, majd folytasd."
+
+#: includes/Admin/RestorePage.php:382
+msgid "The snapshot is ready and nothing on this site has changed yet. Check what will not run on this server, then continue."
+msgstr "A mentési pont készen áll, ezen a honlapon még semmi sem változott. Nézd át, mi nem fog futni ezen a szerveren, majd folytasd."
+
+#: includes/Admin/RestorePage.php:408
 msgid "Plugins and themes that will not run here"
 msgstr "Bővítmények és sablonok, amelyek itt nem fognak futni"
 
 #. translators: %s: number of plugins and themes
-#: includes/Admin/RestorePage.php:332
+#: includes/Admin/RestorePage.php:410
 #, php-format
 msgid "The %s plugin or theme in the snapshot declares no requirement this server misses."
 msgid_plural "None of the %s plugins and themes in the snapshot declares a requirement this server misses."
 msgstr[0] "A mentési pontban lévő %s bővítmény vagy sablon nem ír elő olyan követelményt, amelyet ez a szerver nem teljesít."
 msgstr[1] "A mentési pontban lévő %s bővítmény és sablon közül egyik sem ír elő olyan követelményt, amelyet ez a szerver nem teljesít."
 
-#: includes/Admin/RestorePage.php:334
+#: includes/Admin/RestorePage.php:412
 msgid "Active in the snapshot"
 msgstr "Aktív a mentési pontban"
 
-#: includes/Admin/RestorePage.php:334
+#: includes/Admin/RestorePage.php:412
 msgid "Name"
 msgstr "Név"
 
-#: includes/Admin/RestorePage.php:334
+#: includes/Admin/RestorePage.php:412
 msgid "Needs"
 msgstr "Követelmény"
 
 #. translators: %s: PHP version
-#: includes/Admin/RestorePage.php:338
+#: includes/Admin/RestorePage.php:416
 #, php-format
 msgid "PHP %s or newer"
 msgstr "PHP %s vagy újabb"
 
 #. translators: %s: WordPress version
-#: includes/Admin/RestorePage.php:340
+#: includes/Admin/RestorePage.php:418
 #, php-format
 msgid "WordPress %s or newer"
 msgstr "WordPress %s vagy újabb"
 
-#: includes/Admin/RestorePage.php:342 includes/Admin/RestorePage.php:429
+#: includes/Admin/RestorePage.php:420 includes/Admin/RestorePage.php:507
 msgid "Plugin"
 msgstr "Bővítmény"
 
-#: includes/Admin/RestorePage.php:342 includes/Admin/RestorePage.php:429
+#: includes/Admin/RestorePage.php:420 includes/Admin/RestorePage.php:507
 msgid "Theme"
 msgstr "Sablon"
 
-#: includes/Admin/RestorePage.php:343
+#: includes/Admin/RestorePage.php:421
 msgid "No"
 msgstr "Nem"
 
-#: includes/Admin/RestorePage.php:343
+#: includes/Admin/RestorePage.php:421
 msgid "Yes"
 msgstr "Igen"
 
 #. translators: 1: PHP version, 2: WordPress version
-#: includes/Admin/RestorePage.php:348
+#: includes/Admin/RestorePage.php:426
 #, php-format
 msgid "Checked against PHP %1$s and WordPress %2$s from the “Requires PHP” and “Requires at least” headers. After the restore every plugin and the theme are switched on one by one; one that stops the site from working stays switched off and is listed for you. Nothing is updated automatically."
 msgstr "Ellenőrzés a „Requires PHP” és a „Requires at least” fejléc alapján, PHP %1$s és WordPress %2$s mellett. A visszaállítás után a bővítmények és a sablon egyenként kapcsolnak be; amelyik miatt a honlap nem működik, az kikapcsolva marad, és megjelenik a listában. Semmi sem frissül automatikusan."
 
-#: includes/Admin/RestorePage.php:359
+#: includes/Admin/RestorePage.php:437
 msgid "WordPress itself"
 msgstr "Maga a WordPress"
 
 #. translators: %s: WordPress version
-#: includes/Admin/RestorePage.php:363
+#: includes/Admin/RestorePage.php:441
 #, php-format
 msgid "Keep the current WordPress %s"
 msgstr "A jelenlegi WordPress %s megtartása"
 
-#: includes/Admin/RestorePage.php:364
+#: includes/Admin/RestorePage.php:442
 msgid "wp-content, the database and the site’s other files are restored; WordPress updates the database to its version."
 msgstr "A wp-content, az adatbázis és a honlap többi fájlja visszaáll; a WordPress a saját verziójára frissíti az adatbázist."
 
 #. translators: %s: WordPress version
-#: includes/Admin/RestorePage.php:369
+#: includes/Admin/RestorePage.php:447
 #, php-format
 msgid "Restore WordPress %s from the snapshot"
 msgstr "A WordPress %s visszaállítása a mentési pontból"
 
-#: includes/Admin/RestorePage.php:370
+#: includes/Admin/RestorePage.php:448
 msgid "The site is restored exactly as it was; files of the current WordPress that the snapshot does not have are removed."
 msgstr "A honlap pontosan úgy áll vissza, ahogy volt; a jelenlegi WordPress mentési pontban nem szereplő fájljai törlődnek."
 
 #. translators: %s: PHP version
-#: includes/Admin/RestorePage.php:372
+#: includes/Admin/RestorePage.php:450
 #, php-format
 msgid "Not available: this WordPress version does not run on PHP %s."
 msgstr "Nem választható: ez a WordPress-verzió nem fut PHP %s alatt."
 
-#: includes/Admin/RestorePage.php:381
+#: includes/Admin/RestorePage.php:459
 msgid "(recommended)"
 msgstr "(ajánlott)"
 
-#: includes/Admin/RestorePage.php:397
+#: includes/Admin/RestorePage.php:475
 msgid "Other tables in the snapshot"
 msgstr "A mentési pont további táblái"
 
-#: includes/Admin/RestorePage.php:398
+#: includes/Admin/RestorePage.php:476
 msgid "The snapshot also holds database tables without the site’s table prefix, for example of another application:"
 msgstr "A mentési pontban a honlap táblaelőtagja nélküli adatbázistáblák is vannak, például egy másik alkalmazás táblái:"
 
-#: includes/Admin/RestorePage.php:399
+#: includes/Admin/RestorePage.php:477
 msgid "Restore these tables too"
 msgstr "Ezeknek a tábláknak a visszaállítása is"
 
-#: includes/Admin/RestorePage.php:400
+#: includes/Admin/RestorePage.php:478
 msgid "They are restored under their own names. A table of the same name that already exists in this database is kept and not restored."
 msgstr "A saját nevükkel állnak vissza. Ha ebben az adatbázisban már van azonos nevű tábla, az megmarad, és nem íródik felül."
 
-#: includes/Admin/RestorePage.php:414
+#: includes/Admin/RestorePage.php:492
 msgid "The current WordPress was kept."
 msgstr "A jelenlegi WordPress megmaradt."
 
-#: includes/Admin/RestorePage.php:414
+#: includes/Admin/RestorePage.php:492
 msgid "WordPress was restored from the snapshot."
 msgstr "A WordPress a mentési pontból állt vissza."
 
-#: includes/Admin/RestorePage.php:416
+#: includes/Admin/RestorePage.php:494
 msgid "Its database was updated."
 msgstr "Az adatbázisa frissült."
 
-#: includes/Admin/RestorePage.php:418
+#: includes/Admin/RestorePage.php:496
 msgid "Log in with the restored site’s username and password."
 msgstr "Jelentkezz be a visszaállított honlap felhasználónevével és jelszavával."
 
-#: includes/Admin/RestorePage.php:421
+#: includes/Admin/RestorePage.php:499
 msgid "stopped the site from working"
 msgstr "miatta nem működött a honlap"
 
-#: includes/Admin/RestorePage.php:422
+#: includes/Admin/RestorePage.php:500
 msgid "not in the snapshot"
 msgstr "nincs a mentési pontban"
 
-#: includes/Admin/RestorePage.php:423
+#: includes/Admin/RestorePage.php:501
 msgid "not checked: the site answers with an error even without it"
 msgstr "nincs ellenőrizve: a honlap nélküle is hibával válaszol"
 
-#: includes/Admin/RestorePage.php:427
+#: includes/Admin/RestorePage.php:505
 msgid "These plugins and themes were left switched off:"
 msgstr "Ezek a bővítmények és sablonok kikapcsolva maradtak:"
 
-#: includes/Admin/RestorePage.php:432
+#: includes/Admin/RestorePage.php:510
 msgid "Update or replace them under Plugins and Appearance, then activate them again."
 msgstr "Frissítsd vagy cseréld le őket a Bővítmények, illetve a Megjelenés menüben, majd kapcsold be őket újra."
 
-#: includes/Admin/RestorePage.php:435
+#: includes/Admin/RestorePage.php:516
 msgid "The site could not request its own pages, so the plugins and the theme were switched on without a check. Open the site to see that it works."
 msgstr "A honlap nem tudta lekérni a saját oldalait, ezért a bővítmények és a sablon ellenőrzés nélkül kapcsoltak be. Nyisd meg a honlapot, és ellenőrizd, hogy működik-e."
 
-#: includes/Admin/RestorePage.php:450
-msgid "The restore of the existing site has not finished."
-msgstr "A meglévő honlap visszaállítása nem fejeződött be."
+#. translators: 1: domain name, 2: the DNS entry for all its subdomains, e.g. *.example.com
+#: includes/Admin/RestorePage.php:530
+#, php-format
+msgid "The sites of the network are now subdomains of %1$s: its DNS (an entry for %2$s) and its certificate must cover them."
+msgstr "A hálózat honlapjai most a(z) %1$s aldomainjei: a DNS-nek (%2$s bejegyzés) és a tanúsítványnak is le kell fednie őket."
 
-#: includes/Admin/RestorePage.php:451
+#. translators: %s: a folder, e.g. /shop/
+#: includes/Admin/RestorePage.php:534
+#, php-format
+msgid "The folder of the network changed: set RewriteBase in the file .htaccess to %s, or its other sites are not found. Network Admin → Settings → Network Setup shows the rules."
+msgstr "A hálózat mappája megváltozott: a .htaccess fájlban állítsd a RewriteBase értékét erre: %s, különben a többi honlapja nem érhető el. A szabályokat a Hálózat kezelő → Beállítások → Hálózat telepítés oldal mutatja."
+
+#. translators: %s: a line of PHP code
+#: includes/Admin/RestorePage.php:538
+#, php-format
+msgid "The backed-up network has the file wp-content/sunrise.php, which WordPress loads only if wp-config.php says so. If the network needs it, for example for its domains, add this line to wp-config.php, above the line that loads wp-settings.php: %s"
+msgstr "A mentett hálózatban van egy wp-content/sunrise.php fájl, amelyet a WordPress csak akkor tölt be, ha a wp-config.php ezt előírja. Ha a hálózatnak szüksége van rá, például a domainjei miatt, vedd fel ezt a sort a wp-config.php fájlba, a wp-settings.php fájlt betöltő sor elé: %s"
+
+#: includes/Admin/RestorePage.php:541
+msgid "The database was updated for the main site only: update the other sites under Network Admin → Upgrade Network."
+msgstr "Az adatbázis csak a fő honlaphoz frissült: a többi honlapot a Hálózat kezelő → Hálózat frissítése oldalon frissítsd."
+
+#. translators: 1: number of sites, 2: their domain names
+#: includes/Admin/RestorePage.php:547
+#, php-format
+msgid "Sites of the network with a domain of their own, which they keep: %1$s. To open them here, point their domains to this server: %2$s"
+msgstr "A hálózat saját domainnel rendelkező honlapjai, amelyek megtartják a domainjüket: %1$s. Ha itt szeretnéd megnyitni őket, irányítsd a domainjüket erre a szerverre: %2$s"
+
+#. translators: %s: names of plugins
+#: includes/Admin/RestorePage.php:552
+#, php-format
+msgid "These plugins cannot run here and were switched off on the other sites of the network: %s."
+msgstr "Ezek a bővítmények itt nem futnak, ezért a hálózat többi honlapján kikapcsoltuk őket: %s."
+
+#: includes/Admin/RestorePage.php:555
+msgid "Only the main site was checked. Open the other sites of the network to see that their plugins and themes work."
+msgstr "Csak a fő honlapot ellenőriztük. Nyisd meg a hálózat többi honlapját is, és nézd meg, hogy működnek-e a bővítményeik és a sablonjaik."
+
+#: includes/Admin/RestorePage.php:560
+msgid "What is left to do for the network:"
+msgstr "Teendők a hálózattal:"
+
+#: includes/Admin/RestorePage.php:582
+msgid "The files and the database of the snapshot are in place, but the last steps of the restore are missing, such as updating the database and switching the theme and the plugins on again. Start the restore again to complete it. It runs from the beginning, so what was changed on the site in the meantime is overwritten; you choose how WordPress itself is restored before anything changes."
+msgstr "A mentési pont fájljai és adatbázisa már a helyükön vannak, de a visszaállítás utolsó lépései hiányoznak, például az adatbázis frissítése, valamint a sablon és a bővítmények újbóli bekapcsolása. A befejezéshez indítsd újra a visszaállítást. Ez elölről kezdődik, ezért felülírja, ami időközben a honlapon megváltozott; mielőtt bármi megváltozna, kiválaszthatod, hogyan álljon vissza maga a WordPress."
+
+#: includes/Admin/RestorePage.php:585
+msgid "The files of the snapshot, or some of them, have been written back, but the site’s database has not been restored yet. Start the restore again; you choose how WordPress itself is restored before anything else changes."
+msgstr "A mentési pont fájljai (vagy egy részük) már visszakerültek a honlapra, de a honlap adatbázisa még nem állt vissza. Indítsd újra a visszaállítást; mielőtt bármi más megváltozna, kiválaszthatod, hogyan álljon vissza maga a WordPress."
+
+#: includes/Admin/RestorePage.php:588
 msgid "This site is connected to wpKamra, but its content has not been restored yet. Start the restore again; you choose how WordPress itself is restored before anything changes."
 msgstr "Ez a honlap csatlakozik a wpKamrához, de a tartalma még nem állt vissza. Indítsd újra a visszaállítást; mielőtt bármi megváltozna, kiválaszthatod, hogyan álljon vissza maga a WordPress."
 
-#: includes/Admin/RestorePage.php:456
+#: includes/Admin/RestorePage.php:590
+msgid "The restore of the existing site has not finished."
+msgstr "A meglévő honlap visszaállítása nem fejeződött be."
+
+#: includes/Admin/RestorePage.php:595
 msgid "Start the restore again"
 msgstr "Visszaállítás újraindítása"
 
@@ -836,54 +967,62 @@ msgstr "Ezen a honlapon még nem futott mentés."
 msgid "Details"
 msgstr "Részletek"
 
-#: includes/Admin/SettingsPage.php:40
+#: includes/Admin/SettingsPage.php:43
 msgid "What is backed up"
 msgstr "Mentett tartalom"
 
-#: includes/Admin/SettingsPage.php:41
+#: includes/Admin/SettingsPage.php:44
 msgid "Excluded paths"
 msgstr "Kizárt útvonalak"
 
-#: includes/Admin/SettingsPage.php:42 includes/Admin/SettingsPage.php:81
+#: includes/Admin/SettingsPage.php:45 includes/Admin/SettingsPage.php:87
 msgid "Other database tables"
 msgstr "Egyéb adatbázistáblák"
 
-#: includes/Admin/SettingsPage.php:43
+#: includes/Admin/SettingsPage.php:46
 msgid "Automatic updates"
 msgstr "Automatikus frissítések"
 
-#: includes/Admin/SettingsPage.php:44 includes/Admin/SettingsPage.php:95
+#: includes/Admin/SettingsPage.php:47 includes/Admin/SettingsPage.php:101
 msgid "Backup before updates"
 msgstr "Mentés frissítés előtt"
 
-#: includes/Admin/SettingsPage.php:69
+#: includes/Admin/SettingsPage.php:48
+msgid "Asking for work"
+msgstr "Feladatkérés"
+
+#: includes/Admin/SettingsPage.php:49 includes/Admin/SettingsPage.php:122
+msgid "Questions to the service"
+msgstr "Kérdések a szolgáltatáshoz"
+
+#: includes/Admin/SettingsPage.php:75
 msgid "All files of the WordPress installation and its database tables are backed up, except caches and other backup plugins’ archives."
 msgstr "A WordPress-telepítés minden fájlja és adatbázistáblája bekerül a mentésbe, kivéve a gyorsítótárakat és más mentési bővítmények archívumait."
 
-#: includes/Admin/SettingsPage.php:75
+#: includes/Admin/SettingsPage.php:81
 msgid "One path per line, relative to the WordPress directory, for example wp-content/uploads/videos. Always excluded:"
 msgstr "Soronként egy útvonal a WordPress mappájához képest, például wp-content/uploads/videos. Mindig kimarad:"
 
 #. translators: %s: table prefix, e.g. wp_
-#: includes/Admin/SettingsPage.php:84
+#: includes/Admin/SettingsPage.php:90
 #, php-format
 msgid "Also back up tables that do not start with %s"
 msgstr "A nem %s előtaggal kezdődő táblák mentése is"
 
-#: includes/Admin/SettingsPage.php:85
+#: includes/Admin/SettingsPage.php:91
 msgid "Leave this off when several sites share the database: their tables would be backed up, and later restored, together with this site."
 msgstr "Hagyd kikapcsolva, ha több honlap osztozik az adatbázison: az ő tábláik is ezzel a honlappal együtt kerülnének a mentésbe, és később vissza is állnának."
 
-#: includes/Admin/SettingsPage.php:89
+#: includes/Admin/SettingsPage.php:95
 msgid "WordPress can update its core, plugins and themes by itself. Kamra Backup can back up the site right before such an update, so you can go back if the update breaks something."
 msgstr "A WordPress automatikusan is frissítheti a saját magfájljait, a bővítményeket és a sablonokat. A Kamra Backup közvetlenül egy ilyen frissítés előtt mentést készíthet a honlapról, így visszatérhetsz a korábbi állapothoz, ha a frissítés elront valamit."
 
-#: includes/Admin/SettingsPage.php:97
+#: includes/Admin/SettingsPage.php:103
 msgid "Back up the site before an automatic core, plugin or theme update"
 msgstr "Mentés a honlapról a WordPress-mag, egy bővítmény vagy egy sablon automatikus frissítése előtt"
 
 #. translators: %d: minutes
-#: includes/Admin/SettingsPage.php:99
+#: includes/Admin/SettingsPage.php:105
 #, php-format
 msgid "The update waits for the backup at most %d minute. It always goes ahead: also when the backup fails, takes longer or the wpKamra service cannot be reached. Updates you start yourself are not affected."
 msgid_plural "The update waits for the backup at most %d minutes. It always goes ahead: also when the backup fails, takes longer or the wpKamra service cannot be reached. Updates you start yourself are not affected."
@@ -891,122 +1030,270 @@ msgstr[0] "A frissítés legfeljebb %d percig vár a mentésre. Mindenképp lefu
 msgstr[1] "A frissítés legfeljebb %d percig vár a mentésre. Mindenképp lefut: akkor is, ha a mentés nem sikerül, tovább tart, vagy a wpKamra szolgáltatás nem érhető el. Az általad indított frissítéseket ez nem érinti."
 
 #. translators: 1: when (e.g. "5 minutes ago (…)"), 2: what was updated (a plugin file, a theme or a WordPress version), 3: what happened
-#: includes/Admin/SettingsPage.php:105
+#: includes/Admin/SettingsPage.php:111
 #, php-format
 msgid "Last: %1$s, before the update of %2$s. %3$s"
 msgstr "Legutóbb: %1$s, a(z) %2$s frissítése előtt. %3$s"
 
-#: includes/Admin/SettingsPage.php:130
+#: includes/Admin/SettingsPage.php:117
+msgid "The wpKamra service starts the backups and restores by calling this site. When it cannot reach the site, the site asks the service every few minutes whether there is work. A site that the service reaches asks only when the service tells it to, or after 26 hours without a call, once a day. No content of the site is sent with the question."
+msgstr "A mentéseket és a visszaállításokat a wpKamra szolgáltatás indítja: meghívja ezt a honlapot. Ha nem éri el a honlapot, akkor a honlap kérdezi meg néhány percenként a szolgáltatást, hogy van-e feladat. Az a honlap, amelyet a szolgáltatás elér, csak akkor kérdez, ha a szolgáltatás erre felszólítja, vagy ha már 26 órája nem kapott hívást, és akkor is naponta egyszer. A kérdéssel együtt semmi nem kerül elküldésre a honlap tartalmából."
+
+#: includes/Admin/SettingsPage.php:124
+msgid "Never ask the service for work"
+msgstr "A honlap soha ne kérjen feladatot a szolgáltatástól"
+
+#: includes/Admin/SettingsPage.php:125
+msgid "A site that the service cannot reach then gets no backups and no restores."
+msgstr "Ha a szolgáltatás nem éri el a honlapot, akkor így nem készül róla mentés, és visszaállítani sem lehet."
+
+#: includes/Admin/SettingsPage.php:138
+msgid "How backups are started"
+msgstr "Mi indítja a mentéseket"
+
+#: includes/Admin/SettingsPage.php:140
+msgid "The wpKamra service calls this site."
+msgstr "A wpKamra szolgáltatás meghívja ezt a honlapot."
+
+#: includes/Admin/SettingsPage.php:143
+msgid "This site asks the wpKamra service for work every few minutes. The service does not call it."
+msgstr "Ez a honlap néhány percenként feladatot kér a wpKamra szolgáltatástól. A szolgáltatás nem hívja meg."
+
+#: includes/Admin/SettingsPage.php:147
+msgid "a request of the site to itself"
+msgstr "a honlap saját magának küldött kérése"
+
+#. translators: 1: when (e.g. "5 minutes ago (…)"), 2: what started it: "WP-Cron", "WP-CLI" or "a request of the site to itself"
+#: includes/Admin/SettingsPage.php:151
+#, php-format
+msgid "Asked last: %1$s, started by %2$s."
+msgstr "Utolsó kérdés: %1$s, elindította: %2$s."
+
+#. translators: %s: when (e.g. "5 minutes ago (…)")
+#: includes/Admin/SettingsPage.php:153
+#, php-format
+msgid "Asked last: %s."
+msgstr "Utolsó kérdés: %s."
+
+#: includes/Admin/SettingsPage.php:157
+msgid "The address of the site is not verified: the service has not reached it yet."
+msgstr "A honlap címe nincs ellenőrizve: a szolgáltatás még nem érte el."
+
+#: includes/Admin/SettingsPage.php:160
+msgid "This site is set never to ask the service for work (below), so it gets no backups."
+msgstr "A lenti beállítás szerint ez a honlap soha nem kér feladatot a szolgáltatástól, ezért nem készül róla mentés."
+
+#. translators: %s: a command, "wp kamra-backup work"
+#: includes/Admin/SettingsPage.php:163
+#, php-format
+msgid "Backups depend on visits to the site. If it has few, let a system cron job run “%s” every five minutes."
+msgstr "A mentések a honlap látogatásaitól függnek. Ha kevés a látogató, futtasd a szerver időzítőjéből (cron) ötpercenként ezt a parancsot: „%s”."
+
+#: includes/Admin/SettingsPage.php:166
+msgid "Two copies of this site ask the service for work. The backups are taken from this one. Deactivate the plugin on the other copy. Do not disconnect or delete it there: both copies use the same connection, so this site would be disconnected too."
+msgstr "Ennek a honlapnak két példánya kér feladatot a szolgáltatástól. A mentések erről a példányról készülnek. A másik példányon kapcsold ki a bővítményt. Ne válaszd le és ne töröld ott: a két példány ugyanazt a csatlakozást használja, ezért ez a honlap is lekapcsolódna a szolgáltatásról."
+
+#: includes/Admin/SettingsPage.php:168
+msgid "Two copies of this site ask the service for work, and the backups are taken from the other one. When the other copy has not asked for a day, this one takes its place."
+msgstr "Ennek a honlapnak két példánya kér feladatot a szolgáltatástól, és a mentések a másikról készülnek. Ha a másik példány egy napig nem kérdez, ez lép a helyére."
+
+#: includes/Admin/SettingsPage.php:181
+msgid "The service cannot reach this site. The site can ask the service for work instead, every few minutes. Backups then depend on visits or a cron job."
+msgstr "A szolgáltatás nem éri el ezt a honlapot. Ehelyett a honlap is kérhet feladatot a szolgáltatástól, néhány percenként. A mentések ekkor a látogatásoktól vagy egy időzített (cron) parancstól függnek."
+
+#: includes/Admin/SettingsPage.php:185
+msgid "Connect without a check of the address"
+msgstr "Csatlakozás a cím ellenőrzése nélkül"
+
+#: includes/Admin/SettingsPage.php:213
 msgid "Connection"
 msgstr "Kapcsolat"
 
-#: includes/Admin/SettingsPage.php:132
+#: includes/Admin/SettingsPage.php:215
 msgid "The state directory needs a repair before the site can be connected (see the notice above)."
 msgstr "A honlap csatlakoztatása előtt az állapotkönyvtárat meg kell javítani (lásd a fenti értesítést)."
 
-#: includes/Admin/SettingsPage.php:139 includes/Admin/SettingsPage.php:146
+#: includes/Admin/SettingsPage.php:222 includes/Admin/SettingsPage.php:232
 msgid "Connected"
 msgstr "Csatlakoztatva"
 
-#: includes/Admin/SettingsPage.php:139
+#: includes/Admin/SettingsPage.php:222
 msgid "Not connected"
 msgstr "Nincs csatlakoztatva"
 
-#: includes/Admin/SettingsPage.php:143
+#: includes/Admin/SettingsPage.php:224
+msgid "The connection is for the whole network: all of its sites are backed up together, as one site."
+msgstr "A kapcsolat a teljes hálózatra szól: az összes honlapjáról együtt, egyetlen honlapként készül mentés."
+
+#: includes/Admin/SettingsPage.php:229
 msgid "wpKamra service"
 msgstr "wpKamra szolgáltatás"
 
-#: includes/Admin/SettingsPage.php:144
+#: includes/Admin/SettingsPage.php:230
 msgid "Site ID"
 msgstr "Honlapazonosító"
 
-#: includes/Admin/SettingsPage.php:145
+#: includes/Admin/SettingsPage.php:231
 msgid "Endpoint"
 msgstr "Végpont"
 
-#: includes/Admin/SettingsPage.php:155
+#: includes/Admin/SettingsPage.php:242
 msgid "Disconnect this site"
 msgstr "Honlap leválasztása"
 
-#: includes/Admin/SettingsPage.php:163
+#: includes/Admin/SettingsPage.php:250
 msgid "The site cannot be connected while the PHP extension pdo_sqlite is missing (see the notice above)."
 msgstr "A honlap nem csatlakoztatható, amíg hiányzik a pdo_sqlite PHP-kiterjesztés (lásd a fenti értesítést)."
 
-#: includes/Admin/SettingsPage.php:171 includes/Admin/SettingsPage.php:202
+#: includes/Admin/SettingsPage.php:259 includes/Admin/SettingsPage.php:298
 msgid "wpKamra service address"
 msgstr "A wpKamra szolgáltatás címe"
 
-#: includes/Admin/SettingsPage.php:173
+#: includes/Admin/SettingsPage.php:261
 msgid "The address your provider gave you, starting with https://."
 msgstr "A szolgáltatódtól kapott, https:// kezdetű cím."
 
-#: includes/Admin/SettingsPage.php:174
+#: includes/Admin/SettingsPage.php:262
 msgid "Connect key"
 msgstr "Csatlakozási kulcs"
 
-#: includes/Admin/SettingsPage.php:176
+#: includes/Admin/SettingsPage.php:264
 msgid "A one-time key from the wpKamra dashboard or your provider’s client area."
 msgstr "Egyszer használható kulcs a wpKamra vezérlőpultjáról vagy a szolgáltatód ügyfélfelületéről."
 
-#: includes/Admin/SettingsPage.php:178 includes/Admin/SiteHealth.php:64
+#: includes/Admin/SettingsPage.php:266 includes/Admin/SiteHealth.php:130
 msgid "Connect"
 msgstr "Csatlakoztatás"
 
-#: includes/Admin/SettingsPage.php:197
+#: includes/Admin/SettingsPage.php:289
+msgid "Bring a multisite network that wpKamra backed up, with all its sites, back onto this new network, for example after moving to a new host. Create a restore key for the snapshot in the wpKamra dashboard, with this network’s address as the target, and paste it here. The sites of both networks must be addressed alike: subdomains or folders."
+msgstr "Hozz át erre az új hálózatra egy többhonlapos (multisite) hálózatot az összes honlapjával, amelyről a wpKamra mentést készített, például tárhelyváltás után. A wpKamra vezérlőpultján hozz létre visszaállítási kulcsot a mentési ponthoz, célként ennek a hálózatnak a címét megadva, majd illeszd be ide. A két hálózatnak egyformán kell címeznie a honlapjait: mindkettőnek aldomainekkel vagy mindkettőnek mappákkal."
+
+#: includes/Admin/SettingsPage.php:291
 msgid "Bring a site that wpKamra backed up back onto this WordPress, for example after moving to a new host. Create a restore key for the snapshot in the wpKamra dashboard, with this site’s address as the target, and paste it here."
 msgstr "Hozz át erre a WordPressre egy honlapot, amelyről a wpKamra mentést készített, például tárhelyváltás után. A wpKamra vezérlőpultján hozz létre visszaállítási kulcsot a mentési ponthoz, célként ennek a honlapnak a címét megadva, majd illeszd be ide."
 
-#: includes/Admin/SettingsPage.php:204
+#: includes/Admin/SettingsPage.php:292
+msgid "To bring back a multisite network, make this WordPress a network first: deactivate all plugins, set the network up under Tools → Network Setup, with subdomains or folders as the backed-up one has, then activate Kamra Backup again and enter the key."
+msgstr "Többhonlapos (multisite) hálózat visszaállításához előbb csinálj hálózatot ebből a WordPressből: kapcsold ki az összes bővítményt, állítsd be a hálózatot az Eszközök → Hálózat telepítés oldalon, aldomainekkel vagy mappákkal, ahogyan a mentett hálózat is működik, majd kapcsold be újra a Kamra Backupot, és add meg a kulcsot."
+
+#: includes/Admin/SettingsPage.php:300
 msgid "Restore key"
 msgstr "Visszaállítási kulcs"
 
-#: includes/Admin/SettingsPage.php:206
+#: includes/Admin/SettingsPage.php:302
 msgid "It starts with wpkr_ and works once. The key decides how this site is connected: as the backed-up site itself (its old installation is disconnected) or as a copy that counts as a new site."
 msgstr "wpkr_ előtaggal kezdődik, és csak egyszer használható. A kulcs határozza meg, hogyan csatlakozik ez a honlap: a mentett honlapként (a régi telepítés kapcsolata megszűnik), vagy másolatként, amely új honlapnak számít."
 
-#: includes/Admin/SettingsPage.php:208
+#: includes/Admin/SettingsPage.php:304
 msgid "The restore replaces this WordPress: its posts, pages, users, settings, plugins and themes become the backed-up site’s. You log in with the backed-up site’s username and password afterwards. Before anything is replaced you see which plugins and themes will not run here and choose how WordPress itself is restored."
 msgstr "A visszaállítás lecseréli ezt a WordPresst: a bejegyzései, oldalai, felhasználói, beállításai, bővítményei és sablonjai a mentett honlapéi lesznek. Utána a mentett honlap felhasználónevével és jelszavával jelentkezhetsz be. Mielőtt bármi lecserélődne, látni fogod, mely bővítmények és sablonok nem futnak itt, és kiválaszthatod, hogyan álljon vissza maga a WordPress."
 
-#: includes/Admin/SettingsPage.php:210
+#: includes/Admin/SettingsPage.php:306
 msgid "Restore this site"
 msgstr "Honlap visszaállítása"
 
-#: includes/Admin/SiteHealth.php:44
+#: includes/Admin/SiteHealth.php:42
+msgid "The service can reach this site, or the site can ask"
+msgstr "A szolgáltatás eléri ezt a honlapot, vagy a honlap tud kérdezni"
+
+#: includes/Admin/SiteHealth.php:77
+msgid "The wpKamra service has not called this site for more than a day"
+msgstr "A wpKamra szolgáltatás több mint egy napja nem hívta meg ezt a honlapot"
+
+#: includes/Admin/SiteHealth.php:79
+msgid "This site is set never to ask the service for work. If the service cannot reach it, it gets no backups."
+msgstr "A beállítás szerint ez a honlap soha nem kér feladatot a szolgáltatástól. Ha a szolgáltatás nem éri el, nem készül róla mentés."
+
+#: includes/Admin/SiteHealth.php:80
+msgid "The site asks the service once a day whether that is right. If the service cannot reach the site, the site asks for its backups itself from then on."
+msgstr "A honlap naponta egyszer megkérdezi a szolgáltatást, hogy ez rendben van-e. Ha a szolgáltatás nem éri el a honlapot, onnantól a honlap maga kéri a mentéseit."
+
+#: includes/Admin/SiteHealth.php:83
+msgid "The service starts the backups and restores by calling this site."
+msgstr "A mentéseket és a visszaállításokat a szolgáltatás indítja: meghívja ezt a honlapot."
+
+#: includes/Admin/SiteHealth.php:83
+msgid "The wpKamra service calls this site for its backups"
+msgstr "A wpKamra szolgáltatás meghívja ezt a honlapot a mentésekhez"
+
+#: includes/Admin/SiteHealth.php:86
+msgid "The service does not call this site, and the site is set never to ask the service for work."
+msgstr "A szolgáltatás nem hívja meg ezt a honlapot, a beállítás szerint pedig a honlap soha nem kér feladatot a szolgáltatástól."
+
+#: includes/Admin/SiteHealth.php:86
+msgid "This site gets no backups"
+msgstr "Erről a honlapról nem készül mentés"
+
+#: includes/Admin/SiteHealth.php:91
+msgid "This site does not get through to the wpKamra service"
+msgstr "Ez a honlap nem jut el a wpKamra szolgáltatásig"
+
+#: includes/Admin/SiteHealth.php:93
+msgid "The site asks the service for its backups itself, and the service did not answer the last time."
+msgstr "A honlap maga kéri a mentéseit a szolgáltatástól, és a szolgáltatás legutóbb nem válaszolt."
+
+#: includes/Admin/SiteHealth.php:94
+msgid "The site asks the service for its backups itself, but has not done so for hours. It can only ask when somebody visits it or its scheduled tasks run."
+msgstr "A honlap maga kéri a mentéseit a szolgáltatástól, de már órák óta nem tette. Csak akkor tud kérni, ha valaki megnyitja, vagy lefutnak az ütemezett feladatai."
+
+#. translators: %s: a command, "wp kamra-backup work"
+#: includes/Admin/SiteHealth.php:96
+#, php-format
+msgid "Let a system cron job run “%s” every five minutes."
+msgstr "Futtasd a szerver időzítőjéből (cron) ötpercenként ezt a parancsot: „%s”."
+
+#: includes/Admin/SiteHealth.php:100
+msgid "Only one of them is backed up. The settings of Kamra Backup say which one, and what to do with the other."
+msgstr "Csak az egyikről készül mentés. A Kamra Backup beállításai megmutatják, hogy melyikről, és hogy mi a teendő a másikkal."
+
+#: includes/Admin/SiteHealth.php:100
+msgid "Two copies of this site ask the wpKamra service for work"
+msgstr "Ennek a honlapnak két példánya kér feladatot a wpKamra szolgáltatástól"
+
+#: includes/Admin/SiteHealth.php:102
+msgid "The service does not call this site. The site asks it for work every few minutes, and the service answers."
+msgstr "A szolgáltatás nem hívja meg ezt a honlapot. A honlap néhány percenként feladatot kér tőle, és a szolgáltatás válaszol."
+
+#: includes/Admin/SiteHealth.php:102
+msgid "This site asks the wpKamra service for its backups"
+msgstr "Ez a honlap maga kéri a mentéseit a wpKamra szolgáltatástól"
+
+#: includes/Admin/SiteHealth.php:110
 msgid "Backups are taken by the wpKamra service"
 msgstr "A mentéseket a wpKamra szolgáltatás készíti"
 
-#: includes/Admin/SiteHealth.php:51
+#: includes/Admin/SiteHealth.php:117
 msgid "View backups"
 msgstr "Mentések megtekintése"
 
-#: includes/Admin/SiteHealth.php:56
+#: includes/Admin/SiteHealth.php:122
 msgid "Kamra Backup cannot take backups"
 msgstr "A Kamra Backup nem tud mentést készíteni"
 
-#: includes/Admin/SiteHealth.php:57
+#: includes/Admin/SiteHealth.php:123
 msgid "The PHP extension pdo_sqlite or the plugin’s state directory is missing. See the notice in wp-admin."
 msgstr "Hiányzik a pdo_sqlite PHP-kiterjesztés vagy a bővítmény állapotkönyvtára. Lásd az adminfelületen megjelenő értesítést."
 
-#: includes/Admin/SiteHealth.php:62
+#: includes/Admin/SiteHealth.php:128
 msgid "The site is not connected to wpKamra"
 msgstr "A honlap nincs a wpKamrához csatlakoztatva"
 
-#: includes/Admin/SiteHealth.php:63
+#: includes/Admin/SiteHealth.php:129
 msgid "Connect the site with a connect key to start backups."
 msgstr "A mentések elindításához csatlakoztasd a honlapot egy csatlakozási kulccsal."
 
 #. translators: %s: time span
-#: includes/Admin/SiteHealth.php:74 includes/Admin/SiteHealth.php:83
+#: includes/Admin/SiteHealth.php:140 includes/Admin/SiteHealth.php:149
 #, php-format
 msgid "The last backup finished %s ago."
 msgstr "A legutóbbi mentés %s ezelőtt fejeződött be."
 
-#: includes/Admin/SiteHealth.php:78
+#: includes/Admin/SiteHealth.php:144
 msgid "The last backup is old"
 msgstr "A legutóbbi mentés régi"
 
-#: includes/Admin/SiteHealth.php:81
+#: includes/Admin/SiteHealth.php:147
 msgid "No backup has completed on this site yet."
 msgstr "Ezen a honlapon még egyetlen mentés sem fejeződött be."
 
@@ -1190,434 +1477,651 @@ msgstr "a mentési pont adatbázis-exportja váratlan utasítást tartalmaz"
 msgid "a file could not be written back"
 msgstr "egy fájlt nem sikerült visszaírni"
 
-#: includes/Admin/Status.php:81
+#: includes/Admin/Status.php:81 includes/Admin/Status.php:172
 msgid "the database tables could not be switched"
 msgstr "az adatbázistáblákat nem sikerült átváltani"
 
 #: includes/Admin/Status.php:82
-msgid "the snapshot’s database uses another table prefix than this site; nothing was changed. Restore it onto a fresh WordPress instead (“Restore an existing site”)"
-msgstr "a mentési pont adatbázisa más táblaelőtagot használ, mint ez a honlap; semmi sem változott. Állítsd vissza inkább egy friss WordPressre („Meglévő honlap visszaállítása”)"
+msgid "the snapshot’s database uses another table prefix than this site; this attempt changed nothing. Restore it onto a fresh WordPress instead (“Restore an existing site”)"
+msgstr "a mentési pont adatbázisa más táblaelőtagot használ, mint ez a honlap; ez a próbálkozás semmin sem változtatott. Állítsd vissza inkább egy friss WordPressre („Meglévő honlap visszaállítása”)"
 
 #: includes/Admin/Status.php:83
-msgid "the snapshot and this site are not of the same kind: one is a multisite network, the other a single site; nothing was changed. Restore the snapshot on another server with a package or the restorer (wpkamra-restore.php), or select single tables or folders"
-msgstr "a mentési pont és ez a honlap nem azonos fajta: az egyik többhonlapos (multisite) hálózat, a másik önálló honlap; semmi sem változott. Állítsd vissza a mentési pontot egy másik szerveren csomaggal vagy a visszaállítóval (wpkamra-restore.php), vagy jelölj ki egyes táblákat vagy mappákat"
+msgid "the snapshot and this site are not of the same kind: one is a multisite network, the other a single site; this attempt changed nothing. Restore the snapshot on another server with a package or the restorer (wpkamra-restore.php), or select single tables or folders"
+msgstr "a mentési pont és ez a honlap nem azonos fajta: az egyik többhonlapos (multisite) hálózat, a másik önálló honlap; ez a próbálkozás semmin sem változtatott. Állítsd vissza a mentési pontot egy másik szerveren csomaggal vagy a visszaállítóval (wpkamra-restore.php), vagy jelölj ki egyes táblákat vagy mappákat"
 
 #: includes/Admin/Status.php:84
-msgid "the snapshot holds another WordPress version and replacing the core was not confirmed; nothing was changed"
-msgstr "a mentési pont más WordPress-verziót tartalmaz, és a WordPress-mag cseréjét nem erősítetted meg; semmi sem változott"
+msgid "the chosen site of the network was created after the backup of this snapshot began, so the snapshot does not have it or not all of it; this attempt changed nothing. Choose a newer snapshot"
+msgstr "a hálózat kiválasztott honlapja azután jött létre, hogy a mentési pont mentése elkezdődött, ezért a mentési pontban nincs meg, vagy nem teljes; ez a próbálkozás semmin sem változtatott. Válassz újabb mentési pontot"
 
 #: includes/Admin/Status.php:85
-msgid "the snapshot’s WordPress version does not run on this server’s PHP; nothing was changed. Restore without the core files"
-msgstr "a mentési pont WordPress-verziója nem fut ennek a szervernek a PHP-verzióján; semmi sem változott. Állítsd vissza a magfájlok nélkül"
+msgid "the snapshot holds another WordPress version and replacing the core was not confirmed; this attempt changed nothing"
+msgstr "a mentési pont más WordPress-verziót tartalmaz, és a WordPress-mag cseréjét nem erősítetted meg; ez a próbálkozás semmin sem változtatott"
 
 #: includes/Admin/Status.php:86
-msgid "the snapshot’s database holds a primary key twice; nothing was changed"
-msgstr "a mentési pont adatbázisában egy elsődleges kulcs kétszer szerepel; semmi sem változott"
+msgid "the snapshot’s WordPress version does not run on this server’s PHP; this attempt changed nothing. Restore without the core files"
+msgstr "a mentési pont WordPress-verziója nem fut ennek a szervernek a PHP-verzióján; ez a próbálkozás semmin sem változtatott. Állítsd vissza a magfájlok nélkül"
 
 #: includes/Admin/Status.php:87
+msgid "the snapshot’s database holds a primary key twice; this attempt changed nothing"
+msgstr "a mentési pont adatbázisában egy elsődleges kulcs kétszer szerepel; ez a próbálkozás semmin sem változtatott"
+
+#: includes/Admin/Status.php:88
+msgid "the snapshot’s database holds a value that is larger than this database server takes; this attempt changed nothing. The hosting provider can raise max_allowed_packet"
+msgstr "a mentési pont adatbázisában olyan nagy érték van, amelyet ez az adatbázisszerver nem fogad el; ez a próbálkozás semmin sem változtatott. A max_allowed_packet értékét a tárhelyszolgáltató tudja megemelni"
+
+#: includes/Admin/Status.php:89
 msgid "the tables were restored, but some foreign keys or CHECK constraints could not be re-added; see the technical detail"
 msgstr "a táblák visszaálltak, de néhány idegen kulcsot vagy CHECK-megszorítást nem sikerült újra létrehozni; lásd a technikai részleteket"
 
-#: includes/Admin/Status.php:88
-msgid "this snapshot cannot be restored onto a fresh WordPress (see the technical detail); nothing was changed"
-msgstr "ez a mentési pont nem állítható vissza friss WordPressre (lásd a technikai részleteket); semmi sem változott"
-
-#: includes/Admin/Status.php:89
-msgid "no restore mode was chosen in time; nothing was changed. Start the restore again"
-msgstr "nem választottad ki időben a visszaállítás módját; semmi sem változott. Indítsd újra a visszaállítást"
-
 #: includes/Admin/Status.php:90
+msgid "this snapshot cannot be restored onto a fresh WordPress (see the technical detail); this attempt changed nothing"
+msgstr "ez a mentési pont nem állítható vissza friss WordPressre (lásd a technikai részleteket); ez a próbálkozás semmin sem változtatott"
+
+#: includes/Admin/Status.php:91
+msgid "no restore mode was chosen in time; this attempt changed nothing. Start the restore again"
+msgstr "nem választottad ki időben a visszaállítás módját; ez a próbálkozás semmin sem változtatott. Indítsd újra a visszaállítást"
+
+#: includes/Admin/Status.php:92
 msgid "an automatic update started before this backup finished, so it was stopped"
 msgstr "egy automatikus frissítés még a mentés befejezése előtt elindult, ezért a mentés leállt"
 
-#: includes/Admin/Status.php:92
+#: includes/Admin/Status.php:94
 msgid "internal error, see the technical detail"
 msgstr "belső hiba, lásd a technikai részleteket"
 
-#: includes/Admin/Status.php:102
+#: includes/Admin/Status.php:104
 msgid "The restore stopped after files of the site had been written back, before the database was switched: the site may now run the snapshot’s files with its current database. Start the restore of this snapshot again."
 msgstr "A visszaállítás azután állt le, hogy a honlap fájljait (vagy egy részüket) már visszaírta, de az adatbázist még nem váltotta át: a honlapon most a mentési pont fájljai futhatnak a jelenlegi adatbázissal. Indítsd el újra ennek a mentési pontnak a visszaállítását."
 
-#: includes/Admin/Status.php:104
+#: includes/Admin/Status.php:106
+msgid "The restore stopped while the database was being switched in several steps. A later visit completed the switch: the site runs the snapshot’s database, but the last steps of the restore are missing. Start the restore of this snapshot again."
+msgstr "A visszaállítás azalatt állt le, hogy az adatbázist több lépésben váltotta át. Az átváltást egy későbbi látogatás befejezte: a honlap már a mentési pont adatbázisával fut, de a visszaállítás utolsó lépései hiányoznak. Indítsd el újra ennek a mentési pontnak a visszaállítását."
+
+#: includes/Admin/Status.php:108
 msgid "The restore stopped after some of the site’s files had been written back. Start the restore of this snapshot again."
 msgstr "A visszaállítás azután állt le, hogy a honlap fájljainak egy részét már visszaírta. Indítsd el újra ennek a mentési pontnak a visszaállítását."
 
 #. translators: %s: comma-separated names of plugins and themes
-#: includes/Admin/Status.php:113
+#: includes/Admin/Status.php:121
 #, php-format
 msgid "The database was restored, but these plugins and themes of the snapshot were not switched on again: %s. Check that they work with this WordPress and activate them under Plugins and Appearance."
 msgstr "Az adatbázis visszaállt, de a mentési pont alábbi bővítményei és sablonjai nem lettek újra bekapcsolva: %s. Ellenőrizd, hogy működnek-e ezzel a WordPress-verzióval, majd kapcsold be őket a Bővítmények, illetve a Megjelenés menüben."
 
-#: includes/Admin/Status.php:123
+#: includes/Admin/Status.php:131
 msgid "Unreadable file (previous version kept)"
 msgstr "Olvashatatlan fájl (az előző változat megmaradt)"
 
-#: includes/Admin/Status.php:124
+#: includes/Admin/Status.php:132
 msgid "Unreadable directory (nothing below it was removed from the backup)"
 msgstr "Olvashatatlan könyvtár (a tartalmából semmi sem került ki a mentésből)"
 
-#: includes/Admin/Status.php:125
+#: includes/Admin/Status.php:133
 msgid "Deleted during the backup"
 msgstr "Mentés közben törölték"
 
-#: includes/Admin/Status.php:126
+#: includes/Admin/Status.php:134
 msgid "Kept changing while it was read"
 msgstr "Olvasás közben folyamatosan változott"
 
-#: includes/Admin/Status.php:127
+#: includes/Admin/Status.php:135
 msgid "Kept changing during the upload (previous version kept)"
 msgstr "Feltöltés közben folyamatosan változott (az előző változat megmaradt)"
 
-#: includes/Admin/Status.php:128
+#: includes/Admin/Status.php:136
 msgid "Changed during the backup (sent again)"
 msgstr "Mentés közben megváltozott (újra elküldve)"
 
-#: includes/Admin/Status.php:129
+#: includes/Admin/Status.php:137
 msgid "Refused by the service"
 msgstr "A szolgáltatás elutasította"
 
-#: includes/Admin/Status.php:130
+#: includes/Admin/Status.php:138
 msgid "Special file (socket, pipe or device), skipped"
 msgstr "Különleges fájl (socket, pipe vagy eszközfájl), kihagyva"
 
-#: includes/Admin/Status.php:131
+#: includes/Admin/Status.php:139
 msgid "Path too long, skipped"
 msgstr "Túl hosszú útvonal, kihagyva"
 
-#: includes/Admin/Status.php:132
+#: includes/Admin/Status.php:140
 msgid "Unreadable symbolic link, skipped"
 msgstr "Olvashatatlan szimbolikus link, kihagyva"
 
-#: includes/Admin/Status.php:133
+#: includes/Admin/Status.php:141
+msgid "More unreadable symbolic links than a backup can report; a restore does not know about the rest"
+msgstr "Több az olvashatatlan szimbolikus link, mint amennyit egy mentés jelenteni tud; a többiről a visszaállítás nem tud"
+
+#: includes/Admin/Status.php:142
+msgid "More unreadable files and directories than a backup can report; a restore does not know about the rest"
+msgstr "Több az olvashatatlan fájl és könyvtár, mint amennyit egy mentés jelenteni tud; a többiről a visszaállítás nem tud"
+
+#: includes/Admin/Status.php:143
 msgid "Symbolic link stored, not followed"
 msgstr "Szimbolikus link mentve, a célja nélkül"
 
-#: includes/Admin/Status.php:134
+#: includes/Admin/Status.php:144
 msgid "Directory outside the backed-up area"
 msgstr "A mentett területen kívüli könyvtár"
 
-#: includes/Admin/Status.php:135
+#: includes/Admin/Status.php:145
 msgid "Implausible modification date, adjusted"
 msgstr "Valószínűtlen módosítási dátum, javítva"
 
-#: includes/Admin/Status.php:136
+#: includes/Admin/Status.php:146
 msgid "Content changed without a date change (found by the periodic check)"
 msgstr "A tartalom dátumváltozás nélkül módosult (az időszakos ellenőrzés találta)"
 
-#: includes/Admin/Status.php:137
+#: includes/Admin/Status.php:147
 msgid "Tables of other installations left out"
 msgstr "Más telepítések táblái kimaradtak"
 
-#: includes/Admin/Status.php:138
+#: includes/Admin/Status.php:148
 msgid "Views or triggers not backed up: outside what a restore may run, or the service does not take them yet"
 msgstr "Nézetek vagy triggerek nem kerültek a mentésbe: kívül esnek azon, amit egy visszaállítás lefuttathat, vagy a szolgáltatás még nem fogadja őket"
 
-#: includes/Admin/Status.php:139
+#: includes/Admin/Status.php:149
 msgid "Views and triggers not backed up: the database did not list them"
 msgstr "Nézetek és triggerek nem kerültek a mentésbe: az adatbázis nem listázta őket"
 
-#: includes/Admin/Status.php:140
+#: includes/Admin/Status.php:150
 msgid "Triggers possibly left out: the database user lacks the TRIGGER privilege"
 msgstr "Triggerek kimaradhattak: az adatbázis-felhasználónak nincs TRIGGER jogosultsága"
 
-#: includes/Admin/Status.php:141
+#: includes/Admin/Status.php:151
 msgid "Triggers backed up that a restore recreates without some of their SQL modes (such as strict mode)"
 msgstr "Mentett triggerek, amelyeket egy visszaállítás néhány SQL-módjuk (például a szigorú mód) nélkül hoz létre újra"
 
-#: includes/Admin/Status.php:142
+#: includes/Admin/Status.php:152
 msgid "Table without a primary key"
 msgstr "Elsődleges kulcs nélküli tábla"
 
-#: includes/Admin/Status.php:143
+#: includes/Admin/Status.php:153
 msgid "Table skipped: no key, large, with TEXT/BLOB columns"
 msgstr "Tábla kihagyva: nincs kulcsa, nagy, és TEXT/BLOB oszlopai vannak"
 
-#: includes/Admin/Status.php:144
+#: includes/Admin/Status.php:154
 msgid "Table structure changed during the backup (dumped again)"
 msgstr "A tábla szerkezete mentés közben megváltozott (újra mentve)"
 
-#: includes/Admin/Status.php:145
+#: includes/Admin/Status.php:155
 msgid "Table dropped during the backup"
 msgstr "A táblát mentés közben törölték"
 
-#: includes/Admin/Status.php:146
+#: includes/Admin/Status.php:156
 msgid "Table chunks will be re-cut next time"
 msgstr "A tábla felosztása a következő mentésnél újra elkészül"
 
-#: includes/Admin/Status.php:147
+#: includes/Admin/Status.php:157
 msgid "Table without a primary key changed while it was read in parts: rows may be missing or doubled"
 msgstr "Az elsődleges kulcs nélküli tábla a részenkénti beolvasás közben megváltozott: egyes sorok hiányozhatnak vagy kétszer szerepelhetnek"
 
-#: includes/Admin/Status.php:148
+#: includes/Admin/Status.php:158
 msgid "wp-config.php kept: it holds this server’s database settings"
 msgstr "A wp-config.php megmaradt: ennek a szervernek az adatbázis-beállításait tartalmazza"
 
-#: includes/Admin/Status.php:149
+#: includes/Admin/Status.php:159
+msgid "Symbolic link of the snapshot not restored: this server does not let PHP make symbolic links; what stands in its place stays"
+msgstr "A mentési pont szimbolikus linkje nem lett visszaállítva: ez a szerver nem engedi, hogy a PHP szimbolikus linket hozzon létre; ami a helyén áll, megmaradt"
+
+#: includes/Admin/Status.php:160
+msgid "A directory of the snapshot was a symbolic link here: it is a directory again with the snapshot’s files, and what the link points to was left as it is"
+msgstr "A mentési pont egyik könyvtára helyén itt szimbolikus link állt: újra könyvtár van ott a mentési pont fájljaival, a link célja pedig változatlan maradt"
+
+#: includes/Admin/Status.php:161
+msgid "A symbolic link of the snapshot was a directory here: the link is back, and the directory was deleted with all that was in it"
+msgstr "A mentési pont egyik szimbolikus linkje helyén itt könyvtár állt: a link visszakerült, a könyvtár pedig teljes tartalmával együtt törlődött"
+
+#: includes/Admin/Status.php:162
+msgid "Not in the snapshot, so the directory that replaced a symbolic link lacks it: it is only where the link pointed to"
+msgstr "Nincs benne a mentési pontban, ezért hiányzik a szimbolikus link helyére került könyvtárból: már csak ott van meg, ahová a link mutatott"
+
+#: includes/Admin/Status.php:163
+msgid "This symbolic link pointed to a directory that contains it: nothing in that directory was deleted, also what the snapshot does not have"
+msgstr "Ez a szimbolikus link egy olyan könyvtárra mutatott, amelyben maga is benne van: abban a könyvtárban semmi nem törlődött, az sem, ami a mentési pontban nincs meg"
+
+#: includes/Admin/Status.php:164
+msgid "Something was made in a directory’s place while the restore put the directory there: it was moved aside, nothing of it was deleted"
+msgstr "Valami létrejött egy könyvtár helyén, miközben a visszaállítás oda tette a könyvtárat: félre lett téve, semmi nem törlődött belőle"
+
+#: includes/Admin/Status.php:165
+msgid "When the restore ended, something else was in the place of a symbolic link: the link, or the directory made for it, stands beside it"
+msgstr "A visszaállítás végén valami más volt egy szimbolikus link helyén: a link vagy a hozzá készült könyvtár mellette található"
+
+#: includes/Admin/Status.php:166
+msgid "Symbolic link of the snapshot not restored: the directory in its place holds files that no restore deletes"
+msgstr "A mentési pont szimbolikus linkje nem lett visszaállítva: a helyén álló könyvtárban olyan fájlok vannak, amelyeket egyetlen visszaállítás sem töröl"
+
+#: includes/Admin/Status.php:167
 msgid "Unreadable directory (nothing below it was deleted)"
 msgstr "Olvashatatlan könyvtár (a tartalmából semmi sem törlődött)"
 
-#: includes/Admin/Status.php:150
+#: includes/Admin/Status.php:168
+msgid "Kept, although the snapshot does not have it: the backup could not read it"
+msgstr "Megtartva, bár a mentési pontban nincs benne: a mentés nem tudta beolvasni"
+
+#: includes/Admin/Status.php:169
+msgid "Left as it is: PHP can neither read nor replace this file, which has the snapshot’s size and date"
+msgstr "Változatlanul hagyva: a PHP sem beolvasni, sem lecserélni nem tudja ezt a fájlt; mérete és dátuma a mentési pontéval egyezik"
+
+#: includes/Admin/Status.php:170
 msgid "Could not be deleted"
 msgstr "Nem sikerült törölni"
 
-#: includes/Admin/Status.php:151
+#: includes/Admin/Status.php:171
 msgid "Downloaded file not checked as a whole (too large for one request); each of its parts was checked"
 msgstr "A letöltött fájl egészében nincs ellenőrizve (túl nagy egy kéréshez); minden része ellenőrizve lett"
 
-#: includes/Admin/Status.php:152
+#: includes/Admin/Status.php:173
+msgid "Visitors were not kept away while the restore switched the network’s tables"
+msgstr "A látogatók akkor is elérték a honlapokat, amikor a visszaállítás a hálózat tábláit váltotta át"
+
+#: includes/Admin/Status.php:174
 msgid "Rows with a duplicate key skipped"
 msgstr "Ismétlődő kulcsú sorok kihagyva"
 
-#: includes/Admin/Status.php:153
+#: includes/Admin/Status.php:175
 msgid "Table imported again after an interruption"
 msgstr "A tábla megszakítás után újra betöltve"
 
-#: includes/Admin/Status.php:154
+#: includes/Admin/Status.php:176
 msgid "Selected path not in the snapshot: left as it is"
 msgstr "A kiválasztott útvonal nincs a mentési pontban: változatlan maradt"
 
-#: includes/Admin/Status.php:155
+#: includes/Admin/Status.php:177
 msgid "Old address not replaced in a table"
 msgstr "A régi cím egy táblában nem lett lecserélve"
 
-#: includes/Admin/Status.php:156
-msgid "Old address kept in a value: with the new address it would not fit its column"
-msgstr "Régi cím megtartva egy értékben: az új címmel nem férne el az oszlopában"
+#: includes/Admin/Status.php:178
+msgid "Old address kept in a value: with the new address it would be too large for its column or this database server, or PHP has too little memory for it"
+msgstr "Régi cím megtartva egy értékben: az új címmel túl nagy lenne az oszlopához vagy ehhez az adatbázisszerverhez, vagy a PHP-nek nincs hozzá elég memóriája"
 
-#: includes/Admin/Status.php:157
+#: includes/Admin/Status.php:179
 msgid "Plugin or theme left switched off after the restore"
 msgstr "A visszaállítás után kikapcsolva maradt bővítmény vagy sablon"
 
-#: includes/Admin/Status.php:158
+#: includes/Admin/Status.php:180
 msgid "The site could not request itself; plugins and theme switched on unchecked"
 msgstr "A honlap nem tudta lekérni önmagát; a bővítmények és a sablon ellenőrzés nélkül kapcsoltak be"
 
-#: includes/Admin/Status.php:159
+#: includes/Admin/Status.php:181
 msgid "The site answers with an error even without the snapshot’s plugins and theme"
 msgstr "A honlap a mentési pont bővítményei és sablonja nélkül is hibával válaszol"
 
-#: includes/Admin/Status.php:160
+#: includes/Admin/Status.php:182
 msgid "Table without the site’s prefix kept: one of that name exists in this database"
 msgstr "A honlap előtagja nélküli tábla megmaradt: ilyen nevű tábla már van ebben az adatbázisban"
 
-#: includes/Admin/Status.php:161
+#: includes/Admin/Status.php:183
 msgid "Table of the snapshot not restored: another table of the snapshot gets the same name here"
 msgstr "A mentési pont táblája nem lett visszaállítva: a mentési pont egy másik táblája itt ugyanezt a nevet kapja"
 
-#: includes/Admin/Status.php:162
+#: includes/Admin/Status.php:184
 msgid "View or trigger of the snapshot not recreated"
 msgstr "A mentési pont nézete vagy triggere nem lett újra létrehozva"
 
-#: includes/Admin/Status.php:163
+#: includes/Admin/Status.php:185
 msgid "Triggers of the snapshot may not be recreated: the database server writes a binary log and its user lacks the SUPER privilege"
 msgstr "Lehet, hogy a mentési pont triggereit nem lehet újra létrehozni: az adatbázis-szerver bináris naplót vezet, és a felhasználójának nincs SUPER jogosultsága"
 
-#: includes/Admin/Status.php:164
+#: includes/Admin/Status.php:186
 msgid "PHP file of the snapshot in wp-admin or wp-includes that the installed WordPress core does not have: not restored"
 msgstr "A mentési pont PHP-fájlja a wp-admin vagy a wp-includes mappában, amely a telepített WordPress-magból hiányzik: nem lett visszaállítva"
 
-#: includes/Admin/Status.php:165
+#: includes/Admin/Status.php:187
 msgid "PHP settings file of the snapshot in wp-admin or wp-includes not restored: it makes PHP load or run other files, or it is not a small regular file"
 msgstr "A mentési pont PHP-beállításfájlja a wp-admin vagy a wp-includes mappában nem lett visszaállítva: más fájlok betöltésére vagy futtatására utasítja a PHP-t, vagy nem kis méretű, közönséges fájl"
 
-#: includes/Admin/Status.php:166
+#: includes/Admin/Status.php:188
 msgid "PHP settings file of the snapshot in the site’s root directory not restored (the site’s own one stays): it loads a file that does not exist on this server (auto_prepend_file) or it is larger than 16 MiB; set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr "A mentési pont PHP-beállításfájlja a webhely gyökérkönyvtárában nem lett visszaállítva (a webhely saját fájlja megmaradt): olyan fájlt tölt be, amely ezen a szerveren nem létezik (auto_prepend_file), vagy nagyobb 16 MiB-nál; ami ezt igényli (például a Wordfence tűzfala), azt állítsd be újra a wp-adminban"
 
-#: includes/Admin/Status.php:167
+#: includes/Admin/Status.php:189
 msgid "Line of the snapshot’s .htaccess turned off: it loads a file that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr "A mentési pont .htaccess fájljának egy sora ki lett kapcsolva: olyan fájlt tölt be, amely ezen a szerveren nem létezik (auto_prepend_file); ami ezt igényli (például a Wordfence tűzfala), azt állítsd be újra a wp-adminban"
 
-#: includes/Admin/Status.php:168
+#: includes/Admin/Status.php:190
 msgid "Line of the site’s own PHP settings file in the root directory (.user.ini, php.ini or .htaccess) turned off: it loads a file that this restore removes or that does not exist on this server (auto_prepend_file); set up again in wp-admin what depends on it (such as Wordfence’s firewall)"
 msgstr "A webhely gyökérkönyvtárában lévő saját PHP-beállításfájl (.user.ini, php.ini vagy .htaccess) egy sora ki lett kapcsolva: olyan fájlt tölt be, amelyet ez a visszaállítás eltávolít, vagy amely ezen a szerveren nem létezik (auto_prepend_file); ami ezt igényli (például a Wordfence tűzfala), azt állítsd be újra a wp-adminban"
 
+#: includes/Admin/Status.php:191
+msgid "Line of the site’s own PHP settings file in the root directory (.user.ini, php.ini or .htaccess) turned on again: this restore had turned it off, and the file it loads is there again"
+msgstr "A webhely gyökérkönyvtárában lévő saját PHP-beállításfájl (.user.ini, php.ini vagy .htaccess) egy sora újra be lett kapcsolva: ez a visszaállítás kapcsolta ki, és a fájl, amelyet betölt, ismét megvan"
+
 #. translators: %d: seconds the update waited
-#: includes/Admin/Status.php:186
+#: includes/Admin/Status.php:209
 #, php-format
 msgid "Backed up; the update waited %d second."
 msgid_plural "Backed up; the update waited %d seconds."
 msgstr[0] "A mentés elkészült; a frissítés %d másodpercig várt."
 msgstr[1] "A mentés elkészült; a frissítés %d másodpercig várt."
 
-#: includes/Admin/Status.php:188
+#: includes/Admin/Status.php:211
 msgid "Not needed: a backup before an update had just finished."
 msgstr "Nem volt rá szükség: egy frissítés előtti mentés épp akkor készült el."
 
-#: includes/Admin/Status.php:190
+#: includes/Admin/Status.php:213
 msgid "The backup failed; the update went ahead."
 msgstr "A mentés nem sikerült; a frissítés lefutott."
 
-#: includes/Admin/Status.php:192
+#: includes/Admin/Status.php:215
 msgid "The backup did not finish in time; the update went ahead, and the backup was stopped so that it does not save a half-updated site."
 msgstr "A mentés nem készült el időben; a frissítés lefutott, a mentés pedig leállt, hogy ne mentsen félig frissített honlapot."
 
-#: includes/Admin/Status.php:194
+#: includes/Admin/Status.php:217
 msgid "A backup was already running; the update went ahead without waiting for it."
 msgstr "Már futott egy mentés; a frissítés lefutott anélkül, hogy megvárta volna."
 
-#: includes/Admin/Status.php:196
+#: includes/Admin/Status.php:219
 msgid "The previous wait for a backup was interrupted; the update went ahead without waiting again."
 msgstr "A mentésre való előző várakozás megszakadt; a frissítés újabb várakozás nélkül lefutott."
 
-#: includes/Admin/Status.php:198
+#: includes/Admin/Status.php:221
 msgid "Waiting for the backup."
 msgstr "Várakozás a mentésre."
 
-#: includes/Admin/Status.php:200
+#: includes/Admin/Status.php:223
 msgid "PHP’s time limit left no time to wait; no backup was asked for and the update went ahead."
 msgstr "A PHP időkorlátja nem hagyott időt a várakozásra; mentés nem indult, és a frissítés lefutott."
 
-#: includes/Admin/Status.php:202
+#: includes/Admin/Status.php:225
 msgid "The wpKamra service could not be reached or refused the backup; the update went ahead."
 msgstr "A wpKamra szolgáltatás nem volt elérhető, vagy elutasította a mentést; a frissítés lefutott."
 
 #. translators: %s: time span, e.g. "5 minutes"
-#: includes/Admin/Status.php:211
+#: includes/Admin/Status.php:234
 #, php-format
 msgid "%s ago"
 msgstr "%s ezelőtt"
 
-#: includes/Cli/Command.php:74
+#: includes/Cli/Command.php:82
 msgid "This site is already connected to wpKamra. Disconnect it in Kamra Backup → Settings first."
 msgstr "Ez a honlap már csatlakozik a wpKamrához. Előbb válaszd le a Kamra Backup → Beállítások oldalon."
 
-#: includes/Cli/Command.php:76
+#: includes/Cli/Command.php:84
 msgid "Connect key:"
 msgstr "Csatlakozási kulcs:"
 
+#. translators: %s: a command line option, "--without-address-check"
+#: includes/Cli/Command.php:90
+#, php-format
+msgid "The site can ask the service for work instead: run the command again with %s."
+msgstr "Ehelyett a honlap is kérhet feladatot a szolgáltatástól: futtasd újra a parancsot ezzel a kapcsolóval: %s."
+
 #. translators: %s: job ID
-#: includes/Cli/Command.php:103 includes/Cli/Command.php:259
-#: includes/Cli/Command.php:267
+#: includes/Cli/Command.php:115 includes/Cli/Command.php:345
+#: includes/Cli/Command.php:353
 #, php-format
 msgid "Job ID: %s"
 msgstr "Futás azonosítója: %s"
 
-#. translators: %d: the largest number of snapshots in one listing
 #: includes/Cli/Command.php:149
+msgid "This site is set never to ask the service for work (Kamra Backup → Settings)."
+msgstr "A beállítás szerint ez a honlap soha nem kér feladatot a szolgáltatástól (Kamra Backup → Beállítások)."
+
+#. translators: %s: technical reason
+#: includes/Cli/Command.php:154
+#, php-format
+msgid "The PHP of the command line cannot open the plugin’s backup state: %s. It needs the PHP extensions that the site’s own PHP has."
+msgstr "A parancssor PHP-ja nem tudja megnyitni a bővítmény mentési állapotát: %s. Ugyanazok a PHP-kiterjesztések kellenek hozzá, amelyek a honlap saját PHP-jában megvannak."
+
+#. translators: %d: number of steps
+#: includes/Cli/Command.php:157
+#, php-format
+msgid "Steps done: %d"
+msgstr "Elvégzett lépések: %d"
+
+#: includes/Cli/Command.php:161
+msgid "The wpKamra service could not be asked for work:"
+msgstr "Nem sikerült feladatot kérni a wpKamra szolgáltatástól:"
+
+#: includes/Cli/Command.php:164
+msgid "Another process of this site is already working."
+msgstr "A honlap egy másik folyamata már dolgozik."
+
+#: includes/Cli/Command.php:168
+msgid "The wpKamra service starts this site’s backups itself and checks whether it can reach the site. Run the command again in a minute to learn whether the site has to ask for work."
+msgstr "A honlap mentéseit a wpKamra szolgáltatás maga indítja, és ellenőrzi, hogy eléri-e a honlapot. Futtasd újra a parancsot egy perc múlva, hogy megtudd, kell-e a honlapnak feladatot kérnie."
+
+#: includes/Cli/Command.php:170
+msgid "At the moment the wpKamra service starts this site’s backups itself, so the site does not have to ask for work."
+msgstr "A honlap mentéseit jelenleg a wpKamra szolgáltatás maga indítja, ezért a honlapnak nem kell feladatot kérnie."
+
+#: includes/Cli/Command.php:174
+msgid "There is nothing more to do now."
+msgstr "Most nincs több teendő."
+
+#: includes/Cli/Command.php:178
+msgid "The next steps run in the site’s own PHP."
+msgstr "A következő lépések a honlap saját PHP-jában futnak."
+
+#: includes/Cli/Command.php:180
+msgid "The job is not finished, but has no step for this process now. Run the command again later."
+msgstr "A művelet még nem fejeződött be, de most nincs olyan lépése, amelyet ez a folyamat elvégezhetne. Futtasd újra a parancsot később."
+
+#. translators: %d: the largest number of snapshots in one listing
+#: includes/Cli/Command.php:223
 #, php-format
 msgid "The limit must be a number from 1 to %d."
 msgstr "A --limit értéke 1 és %d közötti szám lehet."
 
-#: includes/Cli/Command.php:152
+#: includes/Cli/Command.php:226
 msgid "Use a cursor that an earlier listing named."
 msgstr "Olyan kurzort adj meg, amelyet egy korábbi listázás kiírt."
 
 #. translators: %s: the cursor of the next page
-#: includes/Cli/Command.php:174
+#: includes/Cli/Command.php:248
 #, php-format
 msgid "Older snapshots: --cursor=%s"
 msgstr "Régebbi mentési pontok: --cursor=%s"
 
-#: includes/Cli/Command.php:228
+#: includes/Cli/Command.php:307
 msgid "Use a snapshot ID that wp kamra-backup snapshots lists."
 msgstr "Olyan mentésipont-azonosítót adj meg, amelyet a wp kamra-backup snapshots kilistáz."
 
-#: includes/Cli/Command.php:251
+#: includes/Cli/Command.php:311
+msgid "--subsite chooses what to restore by itself: leave out --scope, --tables and --paths."
+msgstr "A --subsite önmagában megadja, mit kell visszaállítani: hagyd el a --scope, a --tables és a --paths kapcsolót."
+
+#: includes/Cli/Command.php:334
 msgid "A restore of this site is still running or waits for a decision in Kamra Backup → Restore. Start another one when it has finished."
 msgstr "A honlap egyik visszaállítása még fut, vagy döntésre vár a Kamra Backup → Visszaállítás oldalon. Újat akkor indíts, ha az befejeződött."
 
-#: includes/Cli/Command.php:393 includes/Plugin.php:549
+#. translators: 1: address of a site, 2: its tables, such as wp_2_*, 3: its folders
+#: includes/Cli/Command.php:468
+#, php-format
+msgid "Only the site %1$s of the network is restored: its database tables (%2$s) and its uploads (%3$s)."
+msgstr "A hálózatból csak ez a honlap áll vissza: %1$s. Ez az adatbázistábláit (%2$s) és a feltöltéseit (%3$s) érinti."
+
+#: includes/Cli/Command.php:510 includes/Job/PollHook.php:449
+#: includes/Plugin.php:616
 msgid "This site is not connected to wpKamra."
 msgstr "Ez a honlap nincs a wpKamrához csatlakoztatva."
 
-#: includes/Cli/Command.php:402
+#: includes/Cli/Command.php:519
 msgid "Kamra Backup works on the main site of the main network only."
 msgstr "A Kamra Backup csak a fő hálózat fő honlapján működik."
 
-#: includes/Cli/Command.php:418
+#: includes/Cli/Command.php:529
 msgid "Run this command as the user that owns the Kamra Backup state directory (the user the site’s PHP runs as), for example with sudo -u: files it would create there could not be read by the site."
 msgstr "Ezt a parancsot a Kamra Backup állapotkönyvtárának tulajdonosaként futtasd (azzal a felhasználóval, amelyként a honlap PHP-ja fut), például a sudo -u segítségével: az általa ott létrehozott fájlokat a honlap nem tudná olvasni."
 
-#: includes/Plugin.php:92 kamra-backup.php:30
+#: includes/Plugin.php:106 kamra-backup.php:31
 msgid "Kamra Backup requires a 64-bit PHP build. Ask your host to switch to 64-bit PHP."
 msgstr "A Kamra Backuphoz 64 bites PHP szükséges. Kérd meg a tárhelyszolgáltatódat, hogy váltson 64 bites PHP-ra."
 
-#: includes/Plugin.php:719
-msgid "A site cannot be restored onto a multisite network. Install a single WordPress site for it."
-msgstr "Honlapot nem lehet többhonlapos (multisite) hálózatra visszaállítani. Telepíts hozzá egy önálló WordPress-honlapot."
+#: includes/Plugin.php:702
+msgid "The restore of the whole network from this snapshot is not completed yet. One of its sites can be restored after that."
+msgstr "A teljes hálózat visszaállítása ebből a mentési pontból még nem fejeződött be. Utána már egyetlen honlapját is vissza lehet állítani."
 
-#: includes/Plugin.php:722
+#: includes/Plugin.php:806
 msgid "This site is already connected to wpKamra. Disconnect it first to restore another site onto it."
 msgstr "Ez a honlap már csatlakozik a wpKamrához. Ha egy másik honlapot szeretnél rá visszaállítani, előbb válaszd le."
 
+#. translators: %s: error message of the database server
+#: includes/Restore/FreshFlow.php:62
+#, php-format
+msgid "The database of this network cannot be checked: %s"
+msgstr "Ennek a hálózatnak az adatbázisát nem lehet ellenőrizni: %s"
+
+#: includes/Restore/FreshFlow.php:65
+msgid "This network has other sites already, which a restore would remove. A backed-up network can only be restored onto a new network that has nothing but its main site."
+msgstr "Ennek a hálózatnak már vannak további honlapjai, amelyeket a visszaállítás eltávolítana. Mentett hálózatot csak olyan új hálózatra lehet visszaállítani, amelyben a fő honlapon kívül semmi sincs."
+
+#: includes/Restore/FreshFlow.php:66
+msgid "The main site of this network is not its first site. A backed-up network can only be restored onto a new network, as WordPress sets it up."
+msgstr "Ennek a hálózatnak nem az első honlapja a fő honlapja. Mentett hálózatot csak új hálózatra lehet visszaállítani, úgy, ahogyan a WordPress létrehozta."
+
+#: includes/Restore/FreshFlow.php:67
+msgid "The main site of this network is not at the address that wp-config.php gives the network, or the address has a port. A backed-up network can only be restored onto a new network, as WordPress sets it up."
+msgstr "Ennek a hálózatnak a fő honlapja nem azon a címen van, amelyet a wp-config.php a hálózatnak megad, vagy a címben portszám van. Mentett hálózatot csak új hálózatra lehet visszaállítani, úgy, ahogyan a WordPress létrehozta."
+
+#: includes/Restore/FreshFlow.php:68
+msgid "This database also holds the tables of another WordPress whose table prefix begins like this network’s, and a restore could replace them. Use a database of its own for the network."
+msgstr "Ebben az adatbázisban egy másik WordPress táblái is ott vannak, amelyek táblaelőtagja ugyanúgy kezdődik, mint ezé a hálózaté, és a visszaállítás felülírhatná őket. Használj külön adatbázist a hálózathoz."
+
 #. translators: %s: error message
-#: includes/Restore/FreshFlow.php:57
+#: includes/Restore/FreshFlow.php:105
 #, php-format
 msgid "The site is connected, but the restore could not be requested: %s Start it again on the Restore screen."
 msgstr "A honlap csatlakozott, de a visszaállítást nem sikerült kezdeményezni: %s Indítsd újra a Visszaállítás oldalon."
 
-#: includes/Restore/FreshFlow.php:92
+#: includes/Restore/FreshFlow.php:140
 msgid "There is no restore of an existing site to start."
 msgstr "Nincs elindítható visszaállítás meglévő honlaphoz."
 
-#: includes/Restore/FreshFlow.php:110
+#: includes/Restore/FreshFlow.php:158
 msgid "No restore is waiting for a decision."
 msgstr "Nincs döntésre váró visszaállítás."
 
 #. translators: 1: WordPress version, 2: PHP version
-#: includes/Restore/FreshFlow.php:117
+#: includes/Restore/FreshFlow.php:165
 #, php-format
 msgid "WordPress %1$s does not run on this server’s PHP %2$s. Keep the current WordPress core instead."
 msgstr "A WordPress %1$s nem fut ennek a szervernek a PHP %2$s verzióján. Tartsd meg inkább a jelenlegi WordPress-magot."
 
-#: includes/Restore/FreshFlow.php:124
+#: includes/Restore/FreshFlow.php:172
 msgid "Choose how to restore WordPress core."
 msgstr "Válaszd ki, hogyan álljon vissza a WordPress-mag."
 
-#: includes/Restore/Requests.php:53
+#: includes/Restore/Requests.php:56
 msgid "Restoring needs the PHP extension pdo_sqlite, which this server does not have. Backups work without it. Ask your host to enable it before you restore."
 msgstr "A visszaállításhoz kell a pdo_sqlite PHP-kiterjesztés, ami ezen a szerveren nincs meg. A mentések nélküle is működnek. Kérd meg a tárhelyszolgáltatódat, hogy kapcsolja be, mielőtt visszaállítasz."
 
-#: includes/Restore/Requests.php:62
+#: includes/Restore/Requests.php:65
 msgid "Restoring needs the plugin’s backup state in SQLite, but it is still in the file store that the plugin uses without pdo_sqlite. The plugin moves it to SQLite by itself on the next page load or backup request while no backup is running (WP-CLI does not move it). Try again after the current backup has finished."
 msgstr "A visszaállításhoz a bővítmény mentési állapotának SQLite-ban kell lennie, de az még abban a fájlalapú tárolóban van, amelyet a bővítmény pdo_sqlite nélkül használ. A bővítmény magától átteszi SQLite-ba a következő oldalbetöltéskor vagy mentési kéréskor, amikor nem fut mentés (a WP-CLI nem teszi át). Próbáld újra, ha az aktuális mentés befejeződött."
 
 #. translators: %s: technical reason, e.g. "the state store is locked"
-#: includes/Restore/Requests.php:73
+#: includes/Restore/Requests.php:76
 #, php-format
 msgid "Restoring needs the plugin’s backup state in SQLite, but moving it there from the file store that the plugin uses without pdo_sqlite failed: %s. The plugin tries again on the next page load; backups keep working meanwhile."
 msgstr "A visszaállításhoz a bővítmény mentési állapotának SQLite-ban kell lennie, de nem sikerült áttenni oda abból a fájlalapú tárolóból, amelyet a bővítmény pdo_sqlite nélkül használ: %s. A bővítmény a következő oldalbetöltéskor újra megpróbálja; a mentések addig is működnek."
 
-#: includes/State/Pairing.php:136
+#: includes/Restore/Subsites.php:117
+msgid "Users, and which role they have on the site, are not restored: the network keeps them for all of its sites together."
+msgstr "A felhasználók és a honlapon betöltött szerepköreik nem állnak vissza: ezeket a hálózat az összes honlapjához közösen tárolja."
+
+#: includes/Restore/Subsites.php:118
+msgid "The network’s own settings and tables are not restored, nor are tables that a plugin keeps for all sites together."
+msgstr "A hálózat saját beállításai és táblái nem állnak vissza, és azok a táblák sem, amelyeket egy bővítmény az összes honlaphoz közösen használ."
+
+#: includes/Restore/Subsites.php:119
+msgid "Plugins and themes are not restored. The site switches back to those it used at the time of the snapshot; check that the network still has them."
+msgstr "A bővítmények és a sablonok nem állnak vissza. A honlap azokra vált vissza, amelyeket a mentési pont idején használt: ellenőrizd, hogy megvannak-e még a hálózatban."
+
+#: includes/Restore/Subsites.php:120
+msgid "The site’s address in the network stays as it is. If it has changed since the snapshot, the restored settings and content name the old one."
+msgstr "A honlap címe a hálózatban nem változik. Ha a mentési pont óta más lett, a visszaállított beállításokban és tartalomban a régi cím szerepel."
+
+#: includes/Restore/Subsites.php:121
+msgid "Tables that the site got after the snapshot stay. A plugin’s table that is missing from the site and from its last backup is not restored: name it under “Selected tables and folders”."
+msgstr "A mentési pont után létrejött táblák megmaradnak. Egy bővítmény olyan táblája, amely a honlapról és a legutóbbi mentéséből is hiányzik, nem áll vissza: add meg a nevét a „Kiválasztott táblák és mappák” alatt."
+
+#: includes/Restore/Subsites.php:132
+msgid "This WordPress is not a multisite network."
+msgstr "Ez a WordPress nem többhonlapos (multisite) hálózat."
+
+#: includes/Restore/Subsites.php:166
+msgid "Choose the site of the network to restore."
+msgstr "Válaszd ki, hogy a hálózat melyik honlapját állítsuk vissza."
+
+#. translators: %s: what the administrator gave, a number or an address
+#: includes/Restore/Subsites.php:177
+#, php-format
+msgid "This network has no site with the number or address %s. A site that was deleted for good comes back only with a restore of the whole network."
+msgstr "Ebben a hálózatban nincs ilyen számú vagy című honlap: %s. A véglegesen törölt honlap csak a teljes hálózat visszaállításával hozható vissza."
+
+#. translators: %s: address of a site
+#: includes/Restore/Subsites.php:191
+#, php-format
+msgid "The site %s cannot be restored by itself: the tables of the network’s first site and the uploads of its main site are not kept apart from the rest. Restore everything, or name the tables and folders under “Selected tables and folders”."
+msgstr "Ez a honlap önmagában nem állítható vissza: %s. A hálózat első honlapjának táblái és a fő honlapjának feltöltései nem különülnek el a többitől. Állíts vissza mindent, vagy add meg a táblákat és a mappákat a „Kiválasztott táblák és mappák” alatt."
+
+#. translators: %s: address of a site
+#: includes/Restore/Subsites.php:195
+#, php-format
+msgid "The site %s is flagged for deletion. Remove the flag under Network Admin → Sites first."
+msgstr "Ez a honlap törlésre van megjelölve: %s. Előbb távolítsd el a törlési jelzőt a Hálózat kezelő → Honlapok oldalon."
+
+#. translators: 1: address of a site, 2: its number
+#: includes/Restore/Subsites.php:200
+#, php-format
+msgid "The site %1$s was created after this snapshot, in which its number, %2$s, belongs to no site or to another one. Choose a newer snapshot."
+msgstr "Ez a honlap a mentési pont után jött létre: %1$s. A mentési pontban a száma (%2$s) egyetlen honlapé sem, vagy egy másiké. Válassz újabb mentési pontot."
+
+#. translators: 1: address of a site, 2: the largest number of tables
+#: includes/Restore/Subsites.php:316
+#, php-format
+msgid "The site %1$s has more than %2$s tables, too many to restore it by itself. Restore the whole network."
+msgstr "Ennek a honlapnak több mint %2$s táblája van, ez túl sok ahhoz, hogy önmagában visszaállítható legyen: %1$s. Állítsd vissza a teljes hálózatot."
+
+#: includes/State/Pairing.php:160
 msgid "Enter the connect key."
 msgstr "Add meg a csatlakozási kulcsot."
 
-#: includes/State/Pairing.php:154
+#: includes/State/Pairing.php:226
 msgid "Enter the restore key (it starts with wpkr_)."
 msgstr "Add meg a visszaállítási kulcsot (wpkr_ előtaggal kezdődik)."
 
-#: includes/State/Pairing.php:193
+#: includes/State/Pairing.php:237
+msgid "A restore key works only for a site that the service can reach. Remove what keeps the service out and try again, or restore the site with the standalone restorer."
+msgstr "A visszaállítási kulcs csak olyan honlapon működik, amelyet a szolgáltatás elér. Szüntesd meg, ami a szolgáltatást távol tartja, és próbáld újra, vagy állítsd vissza a honlapot az önálló visszaállítóval."
+
+#: includes/State/Pairing.php:268
 msgid "Enter a valid https address for the wpKamra service."
 msgstr "Adj meg érvényes https-címet a wpKamra szolgáltatáshoz."
 
-#: includes/State/Pairing.php:198
+#: includes/State/Pairing.php:273
 msgid "This site must be served over https to connect."
 msgstr "A csatlakozáshoz a honlapnak https-en keresztül kell elérhetőnek lennie."
 
 #. translators: %s: error message
-#: includes/State/Pairing.php:237
+#: includes/State/Pairing.php:312
 #, php-format
 msgid "The wpKamra service could not be reached: %s"
 msgstr "A wpKamra szolgáltatás nem érhető el: %s"
 
+#: includes/State/Pairing.php:325
+msgid "This wpKamra service cannot connect a site without checking its address yet. Ask your provider to update it, or remove what keeps the service out of this site."
+msgstr "Ez a wpKamra szolgáltatás még nem tud honlapot csatlakoztatni a cím ellenőrzése nélkül. Kérd meg a szolgáltatódat, hogy frissítse, vagy szüntesd meg, ami a szolgáltatást távol tartja ettől a honlaptól."
+
 #. translators: %s: reason given by the service
-#: includes/State/Pairing.php:248
+#: includes/State/Pairing.php:327
 #, php-format
 msgid "The wpKamra service refused the connection: %s"
 msgstr "A wpKamra szolgáltatás elutasította a csatlakozást: %s"
 
-#: includes/State/Pairing.php:253
+#: includes/State/Pairing.php:336
 msgid "The wpKamra service sent an invalid answer."
 msgstr "A wpKamra szolgáltatás érvénytelen választ küldött."
 
 #. translators: %s: technical reason, e.g. "pdo_sqlite is not available"
-#: includes/State/Pairing.php:285
+#: includes/State/Pairing.php:368
 #, php-format
 msgid "The site was not connected, because the plugin’s local backup state cannot be opened: %s. The key was not used; fix the problem and try again."
 msgstr "A honlap csatlakoztatása nem sikerült, mert a bővítmény helyi mentési állapota nem nyitható meg: %s. A kulcs nem lett felhasználva; hárítsd el a hibát, majd próbáld újra."
 
-#: kamra-backup.php:31
+#: kamra-backup.php:32
 msgid "Plugin could not be activated"
 msgstr "A bővítményt nem sikerült bekapcsolni"
 

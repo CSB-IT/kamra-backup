@@ -7,33 +7,43 @@
  *          into the imported one by (option_name, option_value, autoload),
  *          never option_id (REVIEW-PHASE0 §2 M2; rows that already match
  *          are left alone), so the site stays paired with the identity it
- *          has now. Then one RENAME TABLE batch: each live table to
+ *          has now, and the plugin stays active, on a network in its list
+ *          too (ActivePlugins), and a site that asks for its steps goes on
+ *          asking (PollEvent). Then one RENAME TABLE batch: each live table to
  *          kbo<tok>_<n>, each temp table to its name; with a full database
  *          scope, the site's tables the snapshot lacks go to the backup set
  *          too. lock_wait_timeout is 10 s, retried a few times (L5),
  *          counted across ticks. The batch is all or nothing, so the
  *          presence of the temp tables tells whether it happened (a tick
- *          that died after it resumes). Right after it the job notes the
+ *          that died after it resumes; one that finds the server still at
+ *          the statement waits for it, TableSwapper::lock). A set of more
+ *          than SwapBatches::SINGLE tables, a network of hundreds of sites,
+ *          takes minutes: it is switched in batches over several ticks,
+ *          behind WordPress's maintenance page (OpenSwap, SwapGate, GitLab
+ *          #1233). Right after it the job notes the
  *          switch (Partial) and WordPress's object cache is flushed.
  *  fixup:  foreign keys of other tables that followed a replaced parent
  *          into the backup set are pointed at the restored table again;
  *          the backup set's own foreign keys and CHECKs are dropped (their
- *          names are unique per database); the restored tables' CHECKs get
+ *          names are unique per database), and those of the sets that
+ *          restores before this one left; the restored tables' CHECKs get
  *          their names back and their foreign keys are added (H1). Every
  *          change is checked against information_schema first, so the step
  *          can repeat; a constraint dropped to be added again (a repointed
  *          foreign key, a CHECK under its temp name) is noted in the cursor
  *          and checkpointed before the DROP, and the noted ones that are
  *          missing are added on every pass (GitLab #553). One that cannot
- *          be added fails the job (restore_foreign_keys).
+ *          be added fails the job (restore_foreign_keys). Table by table,
+ *          as far as the tick's time goes (cursor "fix", "fix_at").
  *  drop:   the backup set (only now), the progress table, and backup sets
- *          older restores kept.
+ *          older restores kept; also over several ticks.
  *
- * The RENAME batch, its detection and the restored tables' constraints are
- * TableSwapper's, the engine the standalone restorer shares (GitLab #669);
- * this phase keeps the plugin's own steps around them (the options copy,
- * the active plugins, other tables' foreign keys, the backup set's
- * constraints), its retry policy across ticks, counters and failures.
+ * The RENAME batch, its detection, the restored tables' constraints and
+ * the other tables' foreign keys are TableSwapper's, the engine the
+ * standalone restorer shares (GitLab #669); this phase keeps the plugin's
+ * own steps around them (the options copy, the active plugins, the backup
+ * set's constraints), its notes, its retry policy across ticks, counters
+ * and failures.
  *
  * @package KamraBackup
  */
@@ -48,6 +58,7 @@ use KamraBackup\Db\TableLister;
 use KamraBackup\Job\Context;
 use KamraBackup\Job\Deadline;
 use KamraBackup\Job\Failure;
+use KamraBackup\Job\Host;
 use KamraBackup\Job\Job;
 use KamraBackup\Job\Phase;
 
@@ -73,6 +84,10 @@ final class DbSwapPhase implements Phase {
 	private $target;
 	/** @var TableSwapper */
 	private $sw;
+	/** @var array<int,array<string,mixed>> the restored tables with constraints, by ordinal (fix_list) */
+	private $constrained = array();
+	/** @var string[] constraints that could not be added in this tick */
+	private $failed = array();
 	/** @var int the lock wait in seconds (tests shorten it) */
 	private static $lock_wait = self::LOCK_WAIT;
 
@@ -106,12 +121,13 @@ final class DbSwapPhase implements Phase {
 						$job->set_cursor( 'state', 'fixup' );
 						break;
 					case 'fixup':
-						$this->fixup( $job );
+						if ( ! $this->fixup( $job, $deadline ) ) {
+							return false;
+						}
 						$job->set_cursor( 'state', 'drop' );
 						break;
 					default:
-						$this->drop( $job );
-						return true;
+						return $this->drop( $job, $deadline );
 				}
 				$this->ctx->checkpoint( $job );
 			}
@@ -146,6 +162,17 @@ final class DbSwapPhase implements Phase {
 	}
 
 	private function rename( Job $job, Deadline $deadline ): bool {
+		if ( ! $this->sw->lock( $this->tok, OpenSwap::wait( $deadline ) ) ) {
+			$job->count( 'restore_swap_waits' ); // a killed tick's RENAME still runs in the server
+			return false;
+		}
+		$open = SwapBatches::of( $this->db, $this->tok, $this->sw );
+		if ( null !== $open && $open->begun() ) {
+			return $this->batches( $job, $open, $deadline );
+		}
+		if ( null === $open ) {
+			$this->refuse_problems( $job ); // the switch was ended meanwhile, by this job or by a visit
+		}
 		$scope  = RestoreScope::of( $job );
 		$tables = $this->ctx->restore()->tables();
 		$live   = $this->sw->live();
@@ -198,12 +225,103 @@ final class DbSwapPhase implements Phase {
 			}
 		}
 		$this->target->check_replace( array_column( $set, 0 ), $there );
-		$this->copy_options( $job, $there );
+		$plugins = new ActivePlugins( $this->ctx, $this->db );
+		if ( $this->ctx->env->is_multisite() ) {
+			$meta = $this->ctx->env->table_prefix() . 'sitemeta';
+			$this->target->adapt_network_plugins( $plugins, $job, Connection::ident( $meta ), isset( $there[ $meta ] ) ? $this->imported( $meta ) : null );
+		}
+		$this->copy_options( $job, $there, $plugins );
+		$blogs = $this->ctx->env->is_multisite() ? $this->imported( $this->ctx->env->table_prefix() . 'blogs' ) : null;
+		if ( $this->target->switching( $this->ctx, $this->db, $this->tok, $blogs, array_column( $set, 0 ) ) ) {
+			$this->ctx->checkpoint( $job );
+		}
+		$open = new SwapBatches( $this->db, new Progress( $this->db, $this->tok ), $this->sw );
+		$list = array( $set, array_column( $tables, 'ord' ), $live, $ci, $this->ctx->env->table_prefix() );
+		if ( SwapBatches::needed( count( $set ) ) ) {
+			$open->write( ...$list );
+			return $this->batches( $job, $open, $deadline );
+		}
+		$open->note( ...$list ); // for the restore after this one, should it end before its fixup
 		if ( ! $this->rename_batch( $job, $pairs, $deadline ) ) {
 			return false;
 		}
 		$this->swapped( $job );
 		return true;
+	}
+
+	/**
+	 * Switch a very large set's next batches (OpenSwap). As long as none is
+	 * through, a lock is tried as often as for the single statement, and a
+	 * failure leaves the site as it was, open to visitors; after that a lock
+	 * is waited for. A switch that was taken back (GitLab #1260) fails the
+	 * job as if nothing had been switched.
+	 */
+	private function batches( Job $job, SwapBatches $open, Deadline $deadline ): bool {
+		$swap = new OpenSwap( $this->ctx, $this->db );
+		$did  = false;
+		$note = function () use ( $job ): void {
+			if ( 1 !== (int) $job->run( 'db_switching', 0 ) ) {
+				$job->set_run( 'db_switching', 1 ); // Partial
+				$this->ctx->checkpoint( $job );
+			}
+		};
+		if ( $open->begun() ) {
+			$note();
+		}
+		try {
+			$did = $swap->go_on(
+				$open,
+				$deadline,
+				function ( SqlError $e ) use ( $job, $deadline, $open ): bool {
+					return $open->begun() ? $this->try_later( $job, $deadline ) : $this->try_again( $e, $job, $deadline );
+				},
+				static function ( int $tables ) use ( $job, $note, $swap ): void {
+					$job->work( $tables );
+					$job->count( 'restore_swap_batches' );
+					if ( $swap->unguarded() ) {
+						OpenSwap::warn_unguarded( $job );
+					}
+					$note();
+				}
+			);
+		} finally {
+			if ( ! $did && ! $open->begun() ) {
+				$swap->gate()->open();
+			}
+		}
+		if ( $did ) {
+			if ( null === $open->went_back() ) {
+				$this->swapped( $job );
+			} else {
+				$swap->undone( $this->tok, $job );
+			}
+			$this->ctx->checkpoint( $job );
+			$swap->done( $open );
+			$this->refuse_problems( $job );
+		}
+		return $did;
+	}
+
+	/**
+	 * A switch in batches that left tables out went on to its end, or it was
+	 * taken back, and the site is open again; the job fails with the tables'
+	 * names (GitLab #1251), or with why nothing was switched (#1260).
+	 *
+	 * @throws Failure When one of them is so.
+	 */
+	private function refuse_problems( Job $job ): void {
+		$problems = SwapBatches::problems( $this->db, $this->tok );
+		$undone   = SwapBatches::undone( $this->db, $this->tok );
+		if ( ! $problems && null === $undone ) {
+			return;
+		}
+		if ( null === $undone ) {
+			$this->swapped( $job );
+		} else {
+			( new OpenSwap( $this->ctx, $this->db ) )->undone( $this->tok, $job );
+		}
+		$this->ctx->checkpoint( $job );
+		throw new Failure( Failure::RESTORE_SWAP, SwapBatches::report( $undone, $problems ) );
 	}
 
 	/**
@@ -214,6 +332,7 @@ final class DbSwapPhase implements Phase {
 	 */
 	private function swapped( Job $job ): void {
 		$job->set_run( 'db_swapped', 1 );
+		$this->target->switched( $this->ctx, $this->tok );
 		$this->ctx->env->flush_object_cache();
 	}
 
@@ -228,18 +347,8 @@ final class DbSwapPhase implements Phase {
 	private function rename_batch( Job $job, array $pairs, Deadline $deadline ): bool {
 		$done = $this->sw->rename(
 			$pairs,
-			static function ( SqlError $e ) use ( $job, $deadline ): bool {
-				$job->count( 'restore_rename_retries' );
-				$try = (int) $job->cursor( 'rename_tries', 0 ) + 1;
-				$job->set_cursor( 'rename_tries', $try );
-				if ( $try >= self::RENAME_TRIES ) {
-					throw new Failure( Failure::RESTORE_SWAP, 'the tables stayed locked: ' . $e->getMessage() );
-				}
-				if ( ! $deadline->fits( self::$lock_wait + 2 ) ) {
-					return false; // the next tick tries again
-				}
-				sleep( 1 );
-				return true;
+			function ( SqlError $e ) use ( $job, $deadline ): bool {
+				return $this->try_again( $e, $job, $deadline );
 			}
 		);
 		if ( $done ) {
@@ -249,24 +358,60 @@ final class DbSwapPhase implements Phase {
 	}
 
 	/**
+	 * After a RENAME that met a lock: whether to try again in this tick.
+	 *
+	 * @throws Failure After RENAME_TRIES attempts.
+	 */
+	private function try_again( SqlError $e, Job $job, Deadline $deadline ): bool {
+		$try = (int) $job->cursor( 'rename_tries', 0 ) + 1;
+		$job->set_cursor( 'rename_tries', $try );
+		if ( $try >= self::RENAME_TRIES ) {
+			$job->count( 'restore_rename_retries' );
+			throw new Failure( Failure::RESTORE_SWAP, 'the tables stayed locked: ' . $e->getMessage() );
+		}
+		return $this->try_later( $job, $deadline );
+	}
+
+	/**
+	 * The same without a bound of its own: the site is switched in part, and
+	 * the service's no-progress limit ends a job that gets no further.
+	 */
+	private function try_later( Job $job, Deadline $deadline ): bool {
+		$job->count( 'restore_rename_retries' );
+		if ( ! $deadline->fits( self::$lock_wait + 2 ) ) {
+			return false; // the next tick tries again
+		}
+		Host::pause( 1 );
+		return true;
+	}
+
+	/**
+	 * The imported table (quoted) that becomes $name; null when the restore
+	 * does not replace it.
+	 */
+	private function imported( string $name ): ?string {
+		$ord = null;
+		foreach ( $this->ctx->restore()->tables() as $t ) {
+			if ( $this->target->final_name( $t['name'] ) === $name ) {
+				$ord = $t['ord'];
+			}
+		}
+		return null === $ord ? null : Connection::ident( Names::temp( $this->tok, $ord ) );
+	}
+
+	/**
 	 * Copy the plugin's own options from the live options table into the
 	 * imported one by (option_name, option_value, autoload).
 	 *
 	 * @param array<string,bool> $live
 	 */
-	private function copy_options( Job $job, array $live ): void {
+	private function copy_options( Job $job, array $live, ActivePlugins $plugins ): void {
 		$options = $this->ctx->env->table_prefix() . 'options';
-		$ord     = null;
-		foreach ( $this->ctx->restore()->tables() as $t ) {
-			if ( $this->target->final_name( $t['name'] ) === $options ) {
-				$ord = $t['ord'];
-			}
-		}
-		if ( null === $ord || ! isset( $live[ $options ] ) ) {
+		$dst     = $this->imported( $options );
+		if ( null === $dst || ! isset( $live[ $options ] ) ) {
 			return;
 		}
 		$src  = Connection::ident( $options );
-		$dst  = Connection::ident( Names::temp( $this->tok, $ord ) );
 		$like = "option_name LIKE '" . self::OPTION_LIKE . "'";
 		$want = array();
 		foreach ( $this->db->all( "SELECT option_name, option_value, autoload FROM {$src} WHERE {$like}" ) as $r ) {
@@ -296,74 +441,148 @@ final class DbSwapPhase implements Phase {
 			++$n;
 		}
 		$job->count( 'restore_options_copied', $n );
-		$this->target->adapt_plugins( new ActivePlugins( $this->ctx, $this->db ), $job, $dst );
+		PollEvent::keep( $this->db, $src, $dst );
+		$this->target->adapt_plugins( $plugins, $job, $dst );
 	}
 
-	private function fixup( Job $job ): void {
+	/**
+	 * Table by table (TableSwapper::repoint), as far as the time goes; at
+	 * least one table each time.
+	 */
+	private function fixup( Job $job, Deadline $deadline ): bool {
 		$set     = $this->set( $job );
 		$backups = array();
 		foreach ( $set as $e ) {
 			$backups[ Names::backup( $this->tok, $e[1] ) ] = $e[0];
 		}
-		if ( ! $backups ) {
-			return;
+		$aside = array( new TableSet( $this->db, $this->tok ) );
+		foreach ( TableSet::tokens( $this->ctx->kv() ) as $tok ) {
+			if ( $tok !== $this->tok ) { // a restore that ended after its switch, before it came to this
+				$aside[]  = new TableSet( $this->db, $tok );
+				$backups += SwapBatches::names( $this->db, $tok );
+			}
 		}
-		$in = implode( ', ', array_map( array( $this->db, 'quote' ), array_map( 'strval', array_keys( $backups ) ) ) );
-		// 1. other live tables' foreign keys that followed a parent into the backup set
+		$steps = array(
+			'others'   => function ( string $table ) use ( $job, $backups ): void {
+				$this->repoint_table( $job, $table, $backups );
+			},
+			'backups'  => function ( string $table ): void {
+				$this->strip( $table );
+			},
+			'restored' => function ( string $ord ) use ( $job ): void {
+				$this->constrain( $job, (int) $ord );
+			},
+		);
+		$names = array_keys( $steps );
+		while ( $backups ) {
+			$step = (string) $job->cursor( 'fix', 'others' );
+			$list = $this->fix_list( $step, $set, $aside );
+			$at   = array_search( (string) $job->cursor( 'fix_at', '' ), $list, true ); // none: from the start, as every fix can repeat
+			$n    = count( $list );
+			for ( $i = false === $at ? 0 : $at + 1; $i < $n; $i++ ) {
+				$steps[ $step ]( $list[ $i ] );
+				$job->set_cursor( 'fix_at', $list[ $i ] );
+				$job->work();
+				if ( $deadline->expired() ) {
+					$this->finish_fixes( $job );
+					return false; // also after the last one: the next tick finds nothing left
+				}
+			}
+			$job->set_cursor( 'fix_at', null );
+			$next = $names[ (int) array_search( $step, $names, true ) + 1 ] ?? null;
+			if ( null === $next ) {
+				$this->finish_fixes( $job );
+				break;
+			}
+			$job->set_cursor( 'fix', $next );
+		}
+		return true;
+	}
+
+	/**
+	 * What a step of the fixup goes through, always in the same order.
+	 *
+	 * @param array<int,array{0:string,1:int}> $set
+	 * @param TableSet[]                       $aside this restore's tables, and those of the ones before it
+	 * @return string[]
+	 */
+	private function fix_list( string $step, array $set, array $aside ): array {
+		if ( 'restored' === $step ) {
+			$this->constrained = array();
+			foreach ( $this->ctx->restore()->tables() as $t ) {
+				if ( $t['checks'] || $t['fks'] ) {
+					$this->constrained[ (int) $t['ord'] ] = $t;
+				}
+			}
+			return array_map( 'strval', array_keys( $this->constrained ) );
+		}
+		if ( 'backups' === $step ) {
+			$out = array();
+			foreach ( $aside as $tables ) {
+				$out = array_merge( $out, $tables->backups() );
+			}
+			return $out;
+		}
+		return $this->sw->others( array_column( $set, 0 ) ); // the restored ones' foreign keys come last
+	}
+
+	/**
+	 * 1. another live table's foreign keys that followed a parent into the
+	 * backup set.
+	 *
+	 * @param array<string,string> $backups
+	 */
+	private function repoint_table( Job $job, string $table, array $backups ): void {
+		$this->sw->repoint(
+			$table,
+			$backups,
+			function ( string $name, string $def ) use ( $job, $table ): void {
+				$this->pend( $job, $table, $name, 'FOREIGN KEY', $def );
+			}
+		);
+	}
+
+	/**
+	 * 2. a backup table's own constraints (their names must be free).
+	 */
+	private function strip( string $table ): void {
 		$rows = $this->db->all(
-			'SELECT TABLE_NAME AS t, CONSTRAINT_NAME AS c, REFERENCED_TABLE_NAME AS r FROM information_schema.REFERENTIAL_CONSTRAINTS'
-			. " WHERE CONSTRAINT_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IN ({$in}) AND TABLE_NAME NOT IN ({$in})"
+			'SELECT CONSTRAINT_NAME AS c, CONSTRAINT_TYPE AS k FROM information_schema.TABLE_CONSTRAINTS'
+			. ' WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = ' . $this->db->quote( $table ) . " AND CONSTRAINT_TYPE IN ('FOREIGN KEY', 'CHECK')"
 		);
 		foreach ( $rows as $r ) {
-			$this->repoint( $job, (string) $r['t'], (string) $r['c'], (string) $r['r'], $backups[ (string) $r['r'] ] );
-		}
-		// 2. the backup set's own constraints (their names must be free)
-		$rows = $this->db->all(
-			'SELECT TABLE_NAME AS t, CONSTRAINT_NAME AS c, CONSTRAINT_TYPE AS k FROM information_schema.TABLE_CONSTRAINTS'
-			. " WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME IN ({$in}) AND CONSTRAINT_TYPE IN ('FOREIGN KEY', 'CHECK')"
-		);
-		foreach ( $rows as $r ) {
-			$this->sw->drop_constraint( (string) $r['t'], (string) $r['c'], (string) $r['k'] );
-		}
-		// 3. the restored tables: CHECK names back (noted before the DROP),
-		// foreign keys added (a restore under another prefix, WP 2.2, moves
-		// the referenced table with it)
-		$failed            = array();
-		list( $src, $dst ) = $this->target->prefixes();
-		$added             = static function ( string $kind ) use ( $job ): void {
-			$job->count( 'check' === $kind ? 'restore_checks_renamed' : 'restore_foreign_keys_added' );
-		};
-		foreach ( $this->ctx->restore()->tables() as $t ) {
-			$name     = $this->target->final_name( $t['name'] );
-			$dropping = function ( string $check, string $def ) use ( $job, $name ): void {
-				$this->pend( $job, $name, $check, 'CHECK', $def );
-			};
-			$failed   = array_merge( $failed, $this->sw->restore_constraints( $name, $t['checks'], $t['fks'], $src, $dst, $dropping, $added ) );
-		}
-		$this->add_pending( $job, $failed );
-		if ( $failed ) {
-			// loud (L3): the job fails with what is missing; the tables are
-			// switched, the previous ones stay in the backup set
-			throw new Failure( Failure::RESTORE_FKS, 'constraints could not be restored: ' . implode( '; ', array_slice( $failed, 0, 5 ) ) );
+			$this->sw->drop_constraint( $table, (string) $r['c'], (string) $r['k'] );
 		}
 	}
 
 	/**
-	 * Point a live table's foreign key at the restored table again: the
-	 * definition is noted (pend) before the key is dropped, and added back
-	 * by add_pending.
+	 * 3. a restored table: CHECK names back (noted before the DROP), foreign
+	 * keys added (a restore under another prefix, WP 2.2, moves the
+	 * referenced table with it).
 	 */
-	private function repoint( Job $job, string $table, string $name, string $backup, string $orig ): void {
-		$row = $this->db->query( 'SHOW CREATE TABLE ' . Connection::ident( $table ) )->fetch_row();
-		foreach ( explode( "\n", (string) $row[1] ) as $line ) {
-			$def = rtrim( trim( $line ), ',' );
-			if ( 0 !== strpos( $def, 'CONSTRAINT ' . Connection::ident( $name ) . ' FOREIGN KEY ' ) ) {
-				continue;
-			}
-			$def = str_replace( 'REFERENCES ' . Connection::ident( $backup ) . ' ', 'REFERENCES ' . Connection::ident( $orig ) . ' ', $def );
-			$this->pend( $job, $table, $name, 'FOREIGN KEY', $def );
-			$this->db->query( 'ALTER TABLE ' . Connection::ident( $table ) . ' DROP FOREIGN KEY ' . Connection::ident( $name ) );
-			return;
+	private function constrain( Job $job, int $ord ): void {
+		list( $src, $dst ) = $this->target->prefixes();
+		$added             = static function ( string $kind ) use ( $job ): void {
+			$job->count( 'check' === $kind ? 'restore_checks_renamed' : 'restore_foreign_keys_added' );
+		};
+		$t                 = $this->constrained[ $ord ];
+		$name              = $this->target->final_name( $t['name'] );
+		$dropping          = function ( string $check, string $def ) use ( $job, $name ): void {
+			$this->pend( $job, $name, $check, 'CHECK', $def );
+		};
+		$this->failed      = array_merge( $this->failed, $this->sw->restore_constraints( $name, $t['checks'], $t['fks'], $src, $dst, $dropping, $added ) );
+	}
+
+	/**
+	 * Before the fixup ends or pauses: every constraint noted and dropped is
+	 * back, and what could not be added fails the job.
+	 */
+	private function finish_fixes( Job $job ): void {
+		$this->add_pending( $job, $this->failed );
+		if ( $this->failed ) {
+			// loud (L3): the job fails with what is missing; the tables are
+			// switched, the previous ones stay in the backup set
+			throw new Failure( Failure::RESTORE_FKS, 'constraints could not be restored: ' . implode( '; ', array_slice( $this->failed, 0, 5 ) ) );
 		}
 	}
 
@@ -399,24 +618,27 @@ final class DbSwapPhase implements Phase {
 	private function add_pending( Job $job, array &$failed ): void {
 		foreach ( (array) $job->cursor( 'pending', array() ) as $p ) {
 			$table = (string) $p['t'];
-			if ( $this->sw->constraint( $table, (string) $p['c'], (string) $p['k'] ) ) {
-				continue;
-			}
 			try {
-				$this->db->query( 'ALTER TABLE ' . Connection::ident( $table ) . ' ADD ' . $p['def'] );
-				$job->count( 'FOREIGN KEY' === $p['k'] ? 'restore_foreign_keys_repointed' : 'restore_checks_renamed' );
+				if ( $this->sw->add_again( $table, (string) $p['c'], (string) $p['k'], (string) $p['def'] ) ) {
+					$job->count( 'FOREIGN KEY' === $p['k'] ? 'restore_foreign_keys_repointed' : 'restore_checks_renamed' );
+				}
 			} catch ( SqlError $e ) {
 				$failed[] = 'table ' . $table . ', ' . ( 'CHECK' === $p['k'] ? 'CHECK ' : '' ) . $p['c'] . ': ' . $e->getMessage();
 			}
 		}
 	}
 
-	private function drop( Job $job ): void {
-		$kv  = $this->ctx->kv();
-		$set = new TableSet( $this->db, $this->tok );
-		$set->drop_backups();
+	private function drop( Job $job, Deadline $deadline ): bool {
+		$kv    = $this->ctx->kv();
+		$set   = new TableSet( $this->db, $this->tok );
+		$go_on = static function () use ( $job, $deadline ): bool {
+			$job->work();
+			return ! $deadline->expired();
+		};
+		if ( ! $set->drop_backups( $go_on ) || ! TableSet::drop_swapped( $this->db, $kv, $this->tok, $go_on ) ) {
+			return false;
+		}
 		$set->drop_progress();
-		TableSet::drop_swapped( $this->db, $kv, $this->tok );
 		TableSet::forget( $kv, $this->tok );
 		$this->ctx->env->flush_object_cache(); // again: the fixup changed the tables after the swap
 		$job->count( 'restore_tables_swapped', count( $this->ctx->restore()->tables() ) );
@@ -428,5 +650,6 @@ final class DbSwapPhase implements Phase {
 			}
 			$job->set_run( 'notice', 'rows with a duplicate UNIQUE value were skipped: ' . implode( ', ', $list ) );
 		}
+		return true;
 	}
 }

@@ -799,34 +799,12 @@ final class Sql {
 	 * @return array{head:string,rows:string[]}|null
 	 */
 	public static function parse_insert( string $line, string $table, string $temp ): ?array {
-		$head = 'INSERT INTO ' . Connection::ident( $table ) . ' (';
-		if ( 0 !== strncmp( $line, $head, strlen( $head ) ) ) {
+		$head = self::insert_head( $line, $table );
+		if ( null === $head ) {
 			return null;
 		}
-		$i   = strlen( $head );
-		$len = strlen( $line );
-		// the column list (backquoted names, comma separated)
-		while ( true ) {
-			if ( $i >= $len || '`' !== $line[ $i ] ) {
-				return null;
-			}
-			$i = self::skip_quoted( $line, $i, '`' );
-			if ( $i < 0 || $i >= $len ) {
-				return null;
-			}
-			if ( ')' === $line[ $i ] ) {
-				break;
-			}
-			if ( 0 !== substr_compare( $line, ', ', $i, 2 ) && ',' !== $line[ $i ] ) {
-				return null;
-			}
-			$i += ',' === $line[ $i ] && ' ' === ( $line[ $i + 1 ] ?? '' ) ? 2 : 1;
-		}
-		if ( 0 !== substr_compare( $line, ') VALUES ', $i, 9 ) ) {
-			return null;
-		}
-		$i   += 9;
-		$cols = substr( $line, strlen( $head ), $i - strlen( $head ) );
+		$i    = $head['end'];
+		$len  = strlen( $line );
 		$rows = array();
 		// tuples of literals
 		while ( true ) {
@@ -859,8 +837,49 @@ final class Sql {
 			++$i;
 		}
 		return array(
-			'head' => 'INSERT INTO ' . Connection::ident( $temp ) . ' (' . $cols,
+			'head' => 'INSERT INTO ' . Connection::ident( $temp ) . ' (' . $head['cols'],
 			'rows' => $rows,
+		);
+	}
+
+	/**
+	 * The head of an INSERT line of $table: its column list up to and with
+	 * ") VALUES " and the position after it, or null when it is not the
+	 * dumper's.
+	 *
+	 * @return array{cols:string,end:int}|null
+	 */
+	public static function insert_head( string $line, string $table ): ?array {
+		$head = 'INSERT INTO ' . Connection::ident( $table ) . ' (';
+		if ( 0 !== strncmp( $line, $head, strlen( $head ) ) ) {
+			return null;
+		}
+		$i   = strlen( $head );
+		$len = strlen( $line );
+		// the column list (backquoted names, comma separated)
+		while ( true ) {
+			if ( $i >= $len || '`' !== $line[ $i ] ) {
+				return null;
+			}
+			$i = self::skip_quoted( $line, $i, '`' );
+			if ( $i < 0 || $i >= $len ) {
+				return null;
+			}
+			if ( ')' === $line[ $i ] ) {
+				break;
+			}
+			if ( 0 !== substr_compare( $line, ', ', $i, 2 ) && ',' !== $line[ $i ] ) {
+				return null;
+			}
+			$i += ',' === $line[ $i ] && ' ' === ( $line[ $i + 1 ] ?? '' ) ? 2 : 1;
+		}
+		if ( 0 !== substr_compare( $line, ') VALUES ', $i, 9 ) ) {
+			return null;
+		}
+		$i += 9;
+		return array(
+			'cols' => substr( $line, strlen( $head ), $i - strlen( $head ) ),
+			'end'  => $i,
 		);
 	}
 
@@ -961,7 +980,7 @@ final class Sql {
 	 * Position after the literal at $i (NULL, a number, 0x hex, a quoted
 	 * string), or -1.
 	 */
-	private static function skip_literal( string $s, int $i ): int {
+	public static function skip_literal( string $s, int $i ): int {
 		$c = $s[ $i ] ?? '';
 		if ( '\'' === $c ) {
 			return self::skip_quoted( $s, $i, '\'' );

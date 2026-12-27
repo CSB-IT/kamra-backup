@@ -29,6 +29,8 @@ final class TableDumper {
 	const DONE   = 'done';
 	const PAUSED = 'paused';
 	const FLUSH  = 'flush';
+	/** The chunk begun is gone or shorter than the cursor says: nothing was dumped (GitLab #1200). */
+	const LOST = 'lost';
 
 	/** Bytes per second a single-file dump is assumed to write (dump_single). */
 	const SINGLE_RATE = 4e6;
@@ -139,14 +141,17 @@ final class TableDumper {
 	 * pending upload batch is full.
 	 *
 	 * @param callable():void $checkpoint persists $t and $batch with the job
-	 * @return string DONE, PAUSED or FLUSH
+	 * @return string DONE, PAUSED, FLUSH or LOST
 	 * @throws SqlError On an SQL error (also mid-result).
 	 */
 	public function dump( Connection $db, TableInfo $info, TableCursor $t, ChunkPolicy $p, BatchUploader $batch, Deadline $deadline, callable $checkpoint ): string {
 		if ( $p->single() ) {
 			return $this->dump_single( $db, $info, $t, $p, $batch, $deadline );
 		}
-		$fh     = $this->open_chunk( $t );
+		$fh = $this->open_chunk( $t );
+		if ( null === $fh ) {
+			return self::LOST;
+		}
 		$prefix = self::insert_prefix( $info );
 		$stmt   = '';
 		while ( true ) {
@@ -392,8 +397,10 @@ final class TableDumper {
 
 	/**
 	 * Open the current chunk, dropping anything after the checkpointed size.
+	 * A file shorter than that has lost rows, which ftruncate() would make
+	 * up for with NUL bytes.
 	 *
-	 * @return resource
+	 * @return resource|null null for such a file (never for a chunk not begun: 0 bytes)
 	 */
 	private function open_chunk( TableCursor $t ) {
 		$local = $this->local( Paths::db_chunk_path( $t->name, $t->idx ) );
@@ -402,6 +409,10 @@ final class TableDumper {
 		umask( $old );
 		if ( false === $fh ) {
 			throw new \RuntimeException( 'cannot write a database temp file' );
+		}
+		if ( fstat( $fh )['size'] < $t->bytes ) {
+			fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			return null;
 		}
 		ftruncate( $fh, $t->bytes );
 		fseek( $fh, $t->bytes );

@@ -115,9 +115,19 @@ final class RunFacts {
 		return null === $v ? null : (bool) $v;
 	}
 
-	/** Whether UPDATE_TIME passed the run's self-check (DbPhase). */
-	public function db_skip_verified(): bool {
-		return (bool) $this->job->run( 'db_skip_verified', false );
+	/** Whether UPDATE_TIME passed the run's self-check (DbPhase::times_hold); null while no table needed it. */
+	public function db_times_hold(): ?bool {
+		$v = $this->job->run( 'db_skip_verified' );
+		return null === $v ? null : (bool) $v;
+	}
+
+	public function set_db_times_hold( bool $holds ): void {
+		$this->job->set_run( 'db_skip_verified', $holds );
+	}
+
+	/** The run turned out to dump every table. */
+	public function set_db_full(): void {
+		$this->job->set_run( 'db_full', true );
 	}
 
 	/** The database server's version string (DbPhase); null before the dump began. */
@@ -127,11 +137,12 @@ final class RunFacts {
 	}
 
 	/**
-	 * What the database dump decided when it began.
+	 * What the database dump decided when it began; $times_hold null: the
+	 * self-check waits for a table that needs it.
 	 */
-	public function set_db( bool $full, bool $skip_verified, string $server ): void {
+	public function set_db( bool $full, ?bool $times_hold, string $server ): void {
 		$this->job->set_run( 'db_full', $full );
-		$this->job->set_run( 'db_skip_verified', $skip_verified );
+		$this->job->set_run( 'db_skip_verified', $times_hold );
 		$this->job->set_run( 'db_server', $server );
 	}
 

@@ -51,14 +51,14 @@ final class TickHandler {
 	private $lock;
 	/** @var callable():Runner */
 	private $runner;
-	/** @var callable(int):void|null */
+	/** @var callable(int,bool):void|null */
 	private $seen;
 
 	/**
 	 * @param callable():(array{site_id:string,secret_key:string,server_pk:string}|null) $keys   null when not paired
 	 * @param callable():NonceStore                                                     $nonces
 	 * @param callable():Runner                                                         $runner called with the lock held
-	 * @param (callable(int):void)|null                                                 $seen   told the tick version of every authentic tick (Tick::service_version; GitLab #124); its failure is ignored
+	 * @param (callable(int,bool):void)|null                                            $seen   told the tick version of every authentic tick (Tick::service_version; GitLab #124) and whether it says that the site is to ask (Tick::asks); its failure is ignored
 	 */
 	public function __construct( callable $keys, callable $nonces, TickLock $lock, callable $runner, ?callable $seen = null ) {
 		$this->keys   = $keys;
@@ -145,7 +145,7 @@ final class TickHandler {
 		}
 		if ( null !== $this->seen ) {
 			try {
-				call_user_func( $this->seen, Tick::service_version( $query ) );
+				call_user_func( $this->seen, Tick::service_version( $query ), Tick::asks( $query ) );
 			} catch ( Throwable $e ) {
 				unset( $e ); // only what wp-admin offers depends on it
 			}

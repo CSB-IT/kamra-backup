@@ -10,6 +10,7 @@ namespace KamraBackup\Backup;
 use KamraBackup\Db\Connection;
 use KamraBackup\Db\SqlError;
 use KamraBackup\Db\SubsitePlugins;
+use KamraBackup\Restore\NetworkAddress;
 
 /**
  * WordPress environment.
@@ -106,8 +107,9 @@ final class WpEnvironment implements Environment {
 				'active'  => in_array( $file, $active, true ),
 			);
 		}
-		$theme = wp_get_theme();
-		return array(
+		$theme   = wp_get_theme();
+		$network = is_multisite() ? $this->network_facts() : null;
+		return ( null === $network ? array() : array( 'network' => $network ) ) + array(
 			'site_url'     => site_url(),
 			'home'         => home_url(),
 			'wp_version'   => (string) $wp_version,
@@ -124,6 +126,64 @@ final class WpEnvironment implements Environment {
 			),
 			'plugins'      => $plugins,
 		);
+	}
+
+	/**
+	 * How many sites the backed-up network has and where they are (GitLab
+	 * #126). The sites are counted as WordPress counts them (its own number is
+	 * renewed twice a day only): without archived, spam and deleted ones. Of
+	 * an install with several networks all are counted, as all are backed up.
+	 *
+	 * main_network and main_site say whether a new network could take it,
+	 * main_elsewhere (only where it is so) that the main site is not at the
+	 * network's own address, so that no other one can be given to the network
+	 * (GitLab #1234).
+	 *
+	 * @return array{sites:int,subdomain:bool,domain:string,path:string,main_network:int,main_site:int,main_elsewhere?:bool}
+	 */
+	private function network_facts(): array {
+		$net   = get_network( get_main_network_id() );
+		$facts = array(
+			'sites'        => (int) get_sites(
+				array(
+					'count'    => true,
+					'archived' => 0,
+					'spam'     => 0,
+					'deleted'  => 0,
+				)
+			),
+			'subdomain'    => is_subdomain_install(),
+			'domain'       => $net ? (string) $net->domain : '',
+			'path'         => $net ? (string) $net->path : '',
+			'main_network' => (int) get_main_network_id(),
+			'main_site'    => (int) get_main_site_id( get_main_network_id() ),
+		);
+		if ( $net && $this->main_elsewhere( $facts['main_site'], $facts['domain'], $facts['path'] ) ) {
+			$facts['main_elsewhere'] = true;
+		}
+		return $facts;
+	}
+
+	/** Whether the network's main site is not at its address, with "www." or without, or another site stands there. */
+	private function main_elsewhere( int $id, string $domain, string $path ): bool {
+		$site = $id > 0 ? get_site( $id ) : null;
+		if ( ! $site ) {
+			return false; // not known
+		}
+		$net  = array(
+			'domain' => $domain,
+			'path'   => $path,
+		);
+		$main = array(
+			'domain' => (string) $site->domain,
+			'path'   => (string) $site->path,
+		);
+		$else = array(
+			'fields'       => 'ids',
+			'number'       => 1,
+			'site__not_in' => array( $id ),
+		);
+		return ! NetworkAddress::at_home( $main, $net ) || array() !== get_sites( $net + $else );
 	}
 
 	/**
@@ -159,6 +219,37 @@ final class WpEnvironment implements Environment {
 
 	public function is_multisite(): bool {
 		return is_multisite();
+	}
+
+	public function network_id(): int {
+		return is_multisite() ? (int) get_main_network_id() : 0;
+	}
+
+	public function network(): ?array {
+		if ( ! is_multisite() ) {
+			return null;
+		}
+		$id  = (int) get_main_network_id();
+		$net = get_network( $id );
+		return array(
+			'id'        => $id,
+			'main_site' => (int) get_main_site_id( $id ),
+			'sites'     => (int) get_sites( array( 'count' => true ) ),
+			'subdomain' => is_subdomain_install(),
+			'domain'    => $net ? (string) $net->domain : '',
+			'path'      => $net ? (string) $net->path : '',
+			'home'      => get_home_url( (int) get_main_site_id( $id ) ),
+			'sunrise'   => defined( 'SUNRISE' ),
+		);
+	}
+
+	public function network_plugins(): array {
+		$v = is_multisite() ? get_site_option( 'active_sitewide_plugins', array() ) : array();
+		return is_array( $v ) ? $v : array();
+	}
+
+	public function set_network_plugins( array $plugins ): void {
+		update_site_option( 'active_sitewide_plugins', $plugins );
 	}
 
 	public function upgrade_database(): array {

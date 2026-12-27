@@ -3,11 +3,12 @@
  * The database swap engine the plugin's restore (DbSwapPhase) and the
  * standalone restorer (KamraRestore\Importer) share (GitLab #669): the
  * imported temp tables switched live with one RENAME TABLE batch, the
- * restored tables' constraints put back, and a changed table prefix
- * carried into the data. WordPress-free; the callers keep their own steps
- * around it (the plugin's options copy and its foreign keys of other
- * tables, the restorer's progress flags), their retry policy, counters and
- * failure codes. Every step checks the database first, so it can repeat.
+ * restored tables' constraints put back, the foreign keys of other tables
+ * pointed at the restored ones, and a changed table prefix carried into the
+ * data. WordPress-free; the callers keep their own steps around it (the
+ * plugin's options copy, the restorer's progress flags), their notes, retry
+ * policy, counters and failure codes. Every step checks the database first,
+ * so it can repeat.
  *
  * @package KamraBackup
  */
@@ -26,6 +27,20 @@ final class TableSwapper {
 
 	/** MySQL errors a RENAME is retried on: lock wait timeout, deadlock. */
 	const RETRY_ERRORS = array( 1205, 1213 );
+
+	/**
+	 * Errors that say nothing about the table a statement names, besides the
+	 * client's own (2000 to 2999, a lost connection): the disk, a quota or
+	 * the memory is full, the server is starting, stopping, read-only or out
+	 * of connections, the statement or its connection was ended.
+	 */
+	const SERVER_ERRORS = array( 1021, 1037, 1038, 1040, 1041, 1047, 1053, 1114, 1152, 1158, 1159, 1160, 1161, 1203, 1226, 1290, 1317, 1792, 1836, 1927, 1969, 3024, 3169, 4031 );
+
+	/** What a user meta key starts with between its two prefixes; a table prefix has letters, digits and _ only. */
+	const CARRYING = '~kb~';
+
+	/** Seconds between two looks at the server's list of statements, where it has no named locks. */
+	const LOOK = '0.5';
 
 	/** @var Connection */
 	private $db;
@@ -164,6 +179,51 @@ final class TableSwapper {
 	}
 
 	/**
+	 * Wait until no other connection renames tables of the restore $tok, for
+	 * at most $seconds; false when one still does. The server finishes a
+	 * RENAME whose client is gone (a PHP process that was killed), and until
+	 * then the list of the tables shows a state that is about to change
+	 * (GitLab #1233). So every step takes this lock before it looks, and
+	 * keeps it until its connection ends, which for a killed step is when
+	 * the server is done with its statement. A server without named locks (a
+	 * Galera cluster that refuses them) is asked for its running statements.
+	 */
+	public function lock( string $tok, int $seconds ): bool {
+		$name = 'kamra-swap-' . substr( hash( 'sha256', (string) $this->db->scalar( 'SELECT DATABASE()' ) . "\n" . $tok ), 0, 32 );
+		try {
+			$got = $this->db->scalar( 'SELECT GET_LOCK(' . $this->db->quote( $name ) . ', ' . max( 0, $seconds ) . ')' );
+		} catch ( SqlError $e ) {
+			$got = null;
+		}
+		if ( null !== $got ) {
+			return 1 === (int) $got;
+		}
+		$end = microtime( true ) + $seconds;
+		while ( $this->renaming( $tok ) ) {
+			if ( microtime( true ) >= $end ) {
+				return false;
+			}
+			$this->db->scalar( 'SELECT SLEEP(' . self::LOOK . ')' );
+		}
+		return true;
+	}
+
+	/**
+	 * Whether another connection of this database user runs a RENAME of the
+	 * restore's tables.
+	 */
+	private function renaming( string $tok ): bool {
+		try {
+			return null !== $this->db->scalar(
+				"SELECT 1 FROM information_schema.PROCESSLIST WHERE ID <> CONNECTION_ID() AND INFO LIKE 'RENAME TABLE %'"
+				. ' AND INFO LIKE ' . $this->db->quote( '%kbr' . $tok . '\\_%' ) . ' LIMIT 1'
+			);
+		} catch ( SqlError $e ) {
+			return false; // nothing to go by
+		}
+	}
+
+	/**
 	 * One RENAME TABLE batch. On a lock wait timeout or a deadlock,
 	 * $retry( $e ) decides: true tries again (it may wait first), false
 	 * gives up for now (rename returns false); it may throw. Other errors
@@ -192,6 +252,16 @@ final class TableSwapper {
 	}
 
 	/**
+	 * Whether $e is no table's fault (SERVER_ERRORS): the same statement may
+	 * go through later.
+	 */
+	public static function server_error( SqlError $e ): bool {
+		$code = (int) $e->getCode();
+		return ( $code >= 2000 && $code < 3000 ) || in_array( $code, array_merge( self::RETRY_ERRORS, self::SERVER_ERRORS ), true )
+			|| 1 === preg_match( '/err(?:no|code):? (?:28|122)\b|error 28\b/i', $e->getMessage() ); // no space, over the quota: named inside a table's error
+	}
+
+	/**
 	 * Whether $table has the constraint $name of $type (FOREIGN KEY, CHECK).
 	 */
 	public function constraint( string $table, string $name, string $type ): bool {
@@ -214,6 +284,93 @@ final class TableSwapper {
 		if ( ! $this->db->try_query( $alter . ' DROP CONSTRAINT ' . Connection::ident( $name ) ) ) {
 			$this->db->try_query( $alter . ' DROP CHECK ' . Connection::ident( $name ) );
 		}
+	}
+
+	/**
+	 * The live tables that are not in $names (the restored set) and no
+	 * restore's own, always in the same order.
+	 *
+	 * @param string[] $names
+	 * @return string[]
+	 */
+	public function others( array $names ): array {
+		$live = $this->live();
+		foreach ( $names as $name ) {
+			unset( $live[ self::key( (string) $name, $this->ci() ) ] );
+		}
+		$out = array();
+		foreach ( $live as $name ) {
+			if ( ! Names::is_restore_table( $name ) ) {
+				$out[] = (string) $name;
+			}
+		}
+		sort( $out, SORT_STRING );
+		return $out;
+	}
+
+	/**
+	 * Drop the foreign keys of $table that followed a table into the backup
+	 * set (the RENAME takes them along), to be added again to the restored
+	 * table. $dropping( $name, $def ) is called for each of them before the
+	 * first one is dropped, with the definition to add: DDL commits at once,
+	 * so the caller notes it where a step that dies between the DROP and the
+	 * ADD does not lose it (GitLab #553), and adds what it noted with
+	 * add_again().
+	 *
+	 * The table is asked for by its name: a question about all of them at
+	 * once makes the server open every table of the database, which for a
+	 * network of 1,000 sites takes longer than a step (GitLab #1233).
+	 *
+	 * @param array<string,string>          $backups  backup table => the restored table that has its name now
+	 * @param callable(string,string):void $dropping
+	 * @throws SqlError When a key cannot be read or dropped.
+	 */
+	public function repoint( string $table, array $backups, callable $dropping ): void {
+		$rows = $this->db->all(
+			'SELECT CONSTRAINT_NAME AS c, REFERENCED_TABLE_NAME AS r FROM information_schema.REFERENTIAL_CONSTRAINTS'
+			. ' WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = ' . $this->db->quote( $table )
+		);
+		$tbl  = Connection::ident( $table );
+		$keys = array();
+		foreach ( $rows as $r ) {
+			if ( isset( $backups[ (string) $r['r'] ] ) ) {
+				$keys[ (string) $r['c'] ] = (string) $r['r'];
+			}
+		}
+		if ( ! $keys ) {
+			return;
+		}
+		$lines = explode( "\n", (string) $this->db->query( "SHOW CREATE TABLE {$tbl}" )->fetch_row()[1] );
+		$drop  = array();
+		foreach ( $keys as $name => $backup ) {
+			foreach ( $lines as $line ) {
+				$def = rtrim( trim( $line ), ',' );
+				if ( 0 === strpos( $def, 'CONSTRAINT ' . Connection::ident( (string) $name ) . ' FOREIGN KEY ' ) ) {
+					$dropping( (string) $name, str_replace( 'REFERENCES ' . Connection::ident( $backup ) . ' ', 'REFERENCES ' . Connection::ident( $backups[ $backup ] ) . ' ', $def ) );
+					$drop[] = (string) $name;
+					break;
+				}
+			}
+		}
+		foreach ( $drop as $name ) {
+			$this->db->query( "ALTER TABLE {$tbl} DROP FOREIGN KEY " . Connection::ident( $name ) );
+		}
+	}
+
+	/**
+	 * Add a constraint that was noted before it was dropped, unless the table
+	 * has it. The session's foreign_key_checks are off: a foreign key is
+	 * added whether or not each row has its parent.
+	 *
+	 * @return bool whether it was missing
+	 * @throws SqlError When it cannot be added.
+	 */
+	public function add_again( string $table, string $name, string $type, string $def ): bool {
+		if ( $this->constraint( $table, $name, $type ) ) {
+			return false;
+		}
+		$this->db->query( 'ALTER TABLE ' . Connection::ident( $table ) . ' ADD ' . $def );
+		return true;
 	}
 
 	/**
@@ -277,24 +434,26 @@ final class TableSwapper {
 	 * settings; <src>2_capabilities for a network's site 2) get $dst. Each
 	 * site of a multisite network keeps its roles in an options table of its
 	 * own, <src>2_user_roles in <src>2_options (GitLab #1178); a network's
-	 * own tables (sitemeta) hold nothing under the prefix. Idempotent: a key
-	 * already carried is skipped, but for a network that gets the prefix of
-	 * one of its sites (wp_ to wp_2_): there the site 2's old key looks like
-	 * the main site's new one, so nothing is skipped (left alone, it would
-	 * make the site's administrators the main site's); the restorer, the only
-	 * caller with networks, runs this in one transaction with its flag.
-	 * Returns the meta keys changed.
+	 * own tables (sitemeta) hold nothing under the prefix. Repeatable: a key
+	 * already carried is skipped. Where a network gets the prefix of one of
+	 * its sites (wp_ to wp_2_) that cannot be told: the site 2's old key looks
+	 * like the main site's new one (left alone, it would make the site's
+	 * administrators the main site's). There the keys go through CARRYING, a
+	 * start that no prefix has, and a flag in $p, committed at once, says when
+	 * none of the old ones is left; so a step that is cut can be repeated also
+	 * with a table that has no transactions (GitLab #1236). Returns the meta
+	 * keys changed.
 	 *
 	 * @param array<string,string> $tables the snapshot's table name => the table it is in now
 	 */
-	public static function carry_prefix( Connection $db, array $tables, string $src, string $dst ): int {
+	public static function carry_prefix( Connection $db, Progress $p, array $tables, string $src, string $dst ): int {
 		if ( '' === $src ) {
 			return 0; // unknown: nothing can be told apart
 		}
 		$keys = 0;
 		// a key already carried matches the old prefix again only when the new one starts with it
-		$skip = 0 === strpos( $dst, $src )
-			&& ( ! isset( $tables[ $src . 'blogs' ] ) || 1 !== preg_match( '/^[1-9][0-9]*_$/D', substr( $dst, strlen( $src ) ) ) );
+		$again = 0 === strpos( $dst, $src );
+		$site  = $again && isset( $tables[ $src . 'blogs' ] ) && 1 === preg_match( '/^[1-9][0-9]*_$/D', substr( $dst, strlen( $src ) ) );
 		foreach ( $tables as $name => $table ) {
 			$name = (string) $name;
 			if ( 0 !== strpos( $name, $src ) || 1 !== preg_match( '/^((?:[1-9][0-9]*_)?)(options|usermeta)$/D', substr( $name, strlen( $src ) ), $m ) ) {
@@ -310,13 +469,31 @@ final class TableSwapper {
 				}
 				continue;
 			}
-			$db->query(
-				"UPDATE {$t} SET meta_key = CONCAT(" . $db->quote( $dst ) . ', SUBSTRING(meta_key, ' . ( strlen( $src ) + 1 ) . '))'
-				. ' WHERE meta_key LIKE ' . $db->quote( addcslashes( $src, '\\%_' ) . '%' )
-				. ( $skip ? ' AND meta_key NOT LIKE ' . $db->quote( addcslashes( $dst, '\\%_' ) . '%' ) : '' )
-			);
-			$keys += max( 0, (int) $db->raw()->affected_rows );
+			if ( ! $site ) {
+				$keys += self::change_keys( $db, $t, $src, $dst, $again ? $dst : '' );
+				continue;
+			}
+			$flag = 'prefix_carrying:' . $table;
+			if ( $p->v( $flag ) < 1 ) {
+				self::change_keys( $db, $t, $src, self::CARRYING, '' );
+				$p->put( $flag, 1 );
+				$db->query( 'COMMIT' );
+			}
+			$keys += self::change_keys( $db, $t, self::CARRYING, $dst, '' );
 		}
 		return $keys;
+	}
+
+	/**
+	 * Give the user meta keys of $table (quoted) that start with $from the
+	 * start $to instead, but for those that start with $but ('': none).
+	 */
+	private static function change_keys( Connection $db, string $table, string $from, string $to, string $but ): int {
+		$db->query(
+			"UPDATE {$table} SET meta_key = CONCAT(" . $db->quote( $to ) . ', SUBSTRING(meta_key, ' . ( strlen( $from ) + 1 ) . '))'
+			. ' WHERE meta_key LIKE ' . $db->quote( addcslashes( $from, '\\%_' ) . '%' )
+			. ( '' === $but ? '' : ' AND meta_key NOT LIKE ' . $db->quote( addcslashes( $but, '\\%_' ) . '%' ) )
+		);
+		return max( 0, (int) $db->raw()->affected_rows );
 	}
 }
