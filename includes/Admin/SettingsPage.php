@@ -78,7 +78,7 @@ final class SettingsPage {
 	public function field_excludes(): void {
 		$s = $this->plugin->settings();
 		echo '<textarea name="' . esc_attr( Plugin::OPT_SETTINGS ) . '[excludes]" id="kamra_backup_excludes" rows="6" cols="60" class="large-text code">' . esc_textarea( $s['excludes'] ) . '</textarea>';
-		echo '<p class="description">' . esc_html__( 'One path per line, relative to the WordPress directory, for example wp-content/uploads/videos. Always excluded:', 'kamra-backup' ) . ' <code>' . esc_html( implode( ', ', Config::defaults()['excludes'] ) ) . '</code></p>';
+		echo '<p class="description">' . esc_html__( 'One path per line, relative to the WordPress directory, for example wp-content/uploads/videos. Always excluded:', 'kamra-backup' ) . ' <code>' . esc_html( implode( ', ', Config::defaults( Plugin::content_path() )['excludes'] ) ) . '</code></p>';
 	}
 
 	public function field_other_tables(): void {

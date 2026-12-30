@@ -29,6 +29,8 @@ use KamraBackup\Protocol\Uploader;
 use KamraBackup\Store\ScanTable;
 use KamraBackup\Wire;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * The upload phase.
  */

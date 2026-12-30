@@ -77,6 +77,8 @@ final class SwapGate {
 	const LAST_TRY = "// the last try\n";
 	/** The parameters that these requests need; other plugins look for theirs in every request. */
 	const PARAMS = array( 'rest_route', 'challenge', '_locale', 'action', 'token' );
+	/** What asked() looks at in $_SERVER. */
+	const SERVER = array( 'SCRIPT_NAME', 'REQUEST_URI', self::HEADER );
 
 	/** @var string */
 	private $root;

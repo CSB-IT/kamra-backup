@@ -8,6 +8,8 @@
 
 namespace KamraBackup\Protocol;
 
+defined( 'ABSPATH' ) || exit;
+
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are never output raw; admin screens escape them.
 
 /**

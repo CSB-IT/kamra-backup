@@ -39,6 +39,8 @@ use KamraBackup\Job\Phase;
 use KamraBackup\Store\RestoreState;
 use KamraBackup\Wire\Paths;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * The database import phase.
  */

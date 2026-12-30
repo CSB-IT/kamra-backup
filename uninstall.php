@@ -14,6 +14,9 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
+if ( ! defined( 'KAMRA_BACKUP_VERSION' ) ) { // the disconnect names it; kamra-backup.php is not loaded here
+	define( 'KAMRA_BACKUP_VERSION', get_file_data( __DIR__ . '/kamra-backup.php', array( 'v' => 'Version' ) )['v'] );
+}
 require __DIR__ . '/includes/autoload.php';
 
 $kamra_backup_plugin = new KamraBackup\Plugin( __DIR__ . '/kamra-backup.php' );

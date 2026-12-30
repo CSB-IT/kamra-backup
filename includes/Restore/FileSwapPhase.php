@@ -1,5 +1,35 @@
 <?php
 /**
+ * The file swap phase. What it does is described at the class.
+ *
+ * @package KamraBackup
+ */
+
+namespace KamraBackup\Restore;
+
+defined( 'ABSPATH' ) || exit;
+
+// phpcs:disable WordPress.WP.AlternativeFunctions -- see LocalFs
+// phpcs:disable WordPress.PHP.NoSilencedErrors -- failures are reported by return value
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are never output raw; admin screens escape them.
+
+use RuntimeException;
+use KamraBackup\Job\Context;
+use KamraBackup\Job\CoreObserver;
+use KamraBackup\Job\Deadline;
+use KamraBackup\Job\Failure;
+use KamraBackup\Job\Host;
+use KamraBackup\Job\Job;
+use KamraBackup\Job\Phase;
+use KamraBackup\Job\Runner;
+use KamraBackup\State\StateDir;
+use KamraBackup\Store\RestoreState as RS;
+use KamraBackup\Wire;
+use KamraBackup\Wire\Paths;
+
+/**
+ * The file swap phase.
+ *
  * Moves the downloaded files into place (PLAN §6), after the database was
  * imported into its temp tables, so the destructive steps run close
  * together at the end. Steps (cursor "step"):
@@ -70,32 +100,6 @@
  * Before its first change of the site's files the job notes files_changed
  * (checkpointed), so a restore that stops after it says that it changed
  * the site (Partial).
- *
- * @package KamraBackup
- */
-
-namespace KamraBackup\Restore;
-
-// phpcs:disable WordPress.WP.AlternativeFunctions -- see LocalFs
-// phpcs:disable WordPress.PHP.NoSilencedErrors -- failures are reported by return value
-// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are never output raw; admin screens escape them.
-
-use RuntimeException;
-use KamraBackup\Job\Context;
-use KamraBackup\Job\CoreObserver;
-use KamraBackup\Job\Deadline;
-use KamraBackup\Job\Failure;
-use KamraBackup\Job\Host;
-use KamraBackup\Job\Job;
-use KamraBackup\Job\Phase;
-use KamraBackup\Job\Runner;
-use KamraBackup\State\StateDir;
-use KamraBackup\Store\RestoreState as RS;
-use KamraBackup\Wire;
-use KamraBackup\Wire\Paths;
-
-/**
- * The file swap phase.
  */
 final class FileSwapPhase implements Phase {
 

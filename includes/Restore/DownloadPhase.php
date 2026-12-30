@@ -40,6 +40,8 @@ use KamraBackup\Store\RestoreState;
 use KamraBackup\Wire;
 use KamraBackup\Wire\Paths;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * The download phase.
  */

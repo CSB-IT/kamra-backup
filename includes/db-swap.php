@@ -28,7 +28,9 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/autoload.php';
 
 // phpcs:disable WordPress.Security.NonceVerification -- the request is only told from others here; its signature or token is checked by the one who takes it
-$kamra_backup_asked  = SwapGate::asked( $_SERVER, $_GET, $_POST, isset( $kamra_backup_rest ) && is_string( $kamra_backup_rest ) ? $kamra_backup_rest : '' );
+// Only what tells the request, compared with fixed names there: WordPress's sanitizers are not loaded yet
+$kamra_backup_params = array_flip( SwapGate::PARAMS );
+$kamra_backup_asked  = SwapGate::asked( array_intersect_key( $_SERVER, array_flip( SwapGate::SERVER ) ), array_intersect_key( $_GET, $kamra_backup_params ), array_intersect_key( $_POST, $kamra_backup_params ), isset( $kamra_backup_rest ) && is_string( $kamra_backup_rest ) ? $kamra_backup_rest : '' );
 $kamra_backup_judged = SwapGate::judge( ABSPATH . SwapGate::FILE, $kamra_backup_asked, KamraBackup\Job\Sapi::web() );
 
 if ( SwapGate::KEEP_OUT === $kamra_backup_judged || ! function_exists( 'add_action' ) ) {
@@ -48,8 +50,8 @@ if ( SwapGate::FINISH === $kamra_backup_judged ) {
 	return 0;
 }
 
-$_GET     = array_intersect_key( $_GET, array_flip( SwapGate::PARAMS ) );
-$_POST    = array_intersect_key( $_POST, array_flip( SwapGate::PARAMS ) );
+$_GET     = array_intersect_key( $_GET, $kamra_backup_params );
+$_POST    = array_intersect_key( $_POST, $kamra_backup_params );
 $_REQUEST = array_merge( $_GET, $_POST );
 $_FILES   = array();
 // phpcs:enable

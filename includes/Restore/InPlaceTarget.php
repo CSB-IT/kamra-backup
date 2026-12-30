@@ -17,6 +17,8 @@ use KamraBackup\Job\Job;
 use KamraBackup\Wire;
 use KamraBackup\Wire\Scope;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * The in-place target.
  */

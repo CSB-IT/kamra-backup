@@ -7,6 +7,8 @@
 
 namespace KamraBackup\Job;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * No-op hooks.
  */

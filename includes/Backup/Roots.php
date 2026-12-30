@@ -23,6 +23,9 @@ use KamraBackup\Wire\Paths;
  */
 final class Roots {
 
+	/** The name of a content directory outside ABSPATH when ABSPATH has a wp-content of its own. */
+	const EXTERNAL = 'wp-content-external';
+
 	/** @var string */
 	private $abspath;
 	/** @var array<string,array{abs:string,dir:bool}> extra root entries */
@@ -62,7 +65,7 @@ final class Roots {
 		if ( StateDir::inside( $content, $r->abspath ) ) {
 			$r->layout['content_dir'] = $r->rel_of( $content );
 		} else {
-			$name = file_exists( $r->abspath . '/wp-content' ) ? 'wp-content-external' : 'wp-content';
+			$name = self::outside_name( $r->abspath );
 			if ( file_exists( $r->abspath . '/' . $name ) || ! is_dir( $content ) ) {
 				$r->left_out['content_dir'] = $content;
 			} else {
@@ -80,6 +83,21 @@ final class Roots {
 			}
 		}
 		return $r;
+	}
+
+	/**
+	 * The area path of the content directory $content, both without a
+	 * trailing slash: what layout() calls content_dir.
+	 */
+	public static function content_name( string $abspath, string $content ): string {
+		$r          = new self();
+		$r->abspath = $abspath;
+		$rel        = StateDir::inside( $content, $abspath ) ? $r->rel_of( $content ) : self::outside_name( $abspath );
+		return '' === $rel ? 'wp-content' : $rel;
+	}
+
+	private static function outside_name( string $abspath ): string {
+		return file_exists( $abspath . '/wp-content' ) ? self::EXTERNAL : 'wp-content';
 	}
 
 	/**

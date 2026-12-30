@@ -1,5 +1,29 @@
 <?php
 /**
+ * The database swap phase. What it does is described at the class.
+ *
+ * @package KamraBackup
+ */
+
+namespace KamraBackup\Restore;
+
+defined( 'ABSPATH' ) || exit;
+
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are never output raw; admin screens escape them.
+
+use KamraBackup\Db\Connection;
+use KamraBackup\Db\SqlError;
+use KamraBackup\Db\TableLister;
+use KamraBackup\Job\Context;
+use KamraBackup\Job\Deadline;
+use KamraBackup\Job\Failure;
+use KamraBackup\Job\Host;
+use KamraBackup\Job\Job;
+use KamraBackup\Job\Phase;
+
+/**
+ * The database swap phase.
+ *
  * Switches the imported tables live (PLAN §6; ported from the spike's
  * SwapPhase), after the files were placed. Steps (cursor "state"):
  *
@@ -44,26 +68,6 @@
  * own steps around them (the options copy, the active plugins, the backup
  * set's constraints), its notes, its retry policy across ticks, counters
  * and failures.
- *
- * @package KamraBackup
- */
-
-namespace KamraBackup\Restore;
-
-// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are never output raw; admin screens escape them.
-
-use KamraBackup\Db\Connection;
-use KamraBackup\Db\SqlError;
-use KamraBackup\Db\TableLister;
-use KamraBackup\Job\Context;
-use KamraBackup\Job\Deadline;
-use KamraBackup\Job\Failure;
-use KamraBackup\Job\Host;
-use KamraBackup\Job\Job;
-use KamraBackup\Job\Phase;
-
-/**
- * The database swap phase.
  */
 final class DbSwapPhase implements Phase {
 

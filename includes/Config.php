@@ -13,6 +13,21 @@ namespace KamraBackup;
  */
 final class Config {
 
+	/** What is never backed up of the content directory: caches and other backup plugins' archives. */
+	const CONTENT_EXCLUDES = array(
+		'cache',
+		'upgrade',
+		'upgrade-temp-backup',
+		'updraft',
+		'ai1wm-backups',
+		'backups-dup-pro',
+		'backups-dup-lite',
+		'wpvivid_backup',
+		'backup-db',
+		'et-cache',
+		'litespeed',
+	);
+
 	/** @var array<string,mixed> */
 	private $v;
 
@@ -25,9 +40,14 @@ final class Config {
 	}
 
 	/**
+	 * @param string $content the content directory's path in the files area (GitLab #1298)
 	 * @return array<string,mixed>
 	 */
-	public static function defaults(): array {
+	public static function defaults( string $content = 'wp-content' ): array {
+		$excludes = array();
+		foreach ( self::CONTENT_EXCLUDES as $name ) {
+			$excludes[] = $content . '/' . $name;
+		}
 		return array(
 			// Longest wall-clock step; the server's budget is used when smaller.
 			'tick_budget'       => (float) Wire::MAX_TICK_BUDGET,
@@ -66,19 +86,7 @@ final class Config {
 			// ahead anyway (short: hosts kill long requests, #466).
 			'pre_update_wait'   => 120,
 			// Paths relative to the files area that are never backed up.
-			'excludes'          => array(
-				'wp-content/cache',
-				'wp-content/upgrade',
-				'wp-content/upgrade-temp-backup',
-				'wp-content/updraft',
-				'wp-content/ai1wm-backups',
-				'wp-content/backups-dup-pro',
-				'wp-content/backups-dup-lite',
-				'wp-content/wpvivid_backup',
-				'wp-content/backup-db',
-				'wp-content/et-cache',
-				'wp-content/litespeed',
-			),
+			'excludes'          => $excludes,
 		);
 	}
 

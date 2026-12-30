@@ -36,6 +36,8 @@ use KamraBackup\Job\Deadline;
 use KamraBackup\Job\Job;
 use KamraBackup\Job\Phase;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * The fresh restore's table adaptation phase.
  */

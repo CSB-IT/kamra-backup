@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Kamra Backup 1.4.0\n"
+"Project-Id-Version: Kamra Backup 1.4.1\n"
 "PO-Revision-Date: 2026-12-02 12:00+0100\n"
 "Last-Translator: CSB IT Bt.\n"
 "Language-Team: German (Formal)\n"
@@ -1933,7 +1933,7 @@ msgid "Only the site %1$s of the network is restored: its database tables (%2$s)
 msgstr "Vom Netzwerk wird nur die Website %1$s wiederhergestellt: ihre Datenbanktabellen (%2$s) und ihre Uploads (%3$s)."
 
 #: includes/Cli/Command.php:510 includes/Job/PollHook.php:449
-#: includes/Plugin.php:616
+#: includes/Plugin.php:640
 msgid "This site is not connected to wpKamra."
 msgstr "Diese Website ist nicht mit wpKamra verbunden."
 
@@ -1949,11 +1949,11 @@ msgstr "Führen Sie diesen Befehl als der Benutzer aus, dem das Statusverzeichni
 msgid "Kamra Backup requires a 64-bit PHP build. Ask your host to switch to 64-bit PHP."
 msgstr "Kamra Backup benötigt eine 64-Bit-PHP-Version. Bitten Sie Ihren Hosting-Anbieter, auf 64-Bit-PHP umzustellen."
 
-#: includes/Plugin.php:702
+#: includes/Plugin.php:726
 msgid "The restore of the whole network from this snapshot is not completed yet. One of its sites can be restored after that."
 msgstr "Die Wiederherstellung des ganzen Netzwerks aus diesem Snapshot ist noch nicht abgeschlossen. Danach kann eine einzelne Website wiederhergestellt werden."
 
-#: includes/Plugin.php:806
+#: includes/Plugin.php:830
 msgid "This site is already connected to wpKamra. Disconnect it first to restore another site onto it."
 msgstr "Diese Website ist bereits mit wpKamra verbunden. Trennen Sie zuerst die Verbindung, um eine andere Website darauf wiederherzustellen."
 

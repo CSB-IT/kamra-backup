@@ -9,6 +9,8 @@
 
 namespace KamraBackup\Db;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Whole-table chunking.
  */

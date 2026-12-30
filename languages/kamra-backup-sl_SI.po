@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Kamra Backup 1.4.0\n"
+"Project-Id-Version: Kamra Backup 1.4.1\n"
 "PO-Revision-Date: 2026-12-02 12:00+0100\n"
 "Last-Translator: CSB IT Bt.\n"
 "Language-Team: Slovenian\n"
@@ -1945,7 +1945,7 @@ msgid "Only the site %1$s of the network is restored: its database tables (%2$s)
 msgstr "Obnovi se samo spletno mesto %1$s tega omrežja: njegove tabele v bazi podatkov (%2$s) in naložene datoteke (%3$s)."
 
 #: includes/Cli/Command.php:510 includes/Job/PollHook.php:449
-#: includes/Plugin.php:616
+#: includes/Plugin.php:640
 msgid "This site is not connected to wpKamra."
 msgstr "To spletno mesto ni povezano s storitvijo wpKamra."
 
@@ -1961,11 +1961,11 @@ msgstr "Ta ukaz zaženi kot uporabnik, ki je lastnik mape stanja vtičnika Kamra
 msgid "Kamra Backup requires a 64-bit PHP build. Ask your host to switch to 64-bit PHP."
 msgstr "Vtičnik Kamra Backup potrebuje 64-bitni PHP. Prosi ponudnika gostovanja, naj preklopi na 64-bitni PHP."
 
-#: includes/Plugin.php:702
+#: includes/Plugin.php:726
 msgid "The restore of the whole network from this snapshot is not completed yet. One of its sites can be restored after that."
 msgstr "Obnovitev celotnega omrežja iz tega posnetka še ni končana. Po njej bo mogoče obnoviti posamezno spletno mesto."
 
-#: includes/Plugin.php:806
+#: includes/Plugin.php:830
 msgid "This site is already connected to wpKamra. Disconnect it first to restore another site onto it."
 msgstr "To spletno mesto je že povezano s storitvijo wpKamra. Če želiš vanj obnoviti drugo spletno mesto, najprej prekini njegovo povezavo."
 

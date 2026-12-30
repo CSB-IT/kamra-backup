@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Kamra Backup 1.4.0\n"
+"Project-Id-Version: Kamra Backup 1.4.1\n"
 "PO-Revision-Date: 2026-12-08 12:00+0100\n"
 "Last-Translator: CSB IT Bt.\n"
 "Language-Team: Hungarian\n"
@@ -1933,7 +1933,7 @@ msgid "Only the site %1$s of the network is restored: its database tables (%2$s)
 msgstr "A hálózatból csak ez a honlap áll vissza: %1$s. Ez az adatbázistábláit (%2$s) és a feltöltéseit (%3$s) érinti."
 
 #: includes/Cli/Command.php:510 includes/Job/PollHook.php:449
-#: includes/Plugin.php:616
+#: includes/Plugin.php:640
 msgid "This site is not connected to wpKamra."
 msgstr "Ez a honlap nincs a wpKamrához csatlakoztatva."
 
@@ -1949,11 +1949,11 @@ msgstr "Ezt a parancsot a Kamra Backup állapotkönyvtárának tulajdonosaként 
 msgid "Kamra Backup requires a 64-bit PHP build. Ask your host to switch to 64-bit PHP."
 msgstr "A Kamra Backuphoz 64 bites PHP szükséges. Kérd meg a tárhelyszolgáltatódat, hogy váltson 64 bites PHP-ra."
 
-#: includes/Plugin.php:702
+#: includes/Plugin.php:726
 msgid "The restore of the whole network from this snapshot is not completed yet. One of its sites can be restored after that."
 msgstr "A teljes hálózat visszaállítása ebből a mentési pontból még nem fejeződött be. Utána már egyetlen honlapját is vissza lehet állítani."
 
-#: includes/Plugin.php:806
+#: includes/Plugin.php:830
 msgid "This site is already connected to wpKamra. Disconnect it first to restore another site onto it."
 msgstr "Ez a honlap már csatlakozik a wpKamrához. Ha egy másik honlapot szeretnél rá visszaállítani, előbb válaszd le."
 

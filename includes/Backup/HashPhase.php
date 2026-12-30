@@ -26,6 +26,8 @@ use KamraBackup\Job\Job;
 use KamraBackup\Job\Phase;
 use KamraBackup\Store\ScanTable;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * The hash phase.
  */

@@ -2,9 +2,9 @@
 /**
  * The plugin's state directory: the site key, the SQLite stores and temp
  * files. Its name carries 128 random bits (the real guard on nginx, which
- * ignores .htaccess); it is 0700 with 0600 files, outside the document root
- * when a writable place exists, else under uploads/ with deny files, and it
- * is never part of a backup.
+ * ignores .htaccess); it is 0700 with 0600 files and deny files, outside the
+ * site's document root when that is known and a place there is writable and
+ * not public, else under uploads/, and it is never part of a backup.
  *
  * Fail closed: once created, a missing or unwritable directory is reported,
  * never silently re-created (a new directory has no site key and an empty
@@ -255,6 +255,32 @@ final class StateDir {
 		$p = rtrim( false === $p ? $path : $p, '/' ) . '/';
 		$r = rtrim( false === $r ? $root : $r, '/' ) . '/';
 		return 0 === strpos( $p, $r );
+	}
+
+	/**
+	 * Whether $dir seems to be in some site's web root: an addon domain's
+	 * document root is often inside the main domain's (public_html/addon),
+	 * so its parent is public although it is outside this site's document
+	 * root (GitLab #1296). PHP cannot ask for other sites' document roots;
+	 * this goes by the usual names and by files that only a web root has,
+	 * in $dir and above it. When in doubt it is public: uploads/ is used.
+	 */
+	public static function looks_public( string $dir ): bool {
+		$real = @realpath( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- open_basedir
+		foreach ( array_unique( array( $dir, false === $real ? $dir : $real ) ) as $d ) {
+			while ( '' !== $d && '.' !== $d && dirname( $d ) !== $d ) {
+				if ( in_array( strtolower( basename( $d ) ), array( 'public_html', 'htdocs', 'httpdocs', 'wwwroot' ), true ) ) {
+					return true;
+				}
+				foreach ( array( 'index.php', 'index.html', 'index.htm', '.htaccess', 'wp-load.php' ) as $file ) {
+					if ( @is_file( $d . '/' . $file ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors -- open_basedir
+						return true;
+					}
+				}
+				$d = dirname( $d );
+			}
+		}
+		return false;
 	}
 
 	/**

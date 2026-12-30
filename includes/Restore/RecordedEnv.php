@@ -14,6 +14,8 @@ namespace KamraBackup\Restore;
 use LogicException;
 use KamraBackup\Backup\Environment;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Recorded environment.
  */

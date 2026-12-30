@@ -43,6 +43,8 @@ use KamraBackup\Job\Job;
 use KamraBackup\Job\Phase;
 use KamraBackup\Wire\Paths;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * The fresh restore's recover phase.
  */

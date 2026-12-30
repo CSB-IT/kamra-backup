@@ -34,6 +34,8 @@ use KamraBackup\Wire\Json;
 use KamraBackup\Wire\Paths;
 use KamraBackup\Wire\Text;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * The commit phase.
  */

@@ -12,6 +12,8 @@ use KamraBackup\Db\SqlError;
 use KamraBackup\Db\SubsitePlugins;
 use KamraBackup\Restore\NetworkAddress;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * WordPress environment.
  */

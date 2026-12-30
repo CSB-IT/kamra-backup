@@ -20,6 +20,8 @@ use KamraBackup\Wire;
 use KamraBackup\Wire\Entries;
 use KamraBackup\Wire\Json;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * The delta phase.
  */

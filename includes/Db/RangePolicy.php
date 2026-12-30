@@ -14,6 +14,8 @@ namespace KamraBackup\Db;
 
 use KamraBackup\Store\DbRanges;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Primary-key range chunking.
  */

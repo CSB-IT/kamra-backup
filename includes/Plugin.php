@@ -265,7 +265,25 @@ final class Plugin {
 	}
 
 	/**
-	 * Create a state directory and record it.
+	 * The document root of the web server's request ($web: Job\Sapi::web()),
+	 * or '' when it is not known: the command line has none (WP-CLI sets
+	 * DOCUMENT_ROOT to WordPress's directory), and with an alias or a default
+	 * virtual host it is a directory this WordPress is not in. ABSPATH does
+	 * not stand in for it, because WordPress may be in a subdirectory of the
+	 * web root (GitLab #1296).
+	 */
+	public static function document_root( string $abspath, bool $web ): string {
+		// sanitize_textarea_field(), not sanitize_text_field(): it collapses
+		// no runs of spaces in a path without %XX codes (GitLab #1020)
+		$docroot = isset( $_SERVER['DOCUMENT_ROOT'] ) ? sanitize_textarea_field( wp_unslash( $_SERVER['DOCUMENT_ROOT'] ) ) : '';
+		return $web && StateDir::inside( $abspath, $docroot ) ? $docroot : '';
+	}
+
+	/**
+	 * Create a state directory and record it: in KAMRA_BACKUP_STATE_DIR,
+	 * next to the document root when that is known and its parent is not in
+	 * another site's web root (StateDir::looks_public), else in the uploads
+	 * directory.
 	 *
 	 * @throws RuntimeException When no place is writable.
 	 */
@@ -273,18 +291,17 @@ final class Plugin {
 		if ( ! self::site_supported() ) {
 			throw new RuntimeException( 'Kamra Backup works on the main site of a multisite network only' );
 		}
-		// sanitize_textarea_field(), not sanitize_text_field(): it collapses
-		// no runs of spaces in a path without %XX codes (GitLab #1020)
-		$docroot    = isset( $_SERVER['DOCUMENT_ROOT'] ) ? sanitize_textarea_field( wp_unslash( $_SERVER['DOCUMENT_ROOT'] ) ) : '';
-		$docroot    = '' === $docroot ? ABSPATH : $docroot;
+		$docroot    = self::document_root( ABSPATH, Job\Sapi::web() );
 		$candidates = array();
 		if ( defined( 'KAMRA_BACKUP_STATE_DIR' ) ) {
 			$candidates[] = (string) KAMRA_BACKUP_STATE_DIR;
 		}
-		$candidates[] = dirname( rtrim( $docroot, '/' ) );
-		$candidates[] = dirname( rtrim( ABSPATH, '/' ) );
-		$uploads      = wp_upload_dir(); // creates uploads/ on a fresh site
-		$dir          = StateDir::create( $candidates, $docroot, (string) $uploads['basedir'], $this->fingerprint(), $this->install_print() );
+		$beside = dirname( rtrim( $docroot, '/' ) );
+		if ( '' !== $docroot && ! StateDir::looks_public( $beside ) ) {
+			$candidates[] = $beside;
+		}
+		$uploads = wp_upload_dir(); // creates uploads/ on a fresh site
+		$dir     = StateDir::create( $candidates, $docroot, (string) $uploads['basedir'], $this->fingerprint(), $this->install_print() );
 		update_option( StateDir::OPTION, $dir, false );
 		$this->store = null;
 		return $dir;
@@ -579,9 +596,16 @@ final class Plugin {
 		);
 	}
 
+	/**
+	 * The content directory's path in the backup, "wp-content" on most sites.
+	 */
+	public static function content_path(): string {
+		return Backup\Roots::content_name( rtrim( ABSPATH, '/' ), defined( 'WP_CONTENT_DIR' ) ? rtrim( WP_CONTENT_DIR, '/' ) : ABSPATH . 'wp-content' );
+	}
+
 	public function config(): Config {
 		$s        = $this->settings();
-		$defaults = Config::defaults();
+		$defaults = Config::defaults( self::content_path() );
 		$extra    = preg_split( '/\R/', $s['excludes'] );
 		$values   = array(
 			'excludes'        => array_merge( $defaults['excludes'], false === $extra ? array() : $extra ),
@@ -878,7 +902,7 @@ final class Plugin {
 				}
 				return NonceStore::open( $dir . '/nonces.sqlite' );
 			},
-			new TickLock( ( '' === $dir ? sys_get_temp_dir() : $dir ) . '/tick.lock' ),
+			new TickLock( $dir . '/tick.lock' ), // without a state directory the handler answers before it takes the lock
 			function () {
 				return $this->runner();
 			},

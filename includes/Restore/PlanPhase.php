@@ -29,6 +29,7 @@ namespace KamraBackup\Restore;
 
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception messages are never output raw; admin screens escape them.
 
+use KamraBackup\Backup\Roots;
 use KamraBackup\Job\Context;
 use KamraBackup\Job\Deadline;
 use KamraBackup\Job\Failure;
@@ -38,6 +39,8 @@ use KamraBackup\Job\Phase;
 use KamraBackup\Store\RestoreState as RS;
 use KamraBackup\Wire;
 use KamraBackup\Wire\Paths;
+
+defined( 'ABSPATH' ) || exit;
 
 /**
  * The plan phase.
@@ -217,6 +220,7 @@ final class PlanPhase implements Phase {
 		$job->set_cursor( 'at', null );
 		$job->set_cursor( 'hash_deferred', null );
 		if ( '' === $page['next'] ) {
+			$this->check_content( $scope, $fs, $content );
 			MissingLinks::planned( $job );
 			if ( ! Fresh::is_fresh( $job ) ) { // else once the core mode is chosen
 				LinkedDirs::settle( $job, $this->rs, $fs );
@@ -228,6 +232,49 @@ final class PlanPhase implements Phase {
 			return;
 		}
 		$job->set_cursor( 'next', $page['next'] );
+	}
+
+	/**
+	 * The content directory has the same path in the snapshot as here
+	 * (GitLab #1297). One outside ABSPATH is "wp-content" or
+	 * Roots::EXTERNAL, whichever ABSPATH leaves free at the time, and a site
+	 * may have renamed its own. With another path the snapshot's uploads,
+	 * plugins and themes would go where WordPress does not look, and the walk
+	 * would delete the site's, which the snapshot seems to lack.
+	 *
+	 * @throws Failure When the paths differ; nothing is changed yet.
+	 */
+	private function check_content( RestoreScope $scope, LocalFs $fs, string $content ): void {
+		$roots = $fs->roots();
+		// a plain directory of that name below ABSPATH is restored as it is
+		$stray = ! $roots->is_extra( Roots::EXTERNAL ) && ( $roots->is_extra( $content ) || null === LocalFs::lstat( $fs->abs( Roots::EXTERNAL ) ) );
+		if ( $scope->paths ) {
+			$found = false;
+			foreach ( $scope->paths as $p ) {
+				$found = $found || Roots::EXTERNAL === explode( '/', $p )[0];
+			}
+			$lost = false;
+		} else {
+			$found = null !== $this->rs->item( Wire::AREA_FILES, Roots::EXTERNAL );
+			$lost  = null === $this->rs->item( Wire::AREA_FILES, $content ) && is_dir( $fs->abs( $content ) )
+				&& ! $fs->untouchable( $content ) && ! $this->rs->under_failed( $content ) && ! $this->is_linked_content( $fs, $content );
+		}
+		if ( $lost || ( $stray && $found ) ) {
+			throw new Failure( Failure::RESTORE_FILES, 'this attempt changed nothing: the content directory (plugins, themes, uploads) has another path in the snapshot than on this site, where it is ' . $content . '; restore the snapshot to a WordPress whose WP_CONTENT_DIR is set as it was at the backup, or restore the database only' );
+		}
+	}
+
+	/**
+	 * Whether the site's wp-content has become a link to the content
+	 * directory, which counts as one outside ABSPATH then, while the snapshot
+	 * has it as a directory: that is put back in the link's place, and what
+	 * the link leads to stays (LinkedDirs).
+	 */
+	private function is_linked_content( LocalFs $fs, string $content ): bool {
+		$link = $fs->abs( 'wp-content' );
+		$item = $this->rs->item( Wire::AREA_FILES, 'wp-content' );
+		return Roots::EXTERNAL === $content && null !== $item && Wire::TYPE_DIR === $item['type']
+			&& is_link( $link ) && realpath( $link ) === realpath( $fs->abs( $content ) );
 	}
 
 	/**

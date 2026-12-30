@@ -20,6 +20,8 @@ use KamraBackup\Job\Failure;
 use KamraBackup\Job\Job;
 use KamraBackup\Wire;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * The fresh WordPress target.
  */

@@ -19,6 +19,8 @@
 
 namespace KamraBackup\Db;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Offset chunking.
  */

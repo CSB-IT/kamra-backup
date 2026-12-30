@@ -35,6 +35,8 @@ use KamraBackup\Restore\OpenSwap;
 use KamraBackup\Store\Kv;
 use KamraBackup\Store\RemoteState;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * The start phase.
  */
